@@ -42,7 +42,7 @@ export class AuthGuard implements CanActivate {
         `Token verification failed: ${String(reason).slice(0, 120)}`,
       );
       throw new UnauthorizedException(
-        `Invalid or expired authentication token (${FirebaseService.initMode === 'cert' ? 'verify_failed' : FirebaseService.initMode})`,
+        `Invalid or expired authentication token (${FirebaseService.initMode === 'cert' || FirebaseService.initMode === 'public_certs' ? 'verify_failed' : FirebaseService.initMode})`,
       );
     }
   }

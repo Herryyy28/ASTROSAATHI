@@ -517,9 +517,11 @@
 
     function providerBadge(p) {
       const u = String(p || '').toUpperCase();
-      if (u.includes('GOOGLE')) return '<span class="badge b-google">Google</span>';
-      if (u.includes('PHONE')) return '<span class="badge b-phone">Mobile</span>';
-      if (u.includes('EMAIL')) return '<span class="badge b-email">Email</span>';
+      const badges = [];
+      if (u.includes('GOOGLE')) badges.push('<span class="badge b-google">Google</span>');
+      if (u.includes('PHONE')) badges.push('<span class="badge b-phone">Mobile</span>');
+      if (u.includes('EMAIL')) badges.push('<span class="badge b-email">Email</span>');
+      if (badges.length > 0) return badges.join(' ');
       return `<span class="badge">${esc(p || 'Unknown')}</span>`;
     }
 
@@ -578,7 +580,7 @@
         const res = await fetch(`${getRootUrl()}/health`);
         if (!res.ok) throw new Error('offline');
         const h = await res.json();
-        const fbOk = h.firebaseAuthMode === 'cert';
+        const fbOk = h.firebaseAuthMode === 'cert' || h.firebaseAuthMode === 'public_certs';
         strip.innerHTML = `
           <span class="pill"><span class="dot ok"></span>API Online (${esc(h.environment || 'prod')})</span>
           <span class="pill"><span class="dot ok"></span>Database: ${esc(h.database || 'connected')}</span>
