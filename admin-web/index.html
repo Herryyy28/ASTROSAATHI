@@ -370,7 +370,13 @@
       : 'https://astrosaathi-api.onrender.com/api/v1';
 
     const $ = (id) => document.getElementById(id);
-    $('apiUrl').value = sessionStorage.getItem(STORE_API) || defaultApi;
+    const savedApi = sessionStorage.getItem(STORE_API) || '';
+    const initialApi =
+      !isLocalHost && savedApi.startsWith('http://localhost')
+        ? defaultApi
+        : savedApi || defaultApi;
+    sessionStorage.setItem(STORE_API, initialApi);
+    $('apiUrl').value = initialApi;
 
     function esc(v) {
       return String(v ?? '')
