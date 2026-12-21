@@ -12,9 +12,26 @@ async function bootstrap() {
   const isProd = process.env.NODE_ENV === 'production';
 
   app.enableCors({
-    origin: corsOrigins.length > 0 ? corsOrigins : isProd ? false : true,
+    origin: (
+      origin: string | undefined,
+      callback: (err: Error | null, allow?: boolean) => void,
+    ) => {
+      // Allow non-browser clients (mobile apps, curl, server-to-server)
+      if (!origin) return callback(null, true);
+      if (corsOrigins.includes(origin)) return callback(null, true);
+      // Allow AstroSaathi Firebase Hosting & local Flutter Web dev origins
+      if (
+        origin === 'https://astrosaathi-5eeba.web.app' ||
+        origin === 'https://astrosaathi-5eeba.firebaseapp.com' ||
+        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
+      ) {
+        return callback(null, true);
+      }
+      if (!isProd) return callback(null, true);
+      return callback(new Error(`CORS blocked origin: ${origin}`), false);
+    },
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
   });
 
   // Root-level health aliases for monitoring & container health checks

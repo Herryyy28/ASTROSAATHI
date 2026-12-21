@@ -856,9 +856,23 @@
       dashErr.classList.add('hidden');
       try {
         await loadHealth();
-        if (currentTab === 'overview') await loadOverview();
-        else if (currentTab === 'users') await loadUsers();
-        else if (currentTab === 'activity') await loadActivity();
+        if (currentTab === 'overview') {
+          await loadOverview();
+        } else if (currentTab === 'users') {
+          await loadUsers();
+        } else if (currentTab === 'activity') {
+          await loadActivity();
+        }
+        const btn = $('liveToggleBtn');
+        if (btn && liveEnabled) {
+          const ts = new Date().toLocaleTimeString('en-IN', {
+            hour12: false,
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+          });
+          btn.textContent = `● Live: ON (${ts})`;
+        }
       } catch (err) {
         dashErr.textContent = err.message || 'Could not load data.';
         dashErr.classList.remove('hidden');

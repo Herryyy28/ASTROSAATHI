@@ -66,17 +66,52 @@ export class UsersService {
       throw new NotFoundException('User not found');
     }
 
+    const normalizedData: Partial<UserProfile> = {
+      ...(profileData.name !== undefined ? { name: String(profileData.name).trim() } : {}),
+      ...(profileData.dob !== undefined ? { dob: profileData.dob } : {}),
+      ...(profileData.birthTime !== undefined
+        ? { birthTime: this.normalizeTimeTo24h(String(profileData.birthTime)) }
+        : {}),
+      ...(profileData.birthLatitude !== undefined
+        ? { birthLatitude: Number(profileData.birthLatitude) }
+        : {}),
+      ...(profileData.birthLongitude !== undefined
+        ? { birthLongitude: Number(profileData.birthLongitude) }
+        : {}),
+      ...(profileData.birthTimeZone !== undefined
+        ? { birthTimeZone: String(profileData.birthTimeZone) }
+        : {}),
+      ...(profileData.focusWeights !== undefined
+        ? { focusWeights: profileData.focusWeights }
+        : {}),
+    };
+
     let profile = user.profiles.length > 0 ? user.profiles[0] : null;
     if (profile) {
-      Object.assign(profile, profileData);
+      Object.assign(profile, normalizedData);
     } else {
       profile = this.profileRepository.create({
-        ...profileData,
+        ...normalizedData,
         user,
       });
     }
 
     return this.profileRepository.save(profile);
+  }
+
+  private normalizeTimeTo24h(raw: string): string {
+    const trimmed = raw.trim();
+    const m12 = trimmed.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)$/i);
+    if (m12) {
+      let hour = parseInt(m12[1], 10);
+      const min = m12[2];
+      const sec = m12[3] || '00';
+      const mer = m12[4].toUpperCase();
+      if (mer === 'PM' && hour < 12) hour += 12;
+      if (mer === 'AM' && hour === 12) hour = 0;
+      return `${String(hour).padStart(2, '0')}:${min}:${sec}`;
+    }
+    return trimmed;
   }
 
   async getProfile(firebaseUid: string): Promise<UserProfile> {
