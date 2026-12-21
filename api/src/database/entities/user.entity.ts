@@ -25,7 +25,7 @@ export class User {
   @Column({ type: 'varchar', length: 20, default: 'USER' })
   role!: string;
 
-  @Column({ nullable: true })
+  @Column({ type: 'timestamp', nullable: true })
   lastLoginAt!: Date | null;
 
   @CreateDateColumn()

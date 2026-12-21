@@ -54,12 +54,15 @@ const ALL_ENTITIES = [
 
         if (databaseUrl && !useSqlite) {
           const disableSsl = configService.get<string>('DATABASE_SSL') === 'false';
+          const shouldSync =
+            nodeEnv !== 'production' ||
+            configService.get<string>('DB_SYNC') === 'true';
           return {
             type: 'postgres',
             url: databaseUrl,
             ssl: disableSsl ? false : { rejectUnauthorized: false },
             entities: ALL_ENTITIES,
-            synchronize: nodeEnv !== 'production',
+            synchronize: shouldSync,
           };
         }
 
