@@ -3,25 +3,19 @@ import { FirebaseService } from './firebase.service';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
-  constructor(private readonly firebaseService: FirebaseService) {}
+  constructor(private readonly firebaseService: FirebaseService) { }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
     const authHeader = request.headers.authorization;
 
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    if (typeof authHeader !== 'string' || !authHeader.startsWith('Bearer ')) {
       throw new UnauthorizedException('Missing or malformed Authorization header');
     }
 
-    const token = authHeader.split('Bearer ')[1];
-
-    // Allow mock / dev tokens when ALLOW_UNAUTH is true or for testing
-    if (token === 'test-mock-jwt' || (process.env.ALLOW_UNAUTH === 'true' && (token.startsWith('mock_') || token.startsWith('google_jwt_') || token.startsWith('token_') || token.startsWith('fb_token_')))) {
-      request.user = {
-        uid: request.headers['x-user-id'] || 'dev-user-id',
-        email: request.headers['x-user-email'] || 'dev@astrosaathi.com',
-      };
-      return true;
+    const token = authHeader.slice('Bearer '.length).trim();
+    if (!token) {
+      throw new UnauthorizedException('Missing authentication token');
     }
 
     try {
@@ -29,9 +23,12 @@ export class AuthGuard implements CanActivate {
       request.user = {
         uid: decodedToken.uid,
         email: decodedToken.email || '',
+        phoneNumber: decodedToken.phone_number || '',
+        name: decodedToken.name || '',
+        signInProvider: decodedToken.firebase?.sign_in_provider || '',
       };
       return true;
-    } catch (error) {
+    } catch {
       throw new UnauthorizedException('Invalid or expired authentication token');
     }
   }

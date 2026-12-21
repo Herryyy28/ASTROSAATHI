@@ -7,14 +7,26 @@ export class User {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
 
-  @Column({ type: 'varchar', length: 255 })
-  email!: string;
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  email!: string | null;
+
+  @Column({ type: 'varchar', length: 32, nullable: true })
+  phoneNumber!: string | null;
+
+  @Column({ type: 'varchar', length: 160, nullable: true })
+  displayName!: string | null;
 
   @Column({ type: 'varchar', length: 255, nullable: true })
   firebaseUid!: string;
 
   @Column({ type: 'varchar', length: 50, default: 'GOOGLE' })
   authProvider!: string;
+
+  @Column({ type: 'varchar', length: 20, default: 'USER' })
+  role!: string;
+
+  @Column({ nullable: true })
+  lastLoginAt!: Date | null;
 
   @CreateDateColumn()
   createdAt!: Date;

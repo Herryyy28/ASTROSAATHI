@@ -8,10 +8,23 @@ export class FirebaseService {
   constructor() {
     if (!admin.apps.length) {
       try {
-        admin.initializeApp({
-          credential: admin.credential.applicationDefault(), // Assumes GOOGLE_APPLICATION_CREDENTIALS is set
-        });
-        this.logger.log('Firebase Admin initialized successfully.');
+        const rawJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+        if (rawJson && rawJson.trim().startsWith('{')) {
+          const parsed = JSON.parse(rawJson);
+          admin.initializeApp({
+            credential: admin.credential.cert(parsed),
+          });
+          this.logger.log(
+            'Firebase Admin initialized from FIREBASE_SERVICE_ACCOUNT_JSON.',
+          );
+        } else {
+          admin.initializeApp({
+            credential: admin.credential.applicationDefault(),
+          });
+          this.logger.log(
+            'Firebase Admin initialized from application default credentials.',
+          );
+        }
       } catch (error) {
         this.logger.error('Failed to initialize Firebase Admin', error);
       }

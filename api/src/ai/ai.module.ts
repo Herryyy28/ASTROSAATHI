@@ -11,16 +11,53 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { KnowledgeRashi } from '../database/entities/knowledge_rashi.entity';
 import { KnowledgeBhava } from '../database/entities/knowledge_bhava.entity';
 import { KnowledgeGraha } from '../database/entities/knowledge_graha.entity';
+import { KnowledgeBook } from '../database/entities/knowledge_book.entity';
+import { KnowledgeChunk } from '../database/entities/knowledge_chunk.entity';
+import { AstroConversation } from '../database/entities/astro_conversation.entity';
+import { AstroMessage } from '../database/entities/astro_message.entity';
+import { AstroMemory } from '../database/entities/astro_memory.entity';
+
+import { ProfilesModule } from '../profiles/profiles.module';
+import { ChartGroundingService } from './chart-grounding.service';
+import { KnowledgeIngestionService } from './knowledge/knowledge-ingestion.service';
+import { EmbeddingService } from './knowledge/embedding.service';
+import { AiMemoryService } from './memory/ai-memory.service';
 
 @Module({
   imports: [
     ConfigModule,
-    forwardRef(() => AstrologyModule), 
+    forwardRef(() => AstrologyModule),
+    forwardRef(() => ProfilesModule),
     CoreModule,
-    TypeOrmModule.forFeature([KnowledgeRashi, KnowledgeBhava, KnowledgeGraha])
+    TypeOrmModule.forFeature([
+      KnowledgeRashi,
+      KnowledgeBhava,
+      KnowledgeGraha,
+      KnowledgeBook,
+      KnowledgeChunk,
+      AstroConversation,
+      AstroMessage,
+      AstroMemory,
+    ])
   ],
   controllers: [AiController],
-  providers: [AiService, ContextBuilder, KnowledgeRetrievalService],
-  exports: [AiService, KnowledgeRetrievalService],
+  providers: [
+    AiService,
+    ContextBuilder,
+    KnowledgeRetrievalService,
+    KnowledgeIngestionService,
+    ChartGroundingService,
+    EmbeddingService,
+    AiMemoryService,
+  ],
+  exports: [
+    AiService,
+    KnowledgeRetrievalService,
+    KnowledgeIngestionService,
+    ChartGroundingService,
+    EmbeddingService,
+    AiMemoryService,
+  ],
 })
 export class AiModule {}
+

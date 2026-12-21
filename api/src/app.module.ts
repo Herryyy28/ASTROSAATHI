@@ -14,6 +14,7 @@ import { ProfilesModule } from './profiles/profiles.module';
 import { PaymentsModule } from './payments/payments.module';
 import { AdminModule } from './admin/admin.module';
 import { RemindersModule } from './reminders/reminders.module';
+import { HealthModule } from './health/health.module';
 
 @Module({
   imports: [
@@ -45,6 +46,7 @@ import { RemindersModule } from './reminders/reminders.module';
     PaymentsModule,
     AdminModule,
     RemindersModule,
+    HealthModule,
   ],
   controllers: [],
   providers: [],

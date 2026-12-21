@@ -9,8 +9,25 @@ export class UsersController {
 
   @Post('sync')
   async syncUser(@Req() req: any, @Body() body: any) {
-    const provider = body?.authProvider || req.user?.firebase?.sign_in_provider === 'password' ? 'EMAIL_PASSWORD' : 'GOOGLE';
-    const user = await this.usersService.findOrCreateUser(req.user.uid, req.user.email, provider);
+    const tokenProvider = String(req.user?.signInProvider || '');
+    let provider = 'GOOGLE';
+    if (typeof body?.authProvider === 'string' && body.authProvider.trim()) {
+      provider = body.authProvider.trim().toUpperCase();
+    } else if (tokenProvider === 'phone') {
+      provider = 'PHONE';
+    } else if (tokenProvider === 'password') {
+      provider = 'EMAIL_PASSWORD';
+    } else if (tokenProvider === 'google.com') {
+      provider = 'GOOGLE';
+    }
+
+    const user = await this.usersService.findOrCreateUser({
+      firebaseUid: req.user.uid,
+      email: req.user.email || body?.email,
+      phoneNumber: req.user.phoneNumber || body?.phoneNumber,
+      displayName: req.user.name || body?.displayName,
+      authProvider: provider,
+    });
     return { success: true, data: user };
   }
 

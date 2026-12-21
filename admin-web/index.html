@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AstroSaathi Admin Panel</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f7f7fc;
+      color: #25283a;
+      min-height: 100vh;
+    }
+    .hidden { display: none !important; }
+
+    /* Login View */
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #27317f 0%, #3f4db8 52%, #7668d8 100%);
+    }
+    .login-card {
+      background: #fff;
+      width: 100%;
+      max-width: 440px;
+      border-radius: 22px;
+      padding: 30px 28px;
+      box-shadow: 0 24px 60px rgba(20, 24, 60, 0.28);
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .brand-dot {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #3f4db8, #a75bea);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .login-card h1 {
+      margin: 0;
+      font-size: 21px;
+      color: #3f4db8;
+    }
+    .login-card p {
+      margin: 0 0 20px;
+      font-size: 13px;
+      color: #6f748d;
+      line-height: 1.45;
+    }
+    .field { margin-bottom: 14px; }
+    label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: #525770;
+      margin-bottom: 6px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d7dbf4;
+      border-radius: 10px;
+      font-size: 13.5px;
+      color: #25283a;
+      background: #fff;
+      font-family: inherit;
+    }
+    textarea { min-height: 68px; font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #3f4db8;
+      box-shadow: 0 0 0 3px rgba(63, 77, 184, 0.12);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: opacity 0.15s, transform 0.08s;
+    }
+    .btn:active { transform: scale(0.99); }
+    .btn:hover { opacity: 0.94; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-google {
+      width: 100%;
+      padding: 12px 16px;
+      background: #fff;
+      color: #25283a;
+      border: 1.5px solid #d7dbf4;
+      box-shadow: 0 4px 12px rgba(37, 40, 58, 0.06);
+    }
+    .btn-google:hover { background: #f9f9fd; }
+    .btn-primary { background: linear-gradient(90deg, #3f4db8, #7668d8); color: #fff; width: 100%; padding: 11px; }
+    .btn-light { background: #fff; color: #3f4db8; }
+    .btn-outline { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.45); }
+    .btn-sm { padding: 9px 14px; border-radius: 10px; background: #3f4db8; color: #fff; width: auto; }
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 16px 0 12px;
+      color: #8b90a8;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: #eef0fa; }
+    details summary {
+      font-size: 12px;
+      color: #6f748d;
+      cursor: pointer;
+      margin-bottom: 10px;
+      user-select: none;
+    }
+    .err {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: #fee2e2;
+      color: #b91c1c;
+      border-radius: 10px;
+      font-size: 12.5px;
+      line-height: 1.4;
+    }
+    .warn {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: #fef3c7;
+      color: #92400e;
+      border-radius: 10px;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+
+    /* Dashboard View */
+    header {
+      background: linear-gradient(135deg, #27317f, #3f4db8, #7668d8);
+      color: #fff;
+      padding: 18px 26px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 19px; }
+    header p { margin: 3px 0 0; font-size: 12px; opacity: 0.88; }
+    .hdr-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    main { max-width: 1320px; margin: 22px auto; padding: 0 20px 44px; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: #fff;
+      border: 1px solid #e6e7f5;
+      border-top: 3px solid #3f4db8;
+      border-radius: 14px;
+      padding: 15px 16px;
+    }
+    .kpi.blue { border-top-color: #2563eb; }
+    .kpi.green { border-top-color: #16a34a; }
+    .kpi.amber { border-top-color: #d97706; }
+    .kpi .num { font-size: 27px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .kpi .lbl { font-size: 12px; color: #6f748d; margin-top: 4px; }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      align-items: center;
+    }
+    .toolbar input { flex: 1; min-width: 220px; }
+    .toolbar select { width: 170px; }
+
+    .card {
+      background: #fff;
+      border: 1px solid #e6e7f5;
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .card-hdr {
+      padding: 14px 18px;
+      border-bottom: 1px solid #eef0fa;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .card-hdr h2 { margin: 0; font-size: 15px; }
+    .meta { font-size: 11.5px; color: #6f748d; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.8px; }
+    th {
+      text-align: left;
+      padding: 10px 14px;
+      background: #eef0fa;
+      color: #525770;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.45px;
+    }
+    td { padding: 11px 14px; border-bottom: 1px solid #f2f3fa; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    .mono { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; color: #525770; }
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: #eef0fa;
+      color: #3f4db8;
+    }
+    .b-google { background: #dbeafe; color: #1d4ed8; }
+    .b-phone { background: #dcfce7; color: #15803d; }
+    .b-email { background: #fef3c7; color: #b45309; }
+    .empty { padding: 32px; text-align: center; color: #6f748d; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <!-- Separate Admin Web Login -->
+  <section id="loginView" class="login-wrap">
+    <div class="login-card">
+      <div class="brand-row">
+        <div class="brand-dot">✦</div>
+        <h1>AstroSaathi Admin</h1>
+      </div>
+      <p>Private web console to manage users, Google sign-ups, and mobile logins. Protected by Firebase Auth + backend <code>AdminGuard</code>.</p>
+
+      <div class="field">
+        <label for="apiUrl">Backend API Base URL</label>
+        <input id="apiUrl" type="url" placeholder="https://astrosaathi-api.onrender.com/api/v1" required />
+      </div>
+
+      <button id="googleBtn" type="button" class="btn btn-google">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+        </svg>
+        Sign in with Google
+      </button>
+
+      <div id="loginMsg"></div>
+
+      <div class="divider">ADVANCED</div>
+      <details>
+        <summary>Sign in with a manual Firebase ID token</summary>
+        <form id="tokenForm">
+          <div class="field">
+            <textarea id="idToken" placeholder="Paste JWT Firebase ID token (starts with eyJ...)"></textarea>
+          </div>
+          <button id="tokenBtn" type="submit" class="btn btn-primary">Sign In with Token</button>
+        </form>
+      </details>
+    </div>
+  </section>
+
+  <!-- Admin Users Dashboard -->
+  <section id="dashView" class="hidden">
+    <header>
+      <div>
+        <h1>AstroSaathi — Admin Users Console</h1>
+        <p id="apiLabel">Connected</p>
+      </div>
+      <div class="hdr-actions">
+        <button id="refreshBtn" class="btn btn-outline" type="button">Refresh</button>
+        <button id="exportBtn" class="btn btn-light" type="button">Export CSV</button>
+        <button id="logoutBtn" class="btn btn-outline" type="button">Sign Out</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="kpis">
+        <div class="kpi"><div class="num" id="kTotal">0</div><div class="lbl">Total Registered Users</div></div>
+        <div class="kpi blue"><div class="num" id="kGoogle">0</div><div class="lbl">Google Sign-Ups</div></div>
+        <div class="kpi green"><div class="num" id="kPhone">0</div><div class="lbl">Mobile Number Logins</div></div>
+        <div class="kpi amber"><div class="num" id="kEmail">0</div><div class="lbl">Email Logins</div></div>
+        <div class="kpi"><div class="num" id="kToday">0</div><div class="lbl">Active Today</div></div>
+        <div class="kpi"><div class="num" id="kProfiles">0</div><div class="lbl">Saved Birth Profiles</div></div>
+      </div>
+
+      <form id="filterForm" class="toolbar">
+        <input id="searchInput" type="text" placeholder="Search by name, mobile number, email, or UID…" />
+        <select id="providerSelect">
+          <option value="ALL">All Providers</option>
+          <option value="GOOGLE">Google</option>
+          <option value="PHONE">Mobile Number</option>
+          <option value="EMAIL">Email</option>
+        </select>
+        <button class="btn btn-sm" type="submit">Apply Filter</button>
+      </form>
+
+      <div id="dashError" class="err hidden" style="margin-bottom:14px;"></div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <h2 id="usersHeading">Users (0)</h2>
+          <span class="meta" id="updatedLabel">—</span>
+        </div>
+        <div class="table-wrap">
+          <div id="tableContainer" class="empty">Loading users…</div>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged,
+    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+
+    const firebaseConfig = {
+      projectId: 'astrosaathi-5eeba',
+      appId: '1:328322974994:web:59280f56b6fbc4396b9fcb',
+      storageBucket: 'astrosaathi-5eeba.firebasestorage.app',
+      apiKey: 'AIzaSyA9z3QIjxHsk4OxItJnSHhbXGl6CqfHNE8',
+      authDomain: 'astrosaathi-5eeba.firebaseapp.com',
+      messagingSenderId: '328322974994',
+      measurementId: 'G-VPV0907H0Y',
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const googleProvider = new GoogleAuthProvider();
+    googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+    const STORE_API = 'astrosaathi_admin_api_url';
+    const STORE_TOK = 'astrosaathi_admin_token';
+    const STORE_EMAIL = 'astrosaathi_admin_email';
+
+    const isLocalHost =
+      location.hostname === 'localhost' ||
+      location.hostname === '127.0.0.1' ||
+      location.protocol === 'file:';
+    const defaultApi = isLocalHost
+      ? 'http://localhost:3000/api/v1'
+      : 'https://astrosaathi-api.onrender.com/api/v1';
+
+    const $ = (id) => document.getElementById(id);
+    $('apiUrl').value = sessionStorage.getItem(STORE_API) || defaultApi;
+
+    function esc(v) {
+      return String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function fmtDate(d) {
+      if (!d) return '—';
+      const dt = new Date(d);
+      return Number.isNaN(dt.getTime())
+        ? esc(d)
+        : dt.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+    }
+
+    function providerBadge(p) {
+      const u = String(p || '').toUpperCase();
+      if (u.includes('GOOGLE')) return '<span class="badge b-google">Google</span>';
+      if (u.includes('PHONE')) return '<span class="badge b-phone">Mobile</span>';
+      if (u.includes('EMAIL')) return '<span class="badge b-email">Email</span>';
+      return `<span class="badge">${esc(p || 'Unknown')}</span>`;
+    }
+
+    function showLoginMsg(text, kind = 'err') {
+      $('loginMsg').innerHTML = text ? `<div class="${kind}">${esc(text)}</div>` : '';
+    }
+
+    function getSession() {
+      return {
+        apiUrl: (sessionStorage.getItem(STORE_API) || $('apiUrl').value.trim()).replace(/\/+$/, ''),
+        token: sessionStorage.getItem(STORE_TOK) || '',
+        email: sessionStorage.getItem(STORE_EMAIL) || '',
+      };
+    }
+
+    async function refreshTokenIfPossible() {
+      if (auth.currentUser) {
+        const fresh = await auth.currentUser.getIdToken(false);
+        sessionStorage.setItem(STORE_TOK, fresh);
+        return fresh;
+      }
+      return sessionStorage.getItem(STORE_TOK) || '';
+    }
+
+    async function apiFetch(path) {
+      const { apiUrl } = getSession();
+      const token = await refreshTokenIfPossible();
+      const res = await fetch(`${apiUrl}${path}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        let msg = `Request failed (${res.status})`;
+        try {
+          const data = await res.json();
+          if (data?.message) msg = Array.isArray(data.message) ? data.message.join(', ') : data.message;
+        } catch {}
+        throw new Error(msg);
+      }
+      return res;
+    }
+
+    async function loadDashboard() {
+      const dashErr = $('dashError');
+      dashErr.classList.add('hidden');
+      const search = $('searchInput').value.trim();
+      const provider = $('providerSelect').value;
+      const qs = new URLSearchParams();
+      if (search) qs.set('search', search);
+      if (provider && provider !== 'ALL') qs.set('provider', provider);
+
+      try {
+        const [statsRes, usersRes] = await Promise.all([
+          apiFetch('/admin/stats'),
+          apiFetch(`/admin/users?${qs.toString()}`),
+        ]);
+        const stats = await statsRes.json();
+        const data = await usersRes.json();
+
+        $('kTotal').textContent = stats.totalUsers ?? 0;
+        $('kGoogle').textContent = stats.googleUsers ?? 0;
+        $('kPhone').textContent = stats.phoneUsers ?? 0;
+        $('kEmail').textContent = stats.emailUsers ?? 0;
+        $('kToday').textContent = stats.activeToday ?? 0;
+        $('kProfiles').textContent = stats.totalProfiles ?? 0;
+        $('usersHeading').textContent = `Users (${data.total ?? 0})`;
+        $('updatedLabel').textContent = `Updated ${fmtDate(stats.generatedAt)}`;
+
+        const users = data.users || [];
+        if (users.length === 0) {
+          $('tableContainer').innerHTML = '<div class="empty">No users match this filter yet.</div>';
+          return;
+        }
+        $('tableContainer').innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Mobile Number</th>
+                <th>Email</th>
+                <th>Provider</th>
+                <th>Profiles</th>
+                <th>Joined</th>
+                <th>Last Login</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${users.map((u) => `
+                <tr>
+                  <td><strong>${esc(u.displayName || '—')}</strong></td>
+                  <td class="mono">${esc(u.phoneNumber || '—')}</td>
+                  <td>${esc(u.email || '—')}</td>
+                  <td>${providerBadge(u.authProvider)}</td>
+                  <td>${Number(u.profilesCount || 0)}</td>
+                  <td>${esc(fmtDate(u.createdAt))}</td>
+                  <td>${esc(fmtDate(u.lastLoginAt))}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>`;
+      } catch (err) {
+        dashErr.textContent = err.message || 'Could not load dashboard.';
+        dashErr.classList.remove('hidden');
+      }
+    }
+
+    function showDashboard() {
+      const { apiUrl, email } = getSession();
+      $('apiLabel').textContent = `${email ? `Signed in as ${email} · ` : ''}${apiUrl}`;
+      $('loginView').classList.add('hidden');
+      $('dashView').classList.remove('hidden');
+      loadDashboard();
+    }
+
+    async function verifyAndEnter(emailLabel) {
+      try {
+        await apiFetch('/admin/stats');
+        showLoginMsg('');
+        showDashboard();
+      } catch (err) {
+        const msg = String(err?.message || '');
+        if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) {
+          showLoginMsg(
+            `Signed in${emailLabel ? ` as ${emailLabel}` : ''}! Your backend API (${getSession().apiUrl}) is not reachable yet. Deploy api/ on Render using api/render.yaml and paste its HTTPS URL above.`,
+            'warn',
+          );
+        } else {
+          showLoginMsg(msg || 'Admin verification failed.', 'err');
+        }
+      }
+    }
+
+    $('googleBtn').addEventListener('click', async () => {
+      const apiUrl = $('apiUrl').value.trim().replace(/\/+$/, '');
+      if (!apiUrl) {
+        showLoginMsg('Enter your Backend API Base URL first.');
+        return;
+      }
+      sessionStorage.setItem(STORE_API, apiUrl);
+      const btn = $('googleBtn');
+      btn.disabled = true;
+      showLoginMsg('');
+      try {
+        const cred = await signInWithPopup(auth, googleProvider);
+        const token = await cred.user.getIdToken(true);
+        const email = cred.user.email || '';
+        sessionStorage.setItem(STORE_TOK, token);
+        sessionStorage.setItem(STORE_EMAIL, email);
+        await verifyAndEnter(email);
+      } catch (err) {
+        const code = err?.code || '';
+        if (code === 'auth/configuration-not-found' || code === 'auth/operation-not-allowed') {
+          showLoginMsg(
+            'Enable Google Sign-In in Firebase Console → Authentication → Sign-in method → Google, then try again.',
+            'warn',
+          );
+        } else if (code === 'auth/unauthorized-domain') {
+          showLoginMsg(
+            `Add "${location.hostname}" to Firebase Console → Authentication → Settings → Authorized domains.`,
+            'warn',
+          );
+        } else {
+          showLoginMsg(err?.message || 'Google Sign-In failed.', 'err');
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $('tokenForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const apiUrl = $('apiUrl').value.trim().replace(/\/+$/, '');
+      const token = $('idToken').value.trim();
+      if (!token.startsWith('eyJ')) {
+        showLoginMsg(
+          'That does not look like a Firebase ID token (tokens start with "eyJ..."). Use the "Sign in with Google" button above instead.',
+          'warn',
+        );
+        return;
+      }
+      sessionStorage.setItem(STORE_API, apiUrl);
+      sessionStorage.setItem(STORE_TOK, token);
+      sessionStorage.setItem(STORE_EMAIL, 'Token Session');
+      await verifyAndEnter('Token Session');
+    });
+
+    $('filterForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      loadDashboard();
+    });
+    $('providerSelect').addEventListener('change', loadDashboard);
+    $('refreshBtn').addEventListener('click', loadDashboard);
+
+    $('exportBtn').addEventListener('click', async () => {
+      try {
+        const res = await apiFetch('/admin/export-csv');
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'astrosaathi-users.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        $('dashError').textContent = err.message || 'CSV export failed.';
+        $('dashError').classList.remove('hidden');
+      }
+    });
+
+    $('logoutBtn').addEventListener('click', async () => {
+      try { await signOut(auth); } catch {}
+      sessionStorage.removeItem(STORE_TOK);
+      sessionStorage.removeItem(STORE_EMAIL);
+      $('dashView').classList.add('hidden');
+      $('loginView').classList.remove('hidden');
+      showLoginMsg('');
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user && sessionStorage.getItem(STORE_API)) {
+        const token = await user.getIdToken(false);
+        sessionStorage.setItem(STORE_TOK, token);
+        sessionStorage.setItem(STORE_EMAIL, user.email || '');
+      }
+    });
+  </script>
+</body>
+</html>

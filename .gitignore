@@ -43,3 +43,25 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Android release signing
+android/key.properties
+*.jks
+*.keystore
+
+# Node / NestJS API
+node_modules/
+dist/
+
+# Secrets & environment files
+.env
+.env.*
+!.env.example
+serviceAccount*.json
+*firebase-adminsdk*.json
+
+# Local databases & dumps
+*.sqlite
+*.sqlite-*
+*.db
+database_export.sql
