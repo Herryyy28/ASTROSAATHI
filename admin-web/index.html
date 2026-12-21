@@ -9,20 +9,20 @@
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: #f7f7fc;
+      background: #f5f6fb;
       color: #25283a;
       min-height: 100vh;
     }
     .hidden { display: none !important; }
 
-    /* Login View */
+    /* Login */
     .login-wrap {
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 20px;
-      background: linear-gradient(135deg, #27317f 0%, #3f4db8 52%, #7668d8 100%);
+      background: linear-gradient(135deg, #1f2769 0%, #3f4db8 52%, #7668d8 100%);
     }
     .login-card {
       background: #fff;
@@ -32,226 +32,228 @@
       padding: 30px 28px;
       box-shadow: 0 24px 60px rgba(20, 24, 60, 0.28);
     }
-    .brand-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
+    .brand-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
     .brand-dot {
-      width: 36px;
-      height: 36px;
-      border-radius: 999px;
+      width: 36px; height: 36px; border-radius: 999px;
       background: linear-gradient(135deg, #3f4db8, #a75bea);
-      color: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 18px;
-      font-weight: 700;
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 700;
     }
-    .login-card h1 {
-      margin: 0;
-      font-size: 21px;
-      color: #3f4db8;
-    }
-    .login-card p {
-      margin: 0 0 20px;
-      font-size: 13px;
-      color: #6f748d;
-      line-height: 1.45;
-    }
+    .login-card h1 { margin: 0; font-size: 21px; color: #3f4db8; }
+    .login-card p { margin: 0 0 20px; font-size: 13px; color: #6f748d; line-height: 1.45; }
     .field { margin-bottom: 14px; }
     label {
-      display: block;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.6px;
-      text-transform: uppercase;
-      color: #525770;
-      margin-bottom: 6px;
+      display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.6px;
+      text-transform: uppercase; color: #525770; margin-bottom: 6px;
     }
     input, select, textarea {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid #d7dbf4;
-      border-radius: 10px;
-      font-size: 13.5px;
-      color: #25283a;
-      background: #fff;
-      font-family: inherit;
+      width: 100%; padding: 10px 12px; border: 1px solid #d7dbf4;
+      border-radius: 10px; font-size: 13.5px; color: #25283a;
+      background: #fff; font-family: inherit;
     }
     textarea { min-height: 68px; font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; }
     input:focus, select:focus, textarea:focus {
-      outline: none;
-      border-color: #3f4db8;
-      box-shadow: 0 0 0 3px rgba(63, 77, 184, 0.12);
+      outline: none; border-color: #3f4db8; box-shadow: 0 0 0 3px rgba(63, 77, 184, 0.12);
     }
     .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 10px 16px;
-      border-radius: 999px;
-      font-size: 13.5px;
-      font-weight: 600;
-      cursor: pointer;
-      border: none;
-      transition: opacity 0.15s, transform 0.08s;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 9px 15px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      cursor: pointer; border: none; transition: opacity 0.15s, transform 0.08s;
+      white-space: nowrap;
     }
-    .btn:active { transform: scale(0.99); }
-    .btn:hover { opacity: 0.94; }
-    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn:active { transform: scale(0.985); }
+    .btn:hover { opacity: 0.92; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-google {
-      width: 100%;
-      padding: 12px 16px;
-      background: #fff;
-      color: #25283a;
-      border: 1.5px solid #d7dbf4;
-      box-shadow: 0 4px 12px rgba(37, 40, 58, 0.06);
+      width: 100%; padding: 12px 16px; background: #fff; color: #25283a;
+      border: 1.5px solid #d7dbf4; box-shadow: 0 4px 12px rgba(37, 40, 58, 0.06);
     }
-    .btn-google:hover { background: #f9f9fd; }
     .btn-primary { background: linear-gradient(90deg, #3f4db8, #7668d8); color: #fff; width: 100%; padding: 11px; }
     .btn-light { background: #fff; color: #3f4db8; }
-    .btn-outline { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.45); }
+    .btn-outline { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.42); }
     .btn-sm { padding: 9px 14px; border-radius: 10px; background: #3f4db8; color: #fff; width: auto; }
+    .btn-danger { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; border-radius: 10px; }
+    .btn-warn { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; border-radius: 10px; }
+    .btn-success { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; border-radius: 10px; }
+    .btn-ghost { background: #eef0fa; color: #3f4db8; border-radius: 10px; }
     .divider {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin: 16px 0 12px;
-      color: #8b90a8;
-      font-size: 11px;
-      font-weight: 600;
+      display: flex; align-items: center; gap: 10px; margin: 16px 0 12px;
+      color: #8b90a8; font-size: 11px; font-weight: 600;
     }
     .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: #eef0fa; }
-    details summary {
-      font-size: 12px;
-      color: #6f748d;
-      cursor: pointer;
-      margin-bottom: 10px;
-      user-select: none;
-    }
+    details summary { font-size: 12px; color: #6f748d; cursor: pointer; margin-bottom: 10px; }
     .err {
-      margin-top: 12px;
-      padding: 10px 12px;
-      background: #fee2e2;
-      color: #b91c1c;
-      border-radius: 10px;
-      font-size: 12.5px;
-      line-height: 1.4;
+      margin-top: 12px; padding: 10px 12px; background: #fee2e2; color: #b91c1c;
+      border-radius: 10px; font-size: 12.5px; line-height: 1.4;
     }
     .warn {
-      margin-top: 12px;
-      padding: 10px 12px;
-      background: #fef3c7;
-      color: #92400e;
-      border-radius: 10px;
-      font-size: 12.5px;
-      line-height: 1.45;
+      margin-top: 12px; padding: 10px 12px; background: #fef3c7; color: #92400e;
+      border-radius: 10px; font-size: 12.5px; line-height: 1.45;
     }
 
-    /* Dashboard View */
+    /* Shell Header */
     header {
-      background: linear-gradient(135deg, #27317f, #3f4db8, #7668d8);
-      color: #fff;
-      padding: 18px 26px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
+      background: linear-gradient(135deg, #1f2769, #3f4db8, #7668d8);
+      color: #fff; padding: 16px 24px 0;
     }
-    header h1 { margin: 0; font-size: 19px; }
-    header p { margin: 3px 0 0; font-size: 12px; opacity: 0.88; }
+    .hdr-top {
+      max-width: 1320px; margin: 0 auto; display: flex;
+      justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+      padding-bottom: 14px;
+    }
+    header h1 { margin: 0; font-size: 19px; display: flex; align-items: center; gap: 8px; }
+    header p { margin: 3px 0 0; font-size: 12px; opacity: 0.85; }
     .hdr-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
-    main { max-width: 1320px; margin: 22px auto; padding: 0 20px 44px; }
+    /* Tabs */
+    .tabs {
+      max-width: 1320px; margin: 0 auto; display: flex; gap: 4px; overflow-x: auto;
+    }
+    .tab {
+      background: transparent; border: none; color: rgba(255,255,255,0.75);
+      padding: 10px 16px; font-size: 13px; font-weight: 600; cursor: pointer;
+      border-bottom: 3px solid transparent; white-space: nowrap;
+    }
+    .tab.active { color: #fff; border-bottom-color: #fff; }
+    .tab:hover { color: #fff; }
+
+    main { max-width: 1320px; margin: 18px auto; padding: 0 20px 56px; }
+
+    /* Health Strip */
+    .health-strip {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      margin-bottom: 16px; font-size: 12px;
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #fff; border: 1px solid #e6e7f5; border-radius: 999px;
+      padding: 5px 11px; color: #343850; font-weight: 600;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 999px; background: #94a3b8; }
+    .dot.ok { background: #16a34a; }
+    .dot.warn { background: #d97706; }
+    .dot.bad { background: #dc2626; }
+
+    /* KPIs */
     .kpis {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-      gap: 12px;
-      margin-bottom: 18px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px; margin-bottom: 18px;
     }
     .kpi {
-      background: #fff;
-      border: 1px solid #e6e7f5;
-      border-top: 3px solid #3f4db8;
-      border-radius: 14px;
-      padding: 15px 16px;
+      background: #fff; border: 1px solid #e6e7f5; border-top: 3px solid #3f4db8;
+      border-radius: 14px; padding: 15px 16px;
     }
     .kpi.blue { border-top-color: #2563eb; }
     .kpi.green { border-top-color: #16a34a; }
     .kpi.amber { border-top-color: #d97706; }
+    .kpi.red { border-top-color: #dc2626; }
     .kpi .num { font-size: 27px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
     .kpi .lbl { font-size: 12px; color: #6f748d; margin-top: 4px; }
 
-    .toolbar {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 14px;
-      align-items: center;
-    }
-    .toolbar input { flex: 1; min-width: 220px; }
-    .toolbar select { width: 170px; }
+    /* Grid Cards */
+    .grid-2 { display: grid; grid-template-columns: 1.5fr 1fr; gap: 14px; margin-bottom: 16px; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
 
     .card {
-      background: #fff;
-      border: 1px solid #e6e7f5;
-      border-radius: 16px;
-      overflow: hidden;
+      background: #fff; border: 1px solid #e6e7f5; border-radius: 16px; overflow: hidden;
+      margin-bottom: 16px;
     }
     .card-hdr {
-      padding: 14px 18px;
-      border-bottom: 1px solid #eef0fa;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
+      padding: 13px 18px; border-bottom: 1px solid #eef0fa;
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 8px;
     }
     .card-hdr h2 { margin: 0; font-size: 15px; }
+    .card-body { padding: 16px 18px; }
     .meta { font-size: 11.5px; color: #6f748d; }
+
+    /* Chart */
+    .chart-legend { display: flex; gap: 14px; font-size: 11.5px; color: #525770; margin-top: 8px; flex-wrap: wrap; }
+    .chart-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: middle; }
+    .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 12.5px; }
+    .bar-lbl { width: 110px; color: #343850; font-weight: 600; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bar-trk { flex: 1; height: 10px; background: #eef0fa; border-radius: 99px; overflow: hidden; }
+    .bar-fil { height: 100%; border-radius: 99px; }
+    .bar-val { width: 42px; text-align: right; color: #525770; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    /* Toolbar & Table */
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
+    .toolbar input { flex: 1; min-width: 210px; }
+    .toolbar select { width: 160px; }
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 12.8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.7px; }
     th {
-      text-align: left;
-      padding: 10px 14px;
-      background: #eef0fa;
-      color: #525770;
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.45px;
+      text-align: left; padding: 10px 14px; background: #eef0fa;
+      color: #525770; font-size: 11px; text-transform: uppercase; letter-spacing: 0.45px;
     }
     td { padding: 11px 14px; border-bottom: 1px solid #f2f3fa; vertical-align: middle; }
+    tbody tr.clickable { cursor: pointer; transition: background 0.12s; }
+    tbody tr.clickable:hover { background: #f7f8fe; }
     tr:last-child td { border-bottom: none; }
     .mono { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; color: #525770; }
     .badge {
-      display: inline-block;
-      padding: 2px 9px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 600;
-      background: #eef0fa;
-      color: #3f4db8;
+      display: inline-block; padding: 2px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 600; background: #eef0fa; color: #3f4db8;
     }
     .b-google { background: #dbeafe; color: #1d4ed8; }
     .b-phone { background: #dcfce7; color: #15803d; }
     .b-email { background: #fef3c7; color: #b45309; }
-    .empty { padding: 32px; text-align: center; color: #6f748d; font-size: 13px; }
+    .b-blocked { background: #fee2e2; color: #b91c1c; }
+    .b-active { background: #dcfce7; color: #15803d; }
+    .b-admin { background: #ede9fe; color: #6d28d9; }
+    .empty { padding: 30px; text-align: center; color: #6f748d; font-size: 13px; }
+
+    /* Drawer */
+    .scrim {
+      position: fixed; inset: 0; background: rgba(20, 24, 52, 0.42);
+      z-index: 50; display: flex; justify-content: flex-end;
+    }
+    .drawer {
+      background: #fff; width: 100%; max-width: 460px; height: 100%;
+      overflow-y: auto; box-shadow: -12px 0 40px rgba(20, 24, 60, 0.18);
+      display: flex; flex-direction: column;
+    }
+    .drawer-hdr {
+      padding: 18px 20px; border-bottom: 1px solid #eef0fa;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+      position: sticky; top: 0; background: #fff; z-index: 2;
+    }
+    .drawer-hdr h3 { margin: 0; font-size: 18px; }
+    .drawer-body { padding: 18px 20px; flex: 1; }
+    .close-btn {
+      background: #f1f2fa; border: none; border-radius: 999px;
+      width: 34px; height: 34px; font-size: 18px; cursor: pointer; color: #525770;
+    }
+    .kv { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #f4f5fb; font-size: 12.8px; }
+    .kv span:first-child { color: #6f748d; }
+    .kv span:last-child { font-weight: 600; text-align: right; word-break: break-all; }
+    .profile-box {
+      background: #f7f7fc; border: 1px solid #e6e7f5; border-radius: 12px;
+      padding: 11px 13px; margin-top: 8px; font-size: 12.2px;
+    }
+    .drawer-actions {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px;
+    }
+    .drawer-danger {
+      margin-top: 18px; padding-top: 14px; border-top: 1px solid #fee2e2;
+    }
+    .toast {
+      position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+      background: #25283a; color: #fff; padding: 10px 18px; border-radius: 999px;
+      font-size: 12.8px; font-weight: 600; z-index: 80;
+      box-shadow: 0 10px 26px rgba(20, 24, 60, 0.25);
+    }
   </style>
 </head>
 <body>
-  <!-- Separate Admin Web Login -->
+  <!-- Login View -->
   <section id="loginView" class="login-wrap">
     <div class="login-card">
       <div class="brand-row">
         <div class="brand-dot">✦</div>
         <h1>AstroSaathi Admin</h1>
       </div>
-      <p>Private web console to manage users, Google sign-ups, and mobile logins. Protected by Firebase Auth + backend <code>AdminGuard</code>.</p>
+      <p>Private web console to manage users, view analytics, moderate accounts, and handle Play Store deletion requests.</p>
 
       <div class="field">
         <label for="apiUrl">Backend API Base URL</label>
@@ -274,63 +276,145 @@
       <details>
         <summary>Sign in with a manual Firebase ID token</summary>
         <form id="tokenForm">
-          <div class="field">
-            <textarea id="idToken" placeholder="Paste JWT Firebase ID token (starts with eyJ...)"></textarea>
-          </div>
+          <div class="field"><textarea id="idToken" placeholder="Paste JWT Firebase ID token (starts with eyJ...)"></textarea></div>
           <button id="tokenBtn" type="submit" class="btn btn-primary">Sign In with Token</button>
         </form>
       </details>
     </div>
   </section>
 
-  <!-- Admin Users Dashboard -->
+  <!-- Dashboard Shell -->
   <section id="dashView" class="hidden">
     <header>
-      <div>
-        <h1>AstroSaathi — Admin Users Console</h1>
-        <p id="apiLabel">Connected</p>
+      <div class="hdr-top">
+        <div>
+          <h1>✦ AstroSaathi Admin</h1>
+          <p id="apiLabel">Connected</p>
+        </div>
+        <div class="hdr-actions">
+          <button id="refreshBtn" class="btn btn-outline" type="button">Refresh</button>
+          <button id="exportBtn" class="btn btn-light" type="button">Export CSV</button>
+          <button id="logoutBtn" class="btn btn-outline" type="button">Sign Out</button>
+        </div>
       </div>
-      <div class="hdr-actions">
-        <button id="refreshBtn" class="btn btn-outline" type="button">Refresh</button>
-        <button id="exportBtn" class="btn btn-light" type="button">Export CSV</button>
-        <button id="logoutBtn" class="btn btn-outline" type="button">Sign Out</button>
-      </div>
+      <nav class="tabs">
+        <button class="tab active" data-tab="overview" type="button">Overview &amp; Analytics</button>
+        <button class="tab" data-tab="users" type="button">Users</button>
+        <button class="tab" data-tab="activity" type="button">Activity Log</button>
+      </nav>
     </header>
 
     <main>
-      <div class="kpis">
-        <div class="kpi"><div class="num" id="kTotal">0</div><div class="lbl">Total Registered Users</div></div>
-        <div class="kpi blue"><div class="num" id="kGoogle">0</div><div class="lbl">Google Sign-Ups</div></div>
-        <div class="kpi green"><div class="num" id="kPhone">0</div><div class="lbl">Mobile Number Logins</div></div>
-        <div class="kpi amber"><div class="num" id="kEmail">0</div><div class="lbl">Email Logins</div></div>
-        <div class="kpi"><div class="num" id="kToday">0</div><div class="lbl">Active Today</div></div>
-        <div class="kpi"><div class="num" id="kProfiles">0</div><div class="lbl">Saved Birth Profiles</div></div>
+      <div id="healthStrip" class="health-strip">
+        <span class="pill"><span class="dot"></span>Checking system health…</span>
       </div>
-
-      <form id="filterForm" class="toolbar">
-        <input id="searchInput" type="text" placeholder="Search by name, mobile number, email, or UID…" />
-        <select id="providerSelect">
-          <option value="ALL">All Providers</option>
-          <option value="GOOGLE">Google</option>
-          <option value="PHONE">Mobile Number</option>
-          <option value="EMAIL">Email</option>
-        </select>
-        <button class="btn btn-sm" type="submit">Apply Filter</button>
-      </form>
-
       <div id="dashError" class="err hidden" style="margin-bottom:14px;"></div>
 
-      <div class="card">
-        <div class="card-hdr">
-          <h2 id="usersHeading">Users (0)</h2>
-          <span class="meta" id="updatedLabel">—</span>
+      <!-- TAB: Overview -->
+      <section id="tab-overview">
+        <div class="kpis">
+          <div class="kpi"><div class="num" id="kTotal">0</div><div class="lbl">Total Users</div></div>
+          <div class="kpi blue"><div class="num" id="kGoogle">0</div><div class="lbl">Google Sign-Ups</div></div>
+          <div class="kpi green"><div class="num" id="kPhone">0</div><div class="lbl">Mobile Logins</div></div>
+          <div class="kpi amber"><div class="num" id="kToday">0</div><div class="lbl">Active Today</div></div>
+          <div class="kpi"><div class="num" id="k30d">0</div><div class="lbl">Active (30d)</div></div>
+          <div class="kpi"><div class="num" id="kProfiles">0</div><div class="lbl">Birth Profiles</div></div>
+          <div class="kpi red"><div class="num" id="kBlocked">0</div><div class="lbl">Blocked Users</div></div>
         </div>
-        <div class="table-wrap">
-          <div id="tableContainer" class="empty">Loading users…</div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-hdr">
+              <h2>Sign-Up Trend</h2>
+              <select id="daysSelect" style="width:120px;padding:6px 10px;font-size:12px;">
+                <option value="7">Last 7 days</option>
+                <option value="14" selected>Last 14 days</option>
+                <option value="30">Last 30 days</option>
+              </select>
+            </div>
+            <div class="card-body">
+              <div id="signupChart" class="empty">Loading chart…</div>
+              <div class="chart-legend">
+                <span><i style="background:#2563eb;"></i>Google</span>
+                <span><i style="background:#16a34a;"></i>Mobile</span>
+                <span><i style="background:#d97706;"></i>Email</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hdr"><h2>Provider &amp; Time Zone Split</h2></div>
+            <div class="card-body">
+              <div id="providerBars"></div>
+              <div style="height:14px;"></div>
+              <div class="meta" style="font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">Top Profile Time Zones</div>
+              <div id="tzBars"></div>
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
+
+      <!-- TAB: Users -->
+      <section id="tab-users" class="hidden">
+        <form id="filterForm" class="toolbar">
+          <input id="searchInput" type="text" placeholder="Search by name, mobile number, email, or UID…" />
+          <select id="providerSelect">
+            <option value="ALL">All Providers</option>
+            <option value="GOOGLE">Google</option>
+            <option value="PHONE">Mobile</option>
+            <option value="EMAIL">Email</option>
+          </select>
+          <select id="statusSelect">
+            <option value="ALL">All Statuses</option>
+            <option value="ACTIVE">Active</option>
+            <option value="BLOCKED">Blocked</option>
+          </select>
+          <button class="btn btn-sm" type="submit">Apply</button>
+        </form>
+
+        <div class="card">
+          <div class="card-hdr">
+            <h2 id="usersHeading">Users (0)</h2>
+            <span class="meta">Click any user row to inspect profiles, block/unblock, or delete</span>
+          </div>
+          <div class="table-wrap">
+            <div id="tableContainer" class="empty">Loading users…</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: Activity Log -->
+      <section id="tab-activity" class="hidden">
+        <div class="card">
+          <div class="card-hdr">
+            <h2 id="activityHeading">Activity &amp; Admin Audit Log</h2>
+            <span class="meta">Newest 50 recorded events</span>
+          </div>
+          <div class="table-wrap">
+            <div id="activityContainer" class="empty">Loading activity log…</div>
+          </div>
+        </div>
+      </section>
     </main>
   </section>
+
+  <!-- User Detail Slide-Over Drawer -->
+  <div id="drawerScrim" class="scrim hidden">
+    <aside class="drawer" role="dialog" aria-modal="true">
+      <div class="drawer-hdr">
+        <div>
+          <h3 id="dName">User Detail</h3>
+          <div id="dBadges" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;"></div>
+        </div>
+        <button id="drawerClose" class="close-btn" type="button" aria-label="Close">×</button>
+      </div>
+      <div id="drawerBody" class="drawer-body">
+        <div class="empty">Loading user details…</div>
+      </div>
+    </aside>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
 
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
@@ -378,6 +462,8 @@
     sessionStorage.setItem(STORE_API, initialApi);
     $('apiUrl').value = initialApi;
 
+    let currentTab = 'overview';
+
     function esc(v) {
       return String(v ?? '')
         .replace(/&/g, '&amp;')
@@ -395,6 +481,21 @@
         : dt.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
     }
 
+    function fmtUptime(sec) {
+      const s = Math.max(0, Math.floor(Number(sec || 0)));
+      if (s < 60) return `${s}s`;
+      if (s < 3600) return `${Math.floor(s / 60)}m`;
+      return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
+    }
+
+    function toast(msg) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window.__t);
+      window.__t = setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+
     function providerBadge(p) {
       const u = String(p || '').toUpperCase();
       if (u.includes('GOOGLE')) return '<span class="badge b-google">Google</span>';
@@ -403,8 +504,10 @@
       return `<span class="badge">${esc(p || 'Unknown')}</span>`;
     }
 
-    function showLoginMsg(text, kind = 'err') {
-      $('loginMsg').innerHTML = text ? `<div class="${kind}">${esc(text)}</div>` : '';
+    function statusBadge(s) {
+      return String(s || 'ACTIVE').toUpperCase() === 'BLOCKED'
+        ? '<span class="badge b-blocked">Blocked</span>'
+        : '<span class="badge b-active">Active</span>';
     }
 
     function getSession() {
@@ -413,6 +516,10 @@
         token: sessionStorage.getItem(STORE_TOK) || '',
         email: sessionStorage.getItem(STORE_EMAIL) || '',
       };
+    }
+
+    function getRootUrl() {
+      return getSession().apiUrl.replace(/\/api\/v1\/?$/, '');
     }
 
     async function refreshTokenIfPossible() {
@@ -424,11 +531,16 @@
       return sessionStorage.getItem(STORE_TOK) || '';
     }
 
-    async function apiFetch(path) {
+    async function apiFetch(path, options = {}) {
       const { apiUrl } = getSession();
       const token = await refreshTokenIfPossible();
       const res = await fetch(`${apiUrl}${path}`, {
-        headers: { Authorization: `Bearer ${token}` },
+        ...options,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+          ...(options.headers || {}),
+        },
       });
       if (!res.ok) {
         let msg = `Request failed (${res.status})`;
@@ -441,68 +553,310 @@
       return res;
     }
 
-    async function loadDashboard() {
-      const dashErr = $('dashError');
-      dashErr.classList.add('hidden');
+    async function loadHealth() {
+      const strip = $('healthStrip');
+      try {
+        const res = await fetch(`${getRootUrl()}/health`);
+        if (!res.ok) throw new Error('offline');
+        const h = await res.json();
+        const fbOk = h.firebaseAuthMode === 'cert';
+        strip.innerHTML = `
+          <span class="pill"><span class="dot ok"></span>API Online (${esc(h.environment || 'prod')})</span>
+          <span class="pill"><span class="dot ok"></span>Database: ${esc(h.database || 'connected')}</span>
+          <span class="pill"><span class="dot ${fbOk ? 'ok' : 'warn'}"></span>Firebase Auth: ${esc(h.firebaseAuthMode || 'unknown')}</span>
+          <span class="pill"><span class="dot ok"></span>Uptime: ${fmtUptime(h.uptime)}</span>`;
+      } catch {
+        strip.innerHTML = `<span class="pill"><span class="dot bad"></span>API Health Unreachable</span>`;
+      }
+    }
+
+    function renderSignupChart(daysData) {
+      const el = $('signupChart');
+      if (!daysData || daysData.length === 0) {
+        el.innerHTML = '<div class="empty">No sign-up data yet.</div>';
+        return;
+      }
+      const maxVal = Math.max(1, ...daysData.map((d) => d.total));
+      const w = 620, h = 175, padL = 26, padB = 26, padT = 12, padR = 8;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const step = plotW / daysData.length;
+      const barW = Math.max(6, Math.min(26, step * 0.65));
+
+      const bars = daysData.map((d, i) => {
+        const x = padL + i * step + (step - barW) / 2;
+        const gH = (d.google / maxVal) * plotH;
+        const pH = (d.phone / maxVal) * plotH;
+        const eH = (d.email / maxVal) * plotH;
+        let y = padT + plotH;
+        const rects = [];
+        if (gH > 0) { y -= gH; rects.push(`<rect x="${x}" y="${y}" width="${barW}" height="${gH}" fill="#2563eb" rx="2"/>`); }
+        if (pH > 0) { y -= pH; rects.push(`<rect x="${x}" y="${y}" width="${barW}" height="${pH}" fill="#16a34a" rx="2"/>`); }
+        if (eH > 0) { y -= eH; rects.push(`<rect x="${x}" y="${y}" width="${barW}" height="${eH}" fill="#d97706" rx="2"/>`); }
+        if (d.total === 0) rects.push(`<rect x="${x}" y="${padT + plotH - 2}" width="${barW}" height="2" fill="#e6e7f5" rx="1"/>`);
+        const lbl = d.date.slice(5);
+        const showLbl = daysData.length <= 14 || i % 3 === 0 || i === daysData.length - 1;
+        return `<g><title>${esc(d.date)}: ${d.total} total (G:${d.google} M:${d.phone} E:${d.email})</title>${rects.join('')}${showLbl ? `<text x="${x + barW / 2}" y="${h - 8}" text-anchor="middle" font-size="9.5" fill="#6f748d">${esc(lbl)}</text>` : ''}</g>`;
+      }).join('');
+
+      el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block;">
+        <line x1="${padL}" y1="${padT + plotH}" x2="${w - padR}" y2="${padT + plotH}" stroke="#e6e7f5" />
+        <text x="${padL - 5}" y="${padT + 8}" text-anchor="end" font-size="9.5" fill="#6f748d">${maxVal}</text>
+        <text x="${padL - 5}" y="${padT + plotH}" text-anchor="end" font-size="9.5" fill="#6f748d">0</text>
+        ${bars}
+      </svg>`;
+    }
+
+    function renderBarList(elId, items, color = '#3f4db8') {
+      const el = $(elId);
+      if (!items || items.length === 0) {
+        el.innerHTML = '<div class="meta">No data recorded yet.</div>';
+        return;
+      }
+      const max = Math.max(1, ...items.map((x) => x.count));
+      el.innerHTML = items.map((x) => `
+        <div class="bar-row">
+          <span class="bar-lbl" title="${esc(x.name)}">${esc(x.name)}</span>
+          <div class="bar-trk"><div class="bar-fil" style="width:${(x.count / max) * 100}%;background:${x.color || color};"></div></div>
+          <span class="bar-val">${Number(x.count)}</span>
+        </div>`).join('');
+    }
+
+    async function loadOverview() {
+      const days = $('daysSelect').value;
+      const [statsRes, anaRes] = await Promise.all([
+        apiFetch('/admin/stats'),
+        apiFetch(`/admin/analytics?days=${days}`),
+      ]);
+      const stats = await statsRes.json();
+      const ana = await anaRes.json();
+
+      $('kTotal').textContent = stats.totalUsers ?? 0;
+      $('kGoogle').textContent = stats.googleUsers ?? 0;
+      $('kPhone').textContent = stats.phoneUsers ?? 0;
+      $('kToday').textContent = stats.activeToday ?? 0;
+      $('k30d').textContent = stats.active30d ?? 0;
+      $('kProfiles').textContent = stats.totalProfiles ?? 0;
+      $('kBlocked').textContent = stats.blockedUsers ?? 0;
+
+      renderSignupChart(ana.dailySignups || []);
+      renderBarList('providerBars', [
+        { name: 'Google', count: stats.googleUsers || 0, color: '#2563eb' },
+        { name: 'Mobile', count: stats.phoneUsers || 0, color: '#16a34a' },
+        { name: 'Email', count: stats.emailUsers || 0, color: '#d97706' },
+      ]);
+      renderBarList('tzBars', ana.topTimeZones || [], '#7668d8');
+    }
+
+    async function loadUsers() {
       const search = $('searchInput').value.trim();
       const provider = $('providerSelect').value;
+      const status = $('statusSelect').value;
       const qs = new URLSearchParams();
       if (search) qs.set('search', search);
       if (provider && provider !== 'ALL') qs.set('provider', provider);
+      if (status && status !== 'ALL') qs.set('status', status);
+
+      const res = await apiFetch(`/admin/users?${qs.toString()}`);
+      const data = await res.json();
+      $('usersHeading').textContent = `Users (${data.total ?? 0})`;
+      const users = data.users || [];
+      if (users.length === 0) {
+        $('tableContainer').innerHTML = '<div class="empty">No users match this filter yet.</div>';
+        return;
+      }
+      $('tableContainer').innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Mobile</th>
+              <th>Email</th>
+              <th>Provider</th>
+              <th>Status</th>
+              <th>Role</th>
+              <th>Profiles</th>
+              <th>Last Login</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${users.map((u) => `
+              <tr class="clickable" data-uid="${esc(u.id)}">
+                <td><strong>${esc(u.displayName || '—')}</strong></td>
+                <td class="mono">${esc(u.phoneNumber || '—')}</td>
+                <td>${esc(u.email || '—')}</td>
+                <td>${providerBadge(u.authProvider)}</td>
+                <td>${statusBadge(u.status)}</td>
+                <td>${String(u.role).toUpperCase() === 'ADMIN' ? '<span class="badge b-admin">Admin</span>' : '<span class="meta">User</span>'}</td>
+                <td>${Number(u.profilesCount || 0)}</td>
+                <td>${esc(fmtDate(u.lastLoginAt || u.createdAt))}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+      $('tableContainer').querySelectorAll('tr[data-uid]').forEach((row) => {
+        row.addEventListener('click', () => openUserDrawer(row.getAttribute('data-uid')));
+      });
+    }
+
+    async function loadActivity() {
+      const res = await apiFetch('/admin/activity?limit=50');
+      const data = await res.json();
+      $('activityHeading').textContent = `Activity & Admin Audit Log (${data.total ?? 0})`;
+      const items = data.items || [];
+      if (items.length === 0) {
+        $('activityContainer').innerHTML = '<div class="empty">No activity logs yet.</div>';
+        return;
+      }
+      $('activityContainer').innerHTML = `
+        <table>
+          <thead><tr><th>#</th><th>Action</th><th>Payload</th><th>Time</th></tr></thead>
+          <tbody>
+            ${items.map((b) => `
+              <tr>
+                <td class="mono">#${Number(b.blockIndex)}</td>
+                <td><span class="badge">${esc(b.actionType)}</span></td>
+                <td class="mono">${esc((b.dataPayload || '').slice(0, 140))}</td>
+                <td>${esc(fmtDate(b.timestamp))}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+    }
+
+    async function openUserDrawer(userId) {
+      $('drawerScrim').classList.remove('hidden');
+      $('dName').textContent = 'Loading…';
+      $('dBadges').innerHTML = '';
+      $('drawerBody').innerHTML = '<div class="empty">Fetching user detail…</div>';
 
       try {
-        const [statsRes, usersRes] = await Promise.all([
-          apiFetch('/admin/stats'),
-          apiFetch(`/admin/users?${qs.toString()}`),
-        ]);
-        const stats = await statsRes.json();
-        const data = await usersRes.json();
+        const res = await apiFetch(`/admin/users/${encodeURIComponent(userId)}`);
+        const u = await res.json();
+        const isBlocked = String(u.status || 'ACTIVE').toUpperCase() === 'BLOCKED';
+        const isAdmin = String(u.role || 'USER').toUpperCase() === 'ADMIN';
 
-        $('kTotal').textContent = stats.totalUsers ?? 0;
-        $('kGoogle').textContent = stats.googleUsers ?? 0;
-        $('kPhone').textContent = stats.phoneUsers ?? 0;
-        $('kEmail').textContent = stats.emailUsers ?? 0;
-        $('kToday').textContent = stats.activeToday ?? 0;
-        $('kProfiles').textContent = stats.totalProfiles ?? 0;
-        $('usersHeading').textContent = `Users (${data.total ?? 0})`;
-        $('updatedLabel').textContent = `Updated ${fmtDate(stats.generatedAt)}`;
+        $('dName').textContent = u.displayName || u.email || u.phoneNumber || 'User';
+        $('dBadges').innerHTML = `${providerBadge(u.authProvider)} ${statusBadge(u.status)} ${isAdmin ? '<span class="badge b-admin">Admin</span>' : ''}`;
 
-        const users = data.users || [];
-        if (users.length === 0) {
-          $('tableContainer').innerHTML = '<div class="empty">No users match this filter yet.</div>';
-          return;
-        }
-        $('tableContainer').innerHTML = `
-          <table>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Mobile Number</th>
-                <th>Email</th>
-                <th>Provider</th>
-                <th>Profiles</th>
-                <th>Joined</th>
-                <th>Last Login</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${users.map((u) => `
-                <tr>
-                  <td><strong>${esc(u.displayName || '—')}</strong></td>
-                  <td class="mono">${esc(u.phoneNumber || '—')}</td>
-                  <td>${esc(u.email || '—')}</td>
-                  <td>${providerBadge(u.authProvider)}</td>
-                  <td>${Number(u.profilesCount || 0)}</td>
-                  <td>${esc(fmtDate(u.createdAt))}</td>
-                  <td>${esc(fmtDate(u.lastLoginAt))}</td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>`;
+        const profilesHtml = (u.profiles || []).length
+          ? u.profiles.map((p) => `
+              <div class="profile-box">
+                <strong>${esc(p.name || 'Unnamed')}</strong><br/>
+                <span class="meta">DOB: ${esc(p.dob || '—')} · Time: ${esc(p.birthTime || '—')} · TZ: ${esc(p.birthTimeZone || '—')}</span>
+              </div>`).join('')
+          : '<div class="meta">No saved profiles yet.</div>';
+
+        const bpHtml = (u.birthProfiles || []).length
+          ? u.birthProfiles.map((bp) => `
+              <div class="profile-box">
+                <strong>${esc(bp.name || 'Unnamed')}</strong> (${esc(bp.relation || 'Family')})<br/>
+                <span class="meta">${esc(bp.dob || '—')} · ${esc(bp.birthTime || '—')} · ${esc(bp.birthPlace || '—')}</span>
+              </div>`).join('')
+          : '';
+
+        $('drawerBody').innerHTML = `
+          <div class="kv"><span>User ID</span><span class="mono">${esc(u.id)}</span></div>
+          <div class="kv"><span>Firebase UID</span><span class="mono">${esc(u.firebaseUid || '—')}</span></div>
+          <div class="kv"><span>Email</span><span>${esc(u.email || '—')}</span></div>
+          <div class="kv"><span>Mobile Number</span><span class="mono">${esc(u.phoneNumber || '—')}</span></div>
+          <div class="kv"><span>Joined</span><span>${esc(fmtDate(u.createdAt))}</span></div>
+          <div class="kv"><span>Last Login</span><span>${esc(fmtDate(u.lastLoginAt))}</span></div>
+
+          <div class="drawer-actions">
+            <button id="toggleStatusBtn" class="btn ${isBlocked ? 'btn-success' : 'btn-warn'}" type="button">
+              ${isBlocked ? 'Unblock User' : 'Block User'}
+            </button>
+            <button id="toggleRoleBtn" class="btn btn-ghost" type="button">
+              ${isAdmin ? 'Set as User' : 'Make Admin'}
+            </button>
+          </div>
+
+          <h4 style="margin:20px 0 6px;font-size:13px;">Saved Profiles (${(u.profiles || []).length})</h4>
+          ${profilesHtml}
+          ${bpHtml ? `<h4 style="margin:16px 0 6px;font-size:13px;">Family Birth Profiles (${u.birthProfiles.length})</h4>${bpHtml}` : ''}
+
+          <div class="drawer-danger">
+            <div class="meta" style="margin-bottom:8px;">Play Store compliance: permanently deletes user and saved profiles from PostgreSQL.</div>
+            <button id="deleteUserBtn" class="btn btn-danger" style="width:100%;" type="button">Delete User &amp; Data</button>
+          </div>`;
+
+        $('toggleStatusBtn').addEventListener('click', async () => {
+          const next = isBlocked ? 'ACTIVE' : 'BLOCKED';
+          try {
+            await apiFetch(`/admin/users/${encodeURIComponent(u.id)}/status`, {
+              method: 'PATCH',
+              body: JSON.stringify({ status: next }),
+            });
+            toast(`User marked ${next}`);
+            await openUserDrawer(u.id);
+            await refreshActiveTab();
+          } catch (err) {
+            toast(err.message);
+          }
+        });
+
+        $('toggleRoleBtn').addEventListener('click', async () => {
+          const next = isAdmin ? 'USER' : 'ADMIN';
+          try {
+            await apiFetch(`/admin/users/${encodeURIComponent(u.id)}/role`, {
+              method: 'PATCH',
+              body: JSON.stringify({ role: next }),
+            });
+            toast(`Role updated to ${next}`);
+            await openUserDrawer(u.id);
+            await refreshActiveTab();
+          } catch (err) {
+            toast(err.message);
+          }
+        });
+
+        $('deleteUserBtn').addEventListener('click', async () => {
+          const label = u.email || u.phoneNumber || u.displayName || u.id;
+          if (!confirm(`Permanently delete "${label}" and all saved profiles? This cannot be undone.`)) return;
+          try {
+            await apiFetch(`/admin/users/${encodeURIComponent(u.id)}`, { method: 'DELETE' });
+            closeDrawer();
+            toast('User deleted');
+            await refreshActiveTab();
+          } catch (err) {
+            toast(err.message);
+          }
+        });
       } catch (err) {
-        dashErr.textContent = err.message || 'Could not load dashboard.';
+        $('drawerBody').innerHTML = `<div class="err">${esc(err.message)}</div>`;
+      }
+    }
+
+    function closeDrawer() {
+      $('drawerScrim').classList.add('hidden');
+    }
+
+    async function refreshActiveTab() {
+      const dashErr = $('dashError');
+      dashErr.classList.add('hidden');
+      try {
+        await loadHealth();
+        if (currentTab === 'overview') await loadOverview();
+        else if (currentTab === 'users') await loadUsers();
+        else if (currentTab === 'activity') await loadActivity();
+      } catch (err) {
+        dashErr.textContent = err.message || 'Could not load data.';
         dashErr.classList.remove('hidden');
       }
+    }
+
+    function switchTab(name) {
+      currentTab = name;
+      document.querySelectorAll('.tab').forEach((t) =>
+        t.classList.toggle('active', t.getAttribute('data-tab') === name),
+      );
+      ['overview', 'users', 'activity'].forEach((t) =>
+        $(`tab-${t}`).classList.toggle('hidden', t !== name),
+      );
+      refreshActiveTab();
+    }
+
+    function showLoginMsg(text, kind = 'err') {
+      $('loginMsg').innerHTML = text ? `<div class="${kind}">${esc(text)}</div>` : '';
     }
 
     function showDashboard() {
@@ -510,7 +864,7 @@
       $('apiLabel').textContent = `${email ? `Signed in as ${email} · ` : ''}${apiUrl}`;
       $('loginView').classList.add('hidden');
       $('dashView').classList.remove('hidden');
-      loadDashboard();
+      refreshActiveTab();
     }
 
     async function verifyAndEnter(emailLabel) {
@@ -522,7 +876,7 @@
         const msg = String(err?.message || '');
         if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) {
           showLoginMsg(
-            `Signed in${emailLabel ? ` as ${emailLabel}` : ''}! Your backend API (${getSession().apiUrl}) is not reachable yet. Deploy api/ on Render using api/render.yaml and paste its HTTPS URL above.`,
+            `Signed in${emailLabel ? ` as ${emailLabel}` : ''}! Backend (${getSession().apiUrl}) is unreachable. Check your Render service.`,
             'warn',
           );
         } else {
@@ -531,12 +885,18 @@
       }
     }
 
+    document.querySelectorAll('.tab').forEach((btn) =>
+      btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab'))),
+    );
+    $('daysSelect').addEventListener('change', () => loadOverview().catch(() => {}));
+    $('drawerClose').addEventListener('click', closeDrawer);
+    $('drawerScrim').addEventListener('click', (e) => {
+      if (e.target === $('drawerScrim')) closeDrawer();
+    });
+
     $('googleBtn').addEventListener('click', async () => {
       const apiUrl = $('apiUrl').value.trim().replace(/\/+$/, '');
-      if (!apiUrl) {
-        showLoginMsg('Enter your Backend API Base URL first.');
-        return;
-      }
+      if (!apiUrl) return showLoginMsg('Enter your Backend API Base URL first.');
       sessionStorage.setItem(STORE_API, apiUrl);
       const btn = $('googleBtn');
       btn.disabled = true;
@@ -549,20 +909,7 @@
         sessionStorage.setItem(STORE_EMAIL, email);
         await verifyAndEnter(email);
       } catch (err) {
-        const code = err?.code || '';
-        if (code === 'auth/configuration-not-found' || code === 'auth/operation-not-allowed') {
-          showLoginMsg(
-            'Enable Google Sign-In in Firebase Console → Authentication → Sign-in method → Google, then try again.',
-            'warn',
-          );
-        } else if (code === 'auth/unauthorized-domain') {
-          showLoginMsg(
-            `Add "${location.hostname}" to Firebase Console → Authentication → Settings → Authorized domains.`,
-            'warn',
-          );
-        } else {
-          showLoginMsg(err?.message || 'Google Sign-In failed.', 'err');
-        }
+        showLoginMsg(err?.message || 'Google Sign-In failed.', 'err');
       } finally {
         btn.disabled = false;
       }
@@ -573,11 +920,7 @@
       const apiUrl = $('apiUrl').value.trim().replace(/\/+$/, '');
       const token = $('idToken').value.trim();
       if (!token.startsWith('eyJ')) {
-        showLoginMsg(
-          'That does not look like a Firebase ID token (tokens start with "eyJ..."). Use the "Sign in with Google" button above instead.',
-          'warn',
-        );
-        return;
+        return showLoginMsg('That does not look like a Firebase ID token (starts with "eyJ...").', 'warn');
       }
       sessionStorage.setItem(STORE_API, apiUrl);
       sessionStorage.setItem(STORE_TOK, token);
@@ -585,12 +928,10 @@
       await verifyAndEnter('Token Session');
     });
 
-    $('filterForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      loadDashboard();
-    });
-    $('providerSelect').addEventListener('change', loadDashboard);
-    $('refreshBtn').addEventListener('click', loadDashboard);
+    $('filterForm').addEventListener('submit', (e) => { e.preventDefault(); loadUsers().catch((err) => toast(err.message)); });
+    $('providerSelect').addEventListener('change', () => loadUsers().catch((err) => toast(err.message)));
+    $('statusSelect').addEventListener('change', () => loadUsers().catch((err) => toast(err.message)));
+    $('refreshBtn').addEventListener('click', refreshActiveTab);
 
     $('exportBtn').addEventListener('click', async () => {
       try {
@@ -602,9 +943,9 @@
         a.download = 'astrosaathi-users.csv';
         a.click();
         URL.revokeObjectURL(url);
+        toast('CSV exported');
       } catch (err) {
-        $('dashError').textContent = err.message || 'CSV export failed.';
-        $('dashError').classList.remove('hidden');
+        toast(err.message || 'CSV export failed.');
       }
     });
 
@@ -612,6 +953,7 @@
       try { await signOut(auth); } catch {}
       sessionStorage.removeItem(STORE_TOK);
       sessionStorage.removeItem(STORE_EMAIL);
+      closeDrawer();
       $('dashView').classList.add('hidden');
       $('loginView').classList.remove('hidden');
       showLoginMsg('');

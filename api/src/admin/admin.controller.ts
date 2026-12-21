@@ -2,6 +2,9 @@ import {
   Controller,
   Get,
   Post,
+  Patch,
+  Delete,
+  Param,
   Body,
   Query,
   Header,
@@ -50,28 +53,70 @@ export class AdminController {
     return this.adminService.getDashboardStats();
   }
 
-  /// Paginated/filtered user list JSON API (protected by AdminGuard)
+  /// Growth & city/provider analytics (7d or 30d)
+  @Get('analytics')
+  @UseGuards(AuthGuard, AdminGuard)
+  async getAnalytics(@Query('days') days?: string) {
+    const parsedDays = Math.min(Math.max(parseInt(days || '14', 10) || 14, 7), 90);
+    return this.adminService.getAnalytics(parsedDays);
+  }
+
+  /// Recent audit/activity log entries
+  @Get('activity')
+  @UseGuards(AuthGuard, AdminGuard)
+  async getActivity(@Query('limit') limit?: string) {
+    const parsedLimit = Math.min(Math.max(parseInt(limit || '50', 10) || 50, 1), 200);
+    return this.adminService.getRecentActivity(parsedLimit);
+  }
+
+  /// Filtered user list JSON API
   @Get('users')
   @UseGuards(AuthGuard, AdminGuard)
   async listUsers(
     @Query('search') search?: string,
     @Query('provider') provider?: string,
+    @Query('status') status?: string,
   ) {
-    return this.adminService.listUsers({ search, provider });
+    return this.adminService.listUsers({ search, provider, status });
   }
 
-  /// Clean, XSS-safe HTML Admin Users Dashboard (protected by AdminGuard)
-  @Get('dashboard')
+  /// Full user detail + saved birth profiles for the User Detail Drawer
+  @Get('users/:id')
   @UseGuards(AuthGuard, AdminGuard)
-  @Header('Content-Type', 'text/html; charset=utf-8')
-  async getDashboard(
-    @Query('search') search?: string,
-    @Query('provider') provider?: string,
-  ) {
-    return this.adminService.renderAdminDashboardHtml({ search, provider });
+  async getUserDetail(@Param('id') id: string) {
+    return this.adminService.getUserDetail(id);
   }
 
-  /// Safe CSV export of registered users (protected by AdminGuard)
+  /// Suspend / reactivate a user account
+  @Patch('users/:id/status')
+  @UseGuards(AuthGuard, AdminGuard)
+  async updateUserStatus(
+    @Req() req: any,
+    @Param('id') id: string,
+    @Body() body: { status: string },
+  ) {
+    return this.adminService.updateUserStatus(id, body?.status, req.user.uid);
+  }
+
+  /// Switch user role (USER <-> ADMIN)
+  @Patch('users/:id/role')
+  @UseGuards(AuthGuard, AdminGuard)
+  async updateUserRole(
+    @Req() req: any,
+    @Param('id') id: string,
+    @Body() body: { role: string },
+  ) {
+    return this.adminService.updateUserRole(id, body?.role, req.user.uid);
+  }
+
+  /// Delete user and their associated profiles (Play Store compliance)
+  @Delete('users/:id')
+  @UseGuards(AuthGuard, AdminGuard)
+  async deleteUser(@Req() req: any, @Param('id') id: string) {
+    return this.adminService.deleteUser(id, req.user.uid);
+  }
+
+  /// Safe CSV export of registered users
   @Get('export-csv')
   @UseGuards(AuthGuard, AdminGuard)
   @Header('Content-Type', 'text/csv; charset=utf-8')
@@ -93,7 +138,17 @@ export class AdminController {
     return this.adminService.exportFormattedSqlStatements();
   }
 
-  /// Legacy alias mapped to the new XSS-safe admin dashboard
+  /// Legacy HTML sheet routes (kept for backwards compatibility)
+  @Get('dashboard')
+  @UseGuards(AuthGuard, AdminGuard)
+  @Header('Content-Type', 'text/html; charset=utf-8')
+  async getDashboard(
+    @Query('search') search?: string,
+    @Query('provider') provider?: string,
+  ) {
+    return this.adminService.renderAdminDashboardHtml({ search, provider });
+  }
+
   @Get('developer-sheet')
   @UseGuards(AuthGuard, AdminGuard)
   @Header('Content-Type', 'text/html; charset=utf-8')

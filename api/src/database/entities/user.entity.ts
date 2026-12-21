@@ -25,6 +25,9 @@ export class User {
   @Column({ type: 'varchar', length: 20, default: 'USER' })
   role!: string;
 
+  @Column({ type: 'varchar', length: 20, default: 'ACTIVE' })
+  status!: string;
+
   @Column({ type: 'timestamp', nullable: true })
   lastLoginAt!: Date | null;
 
