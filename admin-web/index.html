@@ -292,6 +292,7 @@
           <p id="apiLabel">Connected</p>
         </div>
         <div class="hdr-actions">
+          <button id="liveToggleBtn" class="btn btn-outline" type="button" title="Toggle automatic 15s refresh">● Live: ON (15s)</button>
           <button id="refreshBtn" class="btn btn-outline" type="button">Refresh</button>
           <button id="exportBtn" class="btn btn-light" type="button">Export CSV</button>
           <button id="logoutBtn" class="btn btn-outline" type="button">Sign Out</button>
@@ -463,6 +464,24 @@
     $('apiUrl').value = initialApi;
 
     let currentTab = 'overview';
+    let liveEnabled = true;
+    let liveTimer = null;
+
+    function syncLiveTimer() {
+      if (liveTimer) {
+        clearInterval(liveTimer);
+        liveTimer = null;
+      }
+      const btn = $('liveToggleBtn');
+      if (btn) btn.textContent = liveEnabled ? '● Live: ON (15s)' : '○ Live: OFF';
+      if (liveEnabled && !$('dashView').classList.contains('hidden')) {
+        liveTimer = setInterval(() => {
+          if (document.visibilityState === 'visible' && $('drawerScrim').classList.contains('hidden')) {
+            refreshActiveTab().catch(() => {});
+          }
+        }, 15000);
+      }
+    }
 
     function esc(v) {
       return String(v ?? '')
@@ -865,6 +884,7 @@
       $('loginView').classList.add('hidden');
       $('dashView').classList.remove('hidden');
       refreshActiveTab();
+      syncLiveTimer();
     }
 
     async function verifyAndEnter(emailLabel) {
@@ -932,6 +952,11 @@
     $('providerSelect').addEventListener('change', () => loadUsers().catch((err) => toast(err.message)));
     $('statusSelect').addEventListener('change', () => loadUsers().catch((err) => toast(err.message)));
     $('refreshBtn').addEventListener('click', refreshActiveTab);
+    $('liveToggleBtn').addEventListener('click', () => {
+      liveEnabled = !liveEnabled;
+      syncLiveTimer();
+      toast(liveEnabled ? 'Real-time refresh enabled (15s)' : 'Real-time refresh paused');
+    });
 
     $('exportBtn').addEventListener('click', async () => {
       try {
@@ -950,12 +975,15 @@
     });
 
     $('logoutBtn').addEventListener('click', async () => {
+      liveEnabled = false;
+      syncLiveTimer();
       try { await signOut(auth); } catch {}
       sessionStorage.removeItem(STORE_TOK);
       sessionStorage.removeItem(STORE_EMAIL);
       closeDrawer();
       $('dashView').classList.add('hidden');
       $('loginView').classList.remove('hidden');
+      liveEnabled = true;
       showLoginMsg('');
     });
 
