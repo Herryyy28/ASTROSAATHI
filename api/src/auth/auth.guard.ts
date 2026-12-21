@@ -1,9 +1,17 @@
-import { Injectable, CanActivate, ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import {
+  Injectable,
+  CanActivate,
+  ExecutionContext,
+  UnauthorizedException,
+  Logger,
+} from '@nestjs/common';
 import { FirebaseService } from './firebase.service';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
-  constructor(private readonly firebaseService: FirebaseService) { }
+  private readonly logger = new Logger(AuthGuard.name);
+
+  constructor(private readonly firebaseService: FirebaseService) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
@@ -28,9 +36,14 @@ export class AuthGuard implements CanActivate {
         signInProvider: decodedToken.firebase?.sign_in_provider || '',
       };
       return true;
-    } catch {
-      throw new UnauthorizedException('Invalid or expired authentication token');
+    } catch (error: any) {
+      const reason = error?.code || error?.message || 'unknown';
+      this.logger.warn(
+        `Token verification failed: ${String(reason).slice(0, 120)}`,
+      );
+      throw new UnauthorizedException(
+        `Invalid or expired authentication token (${FirebaseService.initMode === 'cert' ? 'verify_failed' : FirebaseService.initMode})`,
+      );
     }
   }
 }
-

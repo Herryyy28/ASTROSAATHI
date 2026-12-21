@@ -1,5 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
+import { FirebaseService } from './auth/firebase.service';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -27,6 +28,8 @@ async function bootstrap() {
         uptime: process.uptime(),
         environment: process.env.NODE_ENV || 'development',
         database: 'connected',
+        firebaseAuthMode: FirebaseService.initMode,
+        firebaseAuthNote: FirebaseService.initError || 'ok',
         astrologyProvider: process.env.USE_MOCK_PROVIDER === 'true' ? 'LocalAstrologyProvider' : 'AstrologyApiProvider',
         version: '1.0.0',
       });
