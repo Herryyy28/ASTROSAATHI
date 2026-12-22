@@ -301,6 +301,7 @@
       <nav class="tabs">
         <button class="tab active" data-tab="overview" type="button">Overview &amp; Analytics</button>
         <button class="tab" data-tab="users" type="button">Users</button>
+        <button class="tab" data-tab="subscriptions" type="button">Subscriptions</button>
         <button class="tab" data-tab="feedback" type="button">Feedback Inbox</button>
         <button class="tab" data-tab="festivals" type="button">Festivals</button>
         <button class="tab" data-tab="controls" type="button">App Controls</button>
@@ -408,6 +409,33 @@
           <div class="table-wrap">
             <div id="tableContainer" class="empty">Loading users…</div>
           </div>
+        </div>
+      </section>
+
+      <!-- TAB: Subscriptions & Razorpay Revenue -->
+      <section id="tab-subscriptions" class="hidden">
+        <div class="kpis">
+          <div class="kpi green"><div class="num" id="sRevenue">₹0</div><div class="lbl">Total Revenue</div></div>
+          <div class="kpi blue"><div class="num" id="sActive">0</div><div class="lbl">Active Subscribers</div></div>
+          <div class="kpi"><div class="num" id="sPaid">0</div><div class="lbl">Paid Orders</div></div>
+          <div class="kpi"><div class="num" id="s1m">0</div><div class="lbl">1M (₹49)</div></div>
+          <div class="kpi"><div class="num" id="s3m">0</div><div class="lbl">3M (₹199)</div></div>
+          <div class="kpi amber"><div class="num" id="s1y">0</div><div class="lbl">1Y (₹499)</div></div>
+        </div>
+        <div class="toolbar">
+          <select id="subStatusSelect">
+            <option value="ALL">All Orders</option>
+            <option value="PAID">Paid</option>
+            <option value="CREATED">Pending (Created)</option>
+            <option value="FAILED">Failed</option>
+          </select>
+        </div>
+        <div class="card">
+          <div class="card-hdr">
+            <h2 id="subsHeading">Razorpay Subscription Orders (0)</h2>
+            <span class="meta">Real server-verified HMAC-SHA256 orders</span>
+          </div>
+          <div class="table-wrap"><div id="subsContainer" class="empty">Loading subscriptions…</div></div>
         </div>
       </section>
 
@@ -822,6 +850,41 @@
       renderBarList('langBars', ana.languageSplit || [], '#16a34a');
     }
 
+    async function loadSubscriptions() {
+      const status = $('subStatusSelect')?.value || 'ALL';
+      const qs = status !== 'ALL' ? `?status=${encodeURIComponent(status)}` : '';
+      const res = await apiFetch(`/admin/subscriptions${qs}`);
+      const data = await res.json();
+      $('sRevenue').textContent = `₹${Number(data.totalRevenueInr || 0).toLocaleString('en-IN')}`;
+      $('sActive').textContent = data.activeSubscribers ?? 0;
+      $('sPaid').textContent = data.paidCount ?? 0;
+      $('s1m').textContent = data.planBreakdown?.plan_1m ?? 0;
+      $('s3m').textContent = data.planBreakdown?.plan_3m ?? 0;
+      $('s1y').textContent = data.planBreakdown?.plan_1y ?? 0;
+      $('subsHeading').textContent = `Razorpay Subscription Orders (${data.total ?? 0})`;
+      const orders = data.orders || [];
+      if (orders.length === 0) {
+        $('subsContainer').innerHTML = '<div class="empty">No Razorpay subscription orders yet.</div>';
+        return;
+      }
+      $('subsContainer').innerHTML = `
+        <table>
+          <thead><tr><th>User</th><th>Plan</th><th>Amount</th><th>Status</th><th>Razorpay IDs</th><th>Valid Until</th><th>Purchased</th></tr></thead>
+          <tbody>
+            ${orders.map((o) => `
+              <tr>
+                <td><strong>${esc(o.userName || o.userEmail || 'User')}</strong><br/><span class="meta">${esc(o.userEmail || '')}${o.userPhone ? ' · ' + esc(o.userPhone) : ''}</span></td>
+                <td>${esc(o.planName)}</td>
+                <td class="mono"><strong>₹${Number(o.amountInr)}</strong></td>
+                <td><span class="badge ${o.status === 'PAID' ? 'b-active' : o.status === 'FAILED' ? 'b-blocked' : 'b-email'}">${esc(o.status)}</span></td>
+                <td class="mono" style="font-size:11px;">${esc(o.razorpayPaymentId || '—')}<br/><span class="meta">${esc(o.razorpayOrderId)}</span></td>
+                <td>${esc(o.validUntil ? fmtDate(o.validUntil) : '—')}</td>
+                <td>${esc(fmtDate(o.createdAt))}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+    }
+
     async function loadFeedback() {
       const status = $('fbStatusSelect')?.value || 'ALL';
       const qs = status !== 'ALL' ? `?status=${encodeURIComponent(status)}` : '';
@@ -1147,6 +1210,8 @@
           await loadOverview();
         } else if (currentTab === 'users') {
           await loadUsers();
+        } else if (currentTab === 'subscriptions') {
+          await loadSubscriptions();
         } else if (currentTab === 'feedback') {
           await loadFeedback();
         } else if (currentTab === 'festivals') {
@@ -1177,7 +1242,7 @@
       document.querySelectorAll('.tab').forEach((t) =>
         t.classList.toggle('active', t.getAttribute('data-tab') === name),
       );
-      ['overview', 'users', 'feedback', 'festivals', 'controls', 'activity'].forEach((t) =>
+      ['overview', 'users', 'subscriptions', 'feedback', 'festivals', 'controls', 'activity'].forEach((t) =>
         $(`tab-${t}`).classList.toggle('hidden', t !== name),
       );
       refreshActiveTab();
@@ -1262,6 +1327,7 @@
     $('statusSelect').addEventListener('change', () => loadUsers().catch((err) => toast(err.message)));
     $('langSelect').addEventListener('change', () => loadUsers().catch((err) => toast(err.message)));
     $('profileFilterSelect').addEventListener('change', () => loadUsers().catch((err) => toast(err.message)));
+    $('subStatusSelect').addEventListener('change', () => loadSubscriptions().catch((err) => toast(err.message)));
     $('fbStatusSelect').addEventListener('change', () => loadFeedback().catch((err) => toast(err.message)));
     $('festivalForm').addEventListener('submit', async (e) => {
       e.preventDefault();

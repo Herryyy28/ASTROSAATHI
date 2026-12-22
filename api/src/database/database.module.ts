@@ -20,6 +20,7 @@ import { KnowledgeChunk } from './entities/knowledge_chunk.entity';
 import { FeedbackItem } from './entities/feedback_item.entity';
 import { AppConfigEntity } from './entities/app_config.entity';
 import { FestivalItem } from './entities/festival_item.entity';
+import { SubscriptionOrder } from './entities/subscription_order.entity';
 
 const ALL_ENTITIES = [
   User,
@@ -38,6 +39,7 @@ const ALL_ENTITIES = [
   FeedbackItem,
   AppConfigEntity,
   FestivalItem,
+  SubscriptionOrder,
 ];
 
 @Module({

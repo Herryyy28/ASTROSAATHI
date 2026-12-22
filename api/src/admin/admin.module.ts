@@ -9,6 +9,7 @@ import { AuditBlock } from '../database/entities/audit_block.entity';
 import { FeedbackItem } from '../database/entities/feedback_item.entity';
 import { AppConfigEntity } from '../database/entities/app_config.entity';
 import { FestivalItem } from '../database/entities/festival_item.entity';
+import { SubscriptionOrder } from '../database/entities/subscription_order.entity';
 import { DatabaseModule } from '../database/database.module';
 
 @Module({
@@ -20,6 +21,7 @@ import { DatabaseModule } from '../database/database.module';
       FeedbackItem,
       AppConfigEntity,
       FestivalItem,
+      SubscriptionOrder,
     ]),
     DatabaseModule,
   ],

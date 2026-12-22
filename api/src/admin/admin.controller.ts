@@ -158,6 +158,13 @@ export class AdminController {
     return this.adminService.getBannerHistory(12);
   }
 
+  /// Subscriptions & Razorpay revenue ledger
+  @Get('subscriptions')
+  @UseGuards(AuthGuard, AdminGuard)
+  async listSubscriptions(@Query('status') status?: string) {
+    return this.adminService.listSubscriptions(status);
+  }
+
   /// Festival & Vrat Calendar Manager CRUD
   @Post('festivals')
   @UseGuards(AuthGuard, AdminGuard)

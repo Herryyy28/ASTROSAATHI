@@ -3,8 +3,7 @@ import { PaymentsService } from './payments.service';
 import { AuthGuard } from '../auth/auth.guard';
 
 class CreateOrderDto {
-  amount!: number;
-  currency?: string;
+  planId!: string;
 }
 
 class VerifyPaymentDto {
@@ -14,33 +13,51 @@ class VerifyPaymentDto {
 }
 
 @Controller('payments')
-@UseGuards(AuthGuard)
 export class PaymentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
+  /// Public subscription catalog (1m ₹49, 3m ₹199, 1y ₹499).
+  @Get('plans')
+  getPlans() {
+    return this.paymentsService.getPlans();
+  }
+
+  @Get('my-subscription')
+  @UseGuards(AuthGuard)
+  async getMySubscription(@Req() req: any) {
+    return this.paymentsService.getMySubscription(req.user.uid);
+  }
+
   @Get('ledger')
+  @UseGuards(AuthGuard)
   async getLedger(@Req() req: any) {
-    const userId = req.user.uid;
-    return this.paymentsService.getLedger(userId);
+    return this.paymentsService.getLedger(req.user.uid);
   }
 
   @Post('create-order')
+  @UseGuards(AuthGuard)
   async createOrder(@Req() req: any, @Body() dto: CreateOrderDto) {
-    const userId = req.user.uid;
-    const userEmail = req.user.email || '';
-    return this.paymentsService.createOrder(dto.amount, dto.currency, userId, userEmail);
+    return this.paymentsService.createOrder(dto?.planId, {
+      uid: req.user.uid,
+      email: req.user.email,
+      phoneNumber: req.user.phoneNumber,
+      name: req.user.name,
+    });
   }
 
   @Post('verify-signature')
+  @UseGuards(AuthGuard)
   async verifySignature(@Req() req: any, @Body() dto: VerifyPaymentDto) {
-    const userId = req.user.uid;
-    const userEmail = req.user.email || '';
     return this.paymentsService.verifyPaymentSignature(
-      dto.orderId,
-      dto.paymentId,
-      dto.signature,
-      userId,
-      userEmail,
+      dto?.orderId,
+      dto?.paymentId,
+      dto?.signature,
+      {
+        uid: req.user.uid,
+        email: req.user.email,
+        phoneNumber: req.user.phoneNumber,
+        name: req.user.name,
+      },
     );
   }
 }

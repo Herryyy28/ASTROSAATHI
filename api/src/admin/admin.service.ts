@@ -11,6 +11,7 @@ import { AuditBlock } from '../database/entities/audit_block.entity';
 import { FeedbackItem } from '../database/entities/feedback_item.entity';
 import { AppConfigEntity } from '../database/entities/app_config.entity';
 import { FestivalItem } from '../database/entities/festival_item.entity';
+import { SubscriptionOrder } from '../database/entities/subscription_order.entity';
 import { BlockchainService } from '../database/services/blockchain.service';
 
 @Injectable()
@@ -27,6 +28,8 @@ export class AdminService {
     private readonly appConfigRepo: Repository<AppConfigEntity>,
     @InjectRepository(FestivalItem)
     private readonly festivalRepo: Repository<FestivalItem>,
+    @InjectRepository(SubscriptionOrder)
+    private readonly orderRepo: Repository<SubscriptionOrder>,
     private readonly blockchainService: BlockchainService,
   ) {}
 
@@ -614,6 +617,60 @@ export class AdminService {
       byAdminUid: adminUid,
     });
     return { success: true, item };
+  }
+
+  async listSubscriptions(status?: string) {
+    const orders = await this.orderRepo.find({
+      order: { createdAt: 'DESC' },
+      take: 250,
+    });
+    const now = new Date();
+    const paidOrders = orders.filter((o) => o.status === 'PAID');
+    const activeSubs = paidOrders.filter(
+      (o) => o.validUntil && new Date(o.validUntil) > now,
+    );
+    const totalRevenueInr = paidOrders.reduce(
+      (sum, o) => sum + Number(o.amountInr || 0),
+      0,
+    );
+    const planBreakdown = {
+      plan_1m: paidOrders.filter((o) => o.planId === 'plan_1m').length,
+      plan_3m: paidOrders.filter((o) => o.planId === 'plan_3m').length,
+      plan_1y: paidOrders.filter((o) => o.planId === 'plan_1y').length,
+    };
+
+    const norm = String(status || '').trim().toUpperCase();
+    const filtered =
+      norm && norm !== 'ALL'
+        ? orders.filter((o) => (o.status || '').toUpperCase() === norm)
+        : orders;
+
+    return {
+      totalRevenueInr,
+      paidCount: paidOrders.length,
+      activeSubscribers: activeSubs.length,
+      planBreakdown,
+      total: filtered.length,
+      orders: filtered.map((o) => ({
+        id: o.id,
+        userId: o.userId,
+        userName: o.userName || '',
+        userEmail: o.userEmail || '',
+        userPhone: o.userPhone || '',
+        planId: o.planId,
+        planName: o.planName,
+        amountInr: o.amountInr,
+        currency: o.currency,
+        durationDays: o.durationDays,
+        razorpayOrderId: o.razorpayOrderId,
+        razorpayPaymentId: o.razorpayPaymentId || '',
+        paymentMethod: o.paymentMethod || '',
+        status: o.status,
+        validFrom: o.validFrom,
+        validUntil: o.validUntil,
+        createdAt: o.createdAt,
+      })),
+    };
   }
 
   async deleteFestival(id: string, adminUid: string) {
