@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Body, Req, UseGuards } from '@nestjs/common';
+import { Controller, Post, Get, Delete, Body, Req, UseGuards } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { AuthGuard } from '../auth/auth.guard';
 
@@ -41,5 +41,11 @@ export class UsersController {
   async getProfile(@Req() req: any) {
     const profile = await this.usersService.getProfile(req.user.uid);
     return { success: true, data: profile };
+  }
+
+  /// Play Store compliant self-service account & data deletion
+  @Delete('me')
+  async deleteMyAccount(@Req() req: any) {
+    return this.usersService.deleteUserByFirebaseUid(req.user.uid);
   }
 }

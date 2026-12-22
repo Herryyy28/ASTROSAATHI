@@ -77,8 +77,18 @@ export class AdminController {
     @Query('search') search?: string,
     @Query('provider') provider?: string,
     @Query('status') status?: string,
+    @Query('language') language?: string,
+    @Query('hasProfile') hasProfile?: string,
+    @Query('city') city?: string,
   ) {
-    return this.adminService.listUsers({ search, provider, status });
+    return this.adminService.listUsers({
+      search,
+      provider,
+      status,
+      language,
+      hasProfile,
+      city,
+    });
   }
 
   /// Full user detail + saved birth profiles for the User Detail Drawer
@@ -139,6 +149,26 @@ export class AdminController {
   @UseGuards(AuthGuard, AdminGuard)
   async updateAppConfig(@Req() req: any, @Body() body: any) {
     return this.adminService.updateAppConfig(body || {}, req.user.uid);
+  }
+
+  /// Banner / Config history log (reusable announcements)
+  @Get('banner-history')
+  @UseGuards(AuthGuard, AdminGuard)
+  async getBannerHistory() {
+    return this.adminService.getBannerHistory(12);
+  }
+
+  /// Festival & Vrat Calendar Manager CRUD
+  @Post('festivals')
+  @UseGuards(AuthGuard, AdminGuard)
+  async createFestival(@Req() req: any, @Body() body: any) {
+    return this.adminService.createFestival(body || {}, req.user.uid);
+  }
+
+  @Delete('festivals/:id')
+  @UseGuards(AuthGuard, AdminGuard)
+  async deleteFestival(@Req() req: any, @Param('id') id: string) {
+    return this.adminService.deleteFestival(id, req.user.uid);
   }
 
   /// Safe CSV export of registered users

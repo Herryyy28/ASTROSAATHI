@@ -22,6 +22,12 @@ export class PublicAppController {
     };
   }
 
+  /// Public festival & vrat calendar entries managed from Admin Panel.
+  @Get('festivals')
+  async listFestivals() {
+    return this.adminService.listFestivals();
+  }
+
   /// Authenticated user submission for Bugs, City Requests, and Festival Ideas.
   @Post('feedback')
   @UseGuards(AuthGuard)

@@ -130,4 +130,14 @@ export class UsersService {
     }
     return user.profiles[0];
   }
+
+  async deleteUserByFirebaseUid(firebaseUid: string) {
+    const user = await this.userRepository.findOne({ where: { firebaseUid } });
+    if (!user) {
+      return { success: true, deleted: false };
+    }
+    await this.userRepository.remove(user);
+    this.logger.log(`User self-deleted account: ${user.id}`);
+    return { success: true, deleted: true, id: user.id };
+  }
 }

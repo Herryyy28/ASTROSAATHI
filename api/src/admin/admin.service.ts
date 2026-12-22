@@ -10,6 +10,7 @@ import { UserProfile } from '../database/entities/profile.entity';
 import { AuditBlock } from '../database/entities/audit_block.entity';
 import { FeedbackItem } from '../database/entities/feedback_item.entity';
 import { AppConfigEntity } from '../database/entities/app_config.entity';
+import { FestivalItem } from '../database/entities/festival_item.entity';
 import { BlockchainService } from '../database/services/blockchain.service';
 
 @Injectable()
@@ -24,6 +25,8 @@ export class AdminService {
     private readonly feedbackRepo: Repository<FeedbackItem>,
     @InjectRepository(AppConfigEntity)
     private readonly appConfigRepo: Repository<AppConfigEntity>,
+    @InjectRepository(FestivalItem)
+    private readonly festivalRepo: Repository<FestivalItem>,
     private readonly blockchainService: BlockchainService,
   ) {}
 
@@ -122,6 +125,17 @@ export class AdminService {
     const active30d = users.filter(
       (u) => u.lastLoginAt && new Date(u.lastLoginAt) >= monthStart,
     ).length;
+    const weekStart = new Date();
+    weekStart.setDate(weekStart.getDate() - 7);
+    const completedUsers = users.filter((u) => (u.profiles?.length || 0) > 0).length;
+    const profileCompletionPct =
+      users.length > 0 ? Math.round((completedUsers / users.length) * 100) : 0;
+    const returning7d = users.filter((u) => {
+      if (!u.lastLoginAt || !u.createdAt) return false;
+      const last = new Date(u.lastLoginAt);
+      const created = new Date(u.createdAt);
+      return last >= weekStart && last.getTime() - created.getTime() >= 86400000;
+    }).length;
 
     return {
       totalUsers: users.length,
@@ -131,6 +145,8 @@ export class AdminService {
       blockedUsers,
       activeToday,
       active30d,
+      profileCompletionPct,
+      returning7d,
       totalProfiles,
       generatedAt: new Date().toISOString(),
     };
@@ -244,6 +260,9 @@ export class AdminService {
     search?: string;
     provider?: string;
     status?: string;
+    language?: string;
+    hasProfile?: string;
+    city?: string;
   }) {
     const users = await this.userRepo.find({
       relations: ['profiles'],
@@ -253,14 +272,24 @@ export class AdminService {
     const search = (filters?.search || '').trim().toLowerCase();
     const provider = (filters?.provider || '').trim().toUpperCase();
     const status = (filters?.status || '').trim().toUpperCase();
+    const language = (filters?.language || '').trim().toLowerCase();
+    const hasProfile = (filters?.hasProfile || '').trim().toUpperCase();
+    const city = (filters?.city || '').trim().toLowerCase();
 
     const filtered = users.filter((u) => {
+      const p0 = u.profiles && u.profiles.length > 0 ? u.profiles[0] : null;
       if (provider && provider !== 'ALL') {
         if (!(u.authProvider || '').toUpperCase().includes(provider)) return false;
       }
       if (status && status !== 'ALL') {
         if ((u.status || 'ACTIVE').toUpperCase() !== status) return false;
       }
+      if (language && language !== 'ALL') {
+        if ((p0?.language || 'en').toLowerCase() !== language) return false;
+      }
+      if (hasProfile === 'YES' && !p0) return false;
+      if (hasProfile === 'NO' && p0) return false;
+      if (city && !(p0?.birthCity || '').toLowerCase().includes(city)) return false;
       if (search) {
         const hay = [
           u.displayName || '',
@@ -268,6 +297,7 @@ export class AdminService {
           u.phoneNumber || '',
           u.firebaseUid || '',
           u.id || '',
+          p0?.birthCity || '',
         ]
           .join(' ')
           .toLowerCase();
@@ -278,19 +308,24 @@ export class AdminService {
 
     return {
       total: filtered.length,
-      users: filtered.map((u) => ({
-        id: u.id,
-        firebaseUid: u.firebaseUid,
-        displayName: u.displayName || '',
-        email: u.email || '',
-        phoneNumber: u.phoneNumber || '',
-        authProvider: u.authProvider || 'UNKNOWN',
-        role: u.role || 'USER',
-        status: u.status || 'ACTIVE',
-        profilesCount: u.profiles?.length || 0,
-        createdAt: u.createdAt,
-        lastLoginAt: u.lastLoginAt,
-      })),
+      users: filtered.map((u) => {
+        const p0 = u.profiles && u.profiles.length > 0 ? u.profiles[0] : null;
+        return {
+          id: u.id,
+          firebaseUid: u.firebaseUid,
+          displayName: u.displayName || '',
+          email: u.email || '',
+          phoneNumber: u.phoneNumber || '',
+          authProvider: u.authProvider || 'UNKNOWN',
+          role: u.role || 'USER',
+          status: u.status || 'ACTIVE',
+          profilesCount: u.profiles?.length || 0,
+          birthCity: p0?.birthCity || '',
+          language: p0?.language || '',
+          createdAt: u.createdAt,
+          lastLoginAt: u.lastLoginAt,
+        };
+      }),
     };
   }
 
@@ -318,6 +353,8 @@ export class AdminService {
         name: p.name,
         dob: p.dob,
         birthTime: p.birthTime,
+        birthCity: p.birthCity || '',
+        language: p.language || 'en',
         birthLatitude: p.birthLatitude,
         birthLongitude: p.birthLongitude,
         birthTimeZone: p.birthTimeZone,
@@ -502,11 +539,93 @@ export class AdminService {
     await this.appConfigRepo.save(cfg);
     await this.blockchainService.recordBlock('ADMIN_APP_CONFIG', {
       maintenanceEnabled: cfg.maintenanceEnabled,
+      maintenanceMessage: cfg.maintenanceMessage,
       bannerEnabled: cfg.bannerEnabled,
+      bannerTitle: cfg.bannerTitle,
+      bannerBody: cfg.bannerBody,
       minAppVersion: cfg.minAppVersion,
       byAdminUid: adminUid,
     });
     return cfg;
+  }
+
+  async getBannerHistory(limit = 12) {
+    const blocks = await this.auditRepo.find({
+      where: { actionType: 'ADMIN_APP_CONFIG' },
+      order: { blockIndex: 'DESC' },
+      take: limit,
+    });
+    return {
+      total: blocks.length,
+      items: blocks.map((b) => {
+        let parsed: any = {};
+        try {
+          parsed = JSON.parse(b.dataPayload || '{}');
+        } catch {}
+        return {
+          blockIndex: b.blockIndex,
+          bannerTitle: parsed.bannerTitle || '',
+          bannerBody: parsed.bannerBody || '',
+          bannerEnabled: Boolean(parsed.bannerEnabled),
+          maintenanceEnabled: Boolean(parsed.maintenanceEnabled),
+          minAppVersion: parsed.minAppVersion || '1.0.0',
+          timestamp: b.timestamp,
+        };
+      }),
+    };
+  }
+
+  async listFestivals() {
+    const items = await this.festivalRepo.find({ order: { date: 'ASC' } });
+    return { total: items.length, items };
+  }
+
+  async createFestival(
+    input: {
+      date?: string;
+      titleEn?: string;
+      titleHi?: string;
+      titleGu?: string;
+      description?: string;
+      kind?: string;
+    },
+    adminUid: string,
+  ) {
+    const date = String(input.date || '').trim();
+    const titleEn = String(input.titleEn || '').trim().slice(0, 120);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !titleEn) {
+      throw new BadRequestException('Valid date (YYYY-MM-DD) and titleEn are required.');
+    }
+    const allowedKinds = ['FESTIVAL', 'VRAT', 'EKADASHI', 'ECLIPSE'];
+    const rawKind = String(input.kind || 'FESTIVAL').toUpperCase();
+    const item = this.festivalRepo.create({
+      date,
+      titleEn,
+      titleHi: String(input.titleHi || '').trim().slice(0, 120),
+      titleGu: String(input.titleGu || '').trim().slice(0, 120),
+      description: String(input.description || '').trim().slice(0, 400),
+      kind: allowedKinds.includes(rawKind) ? rawKind : 'FESTIVAL',
+    });
+    await this.festivalRepo.save(item);
+    await this.blockchainService.recordBlock('ADMIN_FESTIVAL_ADD', {
+      festivalId: item.id,
+      date: item.date,
+      titleEn: item.titleEn,
+      byAdminUid: adminUid,
+    });
+    return { success: true, item };
+  }
+
+  async deleteFestival(id: string, adminUid: string) {
+    const item = await this.festivalRepo.findOne({ where: { id } });
+    if (!item) throw new NotFoundException('Festival not found');
+    await this.festivalRepo.remove(item);
+    await this.blockchainService.recordBlock('ADMIN_FESTIVAL_DELETE', {
+      festivalId: id,
+      titleEn: item.titleEn,
+      byAdminUid: adminUid,
+    });
+    return { success: true, deletedId: id };
   }
 
   async submitFeedback(input: {

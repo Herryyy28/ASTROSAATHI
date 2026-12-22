@@ -302,6 +302,7 @@
         <button class="tab active" data-tab="overview" type="button">Overview &amp; Analytics</button>
         <button class="tab" data-tab="users" type="button">Users</button>
         <button class="tab" data-tab="feedback" type="button">Feedback Inbox</button>
+        <button class="tab" data-tab="festivals" type="button">Festivals</button>
         <button class="tab" data-tab="controls" type="button">App Controls</button>
         <button class="tab" data-tab="activity" type="button">Activity Log</button>
       </nav>
@@ -322,6 +323,8 @@
           <div class="kpi amber"><div class="num" id="kToday">0</div><div class="lbl">Active Today</div></div>
           <div class="kpi"><div class="num" id="k30d">0</div><div class="lbl">Active (30d)</div></div>
           <div class="kpi"><div class="num" id="kProfiles">0</div><div class="lbl">Birth Profiles</div></div>
+          <div class="kpi green"><div class="num" id="kCompletion">0%</div><div class="lbl">Onboarding %</div></div>
+          <div class="kpi blue"><div class="num" id="kReturning">0</div><div class="lbl">7d Returning</div></div>
           <div class="kpi red"><div class="num" id="kBlocked">0</div><div class="lbl">Blocked Users</div></div>
         </div>
 
@@ -383,6 +386,17 @@
             <option value="ACTIVE">Active</option>
             <option value="BLOCKED">Blocked</option>
           </select>
+          <select id="langSelect">
+            <option value="ALL">All Languages</option>
+            <option value="en">English (en)</option>
+            <option value="hi">Hindi (hi)</option>
+            <option value="gu">Gujarati (gu)</option>
+          </select>
+          <select id="profileFilterSelect">
+            <option value="ALL">Any Profile</option>
+            <option value="YES">Has Birth Profile</option>
+            <option value="NO">Missing Profile</option>
+          </select>
           <button class="btn btn-sm" type="submit">Apply</button>
         </form>
 
@@ -415,6 +429,54 @@
           <div class="table-wrap">
             <div id="feedbackContainer" class="empty">Loading feedback…</div>
           </div>
+        </div>
+      </section>
+
+      <!-- TAB: Festivals Manager -->
+      <section id="tab-festivals" class="hidden">
+        <div class="card" style="margin-bottom:16px;">
+          <div class="card-hdr">
+            <h2>Add Festival / Vrat / Ekadashi</h2>
+            <span class="meta">Served live at GET /api/v1/festivals</span>
+          </div>
+          <form id="festivalForm" class="card-body" style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));align-items:end;">
+            <div>
+              <label for="festDate">Date (YYYY-MM-DD)</label>
+              <input id="festDate" type="date" required />
+            </div>
+            <div>
+              <label for="festKind">Type</label>
+              <select id="festKind">
+                <option value="FESTIVAL">Festival</option>
+                <option value="VRAT">Vrat</option>
+                <option value="EKADASHI">Ekadashi</option>
+                <option value="ECLIPSE">Eclipse</option>
+              </select>
+            </div>
+            <div>
+              <label for="festEn">Title (English)</label>
+              <input id="festEn" type="text" placeholder="e.g. Maha Shivratri" required />
+            </div>
+            <div>
+              <label for="festHi">Title (Hindi)</label>
+              <input id="festHi" type="text" placeholder="महाशिवरात्रि" />
+            </div>
+            <div>
+              <label for="festGu">Title (Gujarati)</label>
+              <input id="festGu" type="text" placeholder="મહાશિવરાત્રી" />
+            </div>
+            <div>
+              <label for="festDesc">Short Note</label>
+              <input id="festDesc" type="text" placeholder="Nishita Kaal & fasting info" />
+            </div>
+            <div>
+              <button class="btn btn-primary" type="submit">Add Festival</button>
+            </div>
+          </form>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><h2 id="festivalsHeading">Published Festivals (0)</h2></div>
+          <div class="table-wrap"><div id="festivalsContainer" class="empty">Loading festivals…</div></div>
         </div>
       </section>
 
@@ -461,6 +523,13 @@
               <button class="btn btn-primary" type="submit" style="width:auto;padding:12px 24px;">Save Live Config</button>
             </div>
           </form>
+        </div>
+        <div class="card" style="margin-top:16px;">
+          <div class="card-hdr">
+            <h2>Recent Banner &amp; Config History</h2>
+            <span class="meta">Click Reuse to load any previous banner into the form above</span>
+          </div>
+          <div class="table-wrap"><div id="bannerHistoryContainer" class="empty">Loading history…</div></div>
         </div>
       </section>
 
@@ -738,6 +807,8 @@
       $('kToday').textContent = stats.activeToday ?? 0;
       $('k30d').textContent = stats.active30d ?? 0;
       $('kProfiles').textContent = stats.totalProfiles ?? 0;
+      $('kCompletion').textContent = `${stats.profileCompletionPct ?? 0}%`;
+      $('kReturning').textContent = stats.returning7d ?? 0;
       $('kBlocked').textContent = stats.blockedUsers ?? 0;
 
       renderSignupChart(ana.dailySignups || []);
@@ -807,16 +878,91 @@
       $('cfgMaintMsg').value = cfg.maintenanceMessage || '';
       $('cfgMinVer').value = cfg.minAppVersion || '1.0.0';
       $('cfgAiChat').checked = Boolean(cfg.aiChatEnabled);
+      try {
+        const hRes = await apiFetch('/admin/banner-history');
+        const hData = await hRes.json();
+        const items = hData.items || [];
+        if (items.length === 0) {
+          $('bannerHistoryContainer').innerHTML = '<div class="empty">No saved banner history yet.</div>';
+          return;
+        }
+        $('bannerHistoryContainer').innerHTML = `
+          <table>
+            <thead><tr><th>Banner</th><th>Version</th><th>Flags</th><th>Saved</th><th></th></tr></thead>
+            <tbody>
+              ${items.map((it, i) => `
+                <tr>
+                  <td><strong>${esc(it.bannerTitle || '—')}</strong><br/><span class="meta">${esc(it.bannerBody || '')}</span></td>
+                  <td class="mono">${esc(it.minAppVersion || '1.0.0')}</td>
+                  <td>${it.bannerEnabled ? '<span class="badge b-active">Banner ON</span>' : ''} ${it.maintenanceEnabled ? '<span class="badge b-blocked">Maint</span>' : ''}</td>
+                  <td>${esc(fmtDate(it.timestamp))}</td>
+                  <td><button class="btn btn-sm btn-ghost reuse-btn" data-idx="${i}" type="button">Reuse</button></td>
+                </tr>`).join('')}
+            </tbody>
+          </table>`;
+        $('bannerHistoryContainer').querySelectorAll('.reuse-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const it = items[Number(btn.dataset.idx)];
+            $('cfgBannerEnabled').checked = Boolean(it.bannerEnabled);
+            $('cfgBannerTitle').value = it.bannerTitle || '';
+            $('cfgBannerBody').value = it.bannerBody || '';
+            $('cfgMaintEnabled').checked = Boolean(it.maintenanceEnabled);
+            $('cfgMinVer').value = it.minAppVersion || '1.0.0';
+            toast('Loaded into form — click Save Live Config to publish');
+          });
+        });
+      } catch {
+        $('bannerHistoryContainer').innerHTML = '<div class="empty">History unavailable.</div>';
+      }
+    }
+
+    async function loadFestivals() {
+      const res = await fetch(`${getSession().apiUrl}/festivals`);
+      if (!res.ok) throw new Error('Could not load festivals');
+      const data = await res.json();
+      const items = data.items || [];
+      $('festivalsHeading').textContent = `Published Festivals (${data.total ?? items.length})`;
+      if (items.length === 0) {
+        $('festivalsContainer').innerHTML = '<div class="empty">No festivals published yet. Add one above!</div>';
+        return;
+      }
+      $('festivalsContainer').innerHTML = `
+        <table>
+          <thead><tr><th>Date</th><th>Type</th><th>English / Hindi / Gujarati</th><th>Note</th><th></th></tr></thead>
+          <tbody>
+            ${items.map((f) => `
+              <tr>
+                <td class="mono">${esc(f.date)}</td>
+                <td><span class="badge b-google">${esc(f.kind)}</span></td>
+                <td><strong>${esc(f.titleEn)}</strong><br/><span class="meta">${esc(f.titleHi || '')} ${f.titleGu ? '· ' + esc(f.titleGu) : ''}</span></td>
+                <td class="meta">${esc(f.description || '—')}</td>
+                <td><button class="btn btn-sm btn-danger fest-del" data-id="${esc(f.id)}" type="button">Delete</button></td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+      $('festivalsContainer').querySelectorAll('.fest-del').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          try {
+            await apiFetch(`/admin/festivals/${encodeURIComponent(btn.dataset.id)}`, { method: 'DELETE' });
+            toast('Festival deleted');
+            await loadFestivals();
+          } catch (err) { toast(err.message); }
+        });
+      });
     }
 
     async function loadUsers() {
       const search = $('searchInput').value.trim();
       const provider = $('providerSelect').value;
       const status = $('statusSelect').value;
+      const language = $('langSelect')?.value || 'ALL';
+      const hasProfile = $('profileFilterSelect')?.value || 'ALL';
       const qs = new URLSearchParams();
       if (search) qs.set('search', search);
       if (provider && provider !== 'ALL') qs.set('provider', provider);
       if (status && status !== 'ALL') qs.set('status', status);
+      if (language !== 'ALL') qs.set('language', language);
+      if (hasProfile !== 'ALL') qs.set('hasProfile', hasProfile);
 
       const res = await apiFetch(`/admin/users?${qs.toString()}`);
       const data = await res.json();
@@ -901,8 +1047,9 @@
         const profilesHtml = (u.profiles || []).length
           ? u.profiles.map((p) => `
               <div class="profile-box">
-                <strong>${esc(p.name || 'Unnamed')}</strong><br/>
+                <strong>${esc(p.name || 'Unnamed')}</strong> (${esc((p.language || 'en').toUpperCase())})<br/>
                 <span class="meta">DOB: ${esc(p.dob || '—')} · Time: ${esc(p.birthTime || '—')} · TZ: ${esc(p.birthTimeZone || '—')}</span>
+                ${p.birthCity ? `<br/><span class="meta">City: ${esc(p.birthCity)}</span>` : ''}
               </div>`).join('')
           : '<div class="meta">No saved profiles yet.</div>';
 
@@ -1002,6 +1149,8 @@
           await loadUsers();
         } else if (currentTab === 'feedback') {
           await loadFeedback();
+        } else if (currentTab === 'festivals') {
+          await loadFestivals();
         } else if (currentTab === 'controls') {
           await loadControls();
         } else if (currentTab === 'activity') {
@@ -1028,7 +1177,7 @@
       document.querySelectorAll('.tab').forEach((t) =>
         t.classList.toggle('active', t.getAttribute('data-tab') === name),
       );
-      ['overview', 'users', 'feedback', 'controls', 'activity'].forEach((t) =>
+      ['overview', 'users', 'feedback', 'festivals', 'controls', 'activity'].forEach((t) =>
         $(`tab-${t}`).classList.toggle('hidden', t !== name),
       );
       refreshActiveTab();
@@ -1111,7 +1260,30 @@
     $('filterForm').addEventListener('submit', (e) => { e.preventDefault(); loadUsers().catch((err) => toast(err.message)); });
     $('providerSelect').addEventListener('change', () => loadUsers().catch((err) => toast(err.message)));
     $('statusSelect').addEventListener('change', () => loadUsers().catch((err) => toast(err.message)));
+    $('langSelect').addEventListener('change', () => loadUsers().catch((err) => toast(err.message)));
+    $('profileFilterSelect').addEventListener('change', () => loadUsers().catch((err) => toast(err.message)));
     $('fbStatusSelect').addEventListener('change', () => loadFeedback().catch((err) => toast(err.message)));
+    $('festivalForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await apiFetch('/admin/festivals', {
+          method: 'POST',
+          body: JSON.stringify({
+            date: $('festDate').value,
+            kind: $('festKind').value,
+            titleEn: $('festEn').value.trim(),
+            titleHi: $('festHi').value.trim(),
+            titleGu: $('festGu').value.trim(),
+            description: $('festDesc').value.trim(),
+          }),
+        });
+        $('festivalForm').reset();
+        toast('Festival published!');
+        await loadFestivals();
+      } catch (err) {
+        toast(err.message || 'Could not add festival.');
+      }
+    });
     $('configForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       try {
