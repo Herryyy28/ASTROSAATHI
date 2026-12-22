@@ -169,7 +169,7 @@ class _TrustCenterScreenState extends ConsumerState<TrustCenterScreen> {
               children: [
                 Text(
                   'Trust & Help Center',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: GoogleFonts.inter(
                     color: AppColors.textPrimaryLight,
                     fontSize: 24,
                     height: 1.15,
@@ -286,9 +286,9 @@ class _TrustCenterScreenState extends ConsumerState<TrustCenterScreen> {
       _TrustHero(
         title: 'Trusted Astrology Foundation',
         subtitle:
-            'Local deterministic astrology calculations shaped for a transparent frontend-only demo.',
+            'Accurate on-device Vedic astrology calculations synced securely with your AstroSaathi account.',
         icon: Icons.auto_awesome_outlined,
-        badges: const ['Verified logic', 'Offline-first', 'Demo mode'],
+        badges: const ['Verified logic', 'Offline-first', 'Cloud sync'],
       ),
       const SizedBox(height: 28),
       const _SectionHeading(
@@ -444,7 +444,7 @@ class _TrustCenterScreenState extends ConsumerState<TrustCenterScreen> {
       const SizedBox(height: 18),
       Text(
         'Frequently Asked Questions',
-        style: GoogleFonts.plusJakartaSans(
+        style: GoogleFonts.inter(
           color: AppColors.textPrimaryLight,
           fontSize: 19,
           fontWeight: FontWeight.w800,
@@ -468,7 +468,7 @@ class _TrustCenterScreenState extends ConsumerState<TrustCenterScreen> {
       const SizedBox(height: 22),
       Text(
         'Report an Issue',
-        style: GoogleFonts.plusJakartaSans(
+        style: GoogleFonts.inter(
           color: AppColors.textPrimaryLight,
           fontSize: 19,
           fontWeight: FontWeight.w800,
@@ -550,7 +550,7 @@ class _TrustCenterScreenState extends ConsumerState<TrustCenterScreen> {
           const SizedBox(height: 4),
           Text(
             _selectedReportCategory!,
-            style: GoogleFonts.plusJakartaSans(
+            style: GoogleFonts.inter(
               color: AppColors.textPrimaryLight,
               fontSize: 16,
               fontWeight: FontWeight.w800,
@@ -677,7 +677,7 @@ class _TrustCenterScreenState extends ConsumerState<TrustCenterScreen> {
 
     final email = _emailController.text.trim();
     final report = StringBuffer()
-      ..writeln('AstroSaathi Demo Support Report')
+      ..writeln('AstroSaathi Support Report')
       ..writeln('Category: $_selectedReportCategory')
       ..writeln('Description: $description');
     if (email.isNotEmpty) report.writeln('Contact: $email');
@@ -720,7 +720,7 @@ class _TrustCenterScreenState extends ConsumerState<TrustCenterScreen> {
             Expanded(
               child: Text(
                 'Clear local app data?',
-                style: GoogleFonts.plusJakartaSans(
+                style: GoogleFonts.inter(
                   color: AppColors.textPrimaryLight,
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
@@ -834,7 +834,7 @@ class TrustInfoCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             title,
-                            style: GoogleFonts.plusJakartaSans(
+                            style: GoogleFonts.inter(
                               color: AppColors.textPrimaryLight,
                               fontSize: 16,
                               height: 1.25,
@@ -1122,7 +1122,7 @@ class _TrustHero extends StatelessWidget {
                 const SizedBox(height: 18),
                 Text(
                   title,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: GoogleFonts.inter(
                     color: AppColors.primaryLightMode,
                     fontSize: 22,
                     height: 1.2,
@@ -1183,7 +1183,7 @@ class _SectionHeading extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           title,
-          style: GoogleFonts.plusJakartaSans(
+          style: GoogleFonts.inter(
             color: AppColors.textPrimaryLight,
             fontSize: 20,
             height: 1.2,

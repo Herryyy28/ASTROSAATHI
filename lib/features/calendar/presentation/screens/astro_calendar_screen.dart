@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
@@ -8,6 +9,7 @@ import '../../../../core/engine/models/panchang_data.dart';
 import '../../../../core/providers/astrology_provider.dart';
 import '../../../../core/providers/profile_provider.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/widgets/astro_components.dart';
 
 class AstroCalendarScreen extends ConsumerStatefulWidget {
@@ -38,7 +40,7 @@ class _AstroCalendarScreenState extends ConsumerState<AstroCalendarScreen> {
           _tabs(),
           Expanded(
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 220),
+              duration: AppMotion.standard,
               child: [_today(), _monthView(), _moon(), _transits()][_tab],
             ),
           ),
@@ -52,29 +54,41 @@ class _AstroCalendarScreenState extends ConsumerState<AstroCalendarScreen> {
     padding: const EdgeInsets.all(4),
     decoration: BoxDecoration(
       color: AppColors.secondaryBackground,
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: AppRadius.borderPill,
     ),
     child: Row(
       children: List.generate(4, (i) {
         const labels = ['Today', 'Month', 'Moon', 'Transits'];
         final active = _tab == i;
         return Expanded(
-          child: InkWell(
-            onTap: () => setState(() => _tab = i),
-            borderRadius: BorderRadius.circular(20),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              decoration: BoxDecoration(
-                color: active ? AppColors.secondary : Colors.transparent,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                labels[i],
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: active ? Colors.white : AppColors.textSecondaryLight,
-                  fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+          child: Semantics(
+            button: true,
+            selected: active,
+            child: InkWell(
+              onTap: () {
+                if (!active) HapticFeedback.selectionClick();
+                setState(() => _tab = i);
+              },
+              borderRadius: AppRadius.borderPill,
+              child: AnimatedContainer(
+                duration: AppMotion.standard,
+                constraints: const BoxConstraints(minHeight: 42),
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                decoration: BoxDecoration(
+                  color: active ? AppColors.secondary : Colors.transparent,
+                  borderRadius: AppRadius.borderPill,
+                ),
+                child: Text(
+                  labels[i],
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.inter(
+                    fontSize: 13,
+                    color: active ? Colors.white : AppColors.textSecondaryOnTint,
+                    fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                  ),
                 ),
               ),
             ),
@@ -325,7 +339,7 @@ class _AstroCalendarScreenState extends ConsumerState<AstroCalendarScreen> {
         Text(
           label,
           style: const TextStyle(
-            fontSize: 10.5,
+            fontSize: 11,
             color: AppColors.textSecondaryLight,
           ),
         ),
@@ -747,7 +761,7 @@ class _AstroCalendarScreenState extends ConsumerState<AstroCalendarScreen> {
                     Text(
                       category.$1,
                       style: TextStyle(
-                        fontSize: 10.5,
+                        fontSize: 11,
                         fontWeight: selected
                             ? FontWeight.w700
                             : FontWeight.w500,
@@ -849,7 +863,7 @@ class _AstroCalendarScreenState extends ConsumerState<AstroCalendarScreen> {
           const Text(
             'PANCHANG',
             style: TextStyle(
-              fontSize: 10.5,
+              fontSize: 11,
               letterSpacing: .8,
               fontWeight: FontWeight.w700,
               color: AppColors.secondary,
@@ -999,7 +1013,7 @@ class _AstroCalendarScreenState extends ConsumerState<AstroCalendarScreen> {
                 Text(
                   category,
                   style: const TextStyle(
-                    fontSize: 9.5,
+                    fontSize: 11,
                     color: AppColors.textSecondaryLight,
                   ),
                 ),
@@ -1161,7 +1175,7 @@ class _AstroCalendarScreenState extends ConsumerState<AstroCalendarScreen> {
                               Text(
                                 entry.$1.toUpperCase(),
                                 style: const TextStyle(
-                                  fontSize: 10.5,
+                                  fontSize: 11,
                                   letterSpacing: .8,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.secondary,
@@ -1250,7 +1264,7 @@ class _PanchangChip extends StatelessWidget {
         Text(
           label.toUpperCase(),
           style: const TextStyle(
-            fontSize: 9.5,
+            fontSize: 11,
             letterSpacing: .7,
             fontWeight: FontWeight.w700,
             color: AppColors.secondary,

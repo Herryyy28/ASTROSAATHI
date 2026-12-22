@@ -1,33 +1,38 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-enum PlanTier { free, weeklyVip, monthlyVip, yearlyVip }
+enum PlanTier { free, weeklyVip, monthlyVip, quarterlyVip, yearlyVip }
 
 extension PlanTierX on PlanTier {
   bool get isProTier => this == PlanTier.yearlyVip;
   bool get isVipTier =>
-      this == PlanTier.weeklyVip || this == PlanTier.monthlyVip;
+      this == PlanTier.weeklyVip ||
+      this == PlanTier.monthlyVip ||
+      this == PlanTier.quarterlyVip;
 
   String get displayName {
     switch (this) {
       case PlanTier.free:
-        return 'Free Plan';
+        return 'Free Plan (Ads · 3 AI/day)';
       case PlanTier.weeklyVip:
         return 'Weekly VIP Pass';
       case PlanTier.monthlyVip:
-        return 'Monthly VIP Pass';
+        return '1 Month Ad-Free & AI';
+      case PlanTier.quarterlyVip:
+        return '3 Months Ad-Free & AI';
       case PlanTier.yearlyVip:
-        return 'Annual PRO Pass';
+        return '1 Year Pro Ad-Free & AI';
     }
   }
 
   String get badgeLabel {
     switch (this) {
       case PlanTier.yearlyVip:
-        return 'PRO 💎';
+        return 'PRO';
       case PlanTier.weeklyVip:
       case PlanTier.monthlyVip:
-        return 'VIP 💎';
+      case PlanTier.quarterlyVip:
+        return 'VIP';
       case PlanTier.free:
         return 'FREE';
     }
@@ -41,15 +46,19 @@ extension PlanTierX on PlanTier {
         return '₹19 / wk';
       case PlanTier.monthlyVip:
         return '₹49 / mo';
+      case PlanTier.quarterlyVip:
+        return '₹199 / 3 mo';
       case PlanTier.yearlyVip:
-        return '₹199 / yr';
+        return '₹499 / yr';
     }
   }
 
   String get savingsText {
     switch (this) {
       case PlanTier.yearlyVip:
-        return 'Save 60%';
+        return 'Best Value';
+      case PlanTier.quarterlyVip:
+        return 'Popular';
       case PlanTier.weeklyVip:
         return 'Trial Pass';
       default:
@@ -230,6 +239,8 @@ class SubscriptionNotifier extends StateNotifier<SubscriptionState> {
         return purchaseDate.add(const Duration(days: 7));
       case PlanTier.monthlyVip:
         return purchaseDate.add(const Duration(days: 30));
+      case PlanTier.quarterlyVip:
+        return purchaseDate.add(const Duration(days: 90));
       case PlanTier.yearlyVip:
         return purchaseDate.add(const Duration(days: 365));
       default:

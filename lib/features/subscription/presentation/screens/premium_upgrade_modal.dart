@@ -12,6 +12,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../auth/presentation/screens/auth_screen.dart';
 import '../../../explore/presentation/screens/explore_screen.dart';
+import '../../../support/presentation/screens/trust_center_screen.dart';
 import 'payment_status_screens.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/widgets/cosmic_notification.dart';
@@ -106,7 +107,7 @@ class _PremiumUpgradeModalState extends ConsumerState<PremiumUpgradeModal> {
                       child: Text(
                         'ASTROSAATHI VIP',
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 2.0,
@@ -226,7 +227,7 @@ class _PremiumUpgradeModalState extends ConsumerState<PremiumUpgradeModal> {
                       ? 'You Are a VIP PRO Member!'
                       : 'Unlock AstroSaathi VIP PRO',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 26,
                     fontWeight: FontWeight.w900,
                     letterSpacing: -0.3,
@@ -239,7 +240,7 @@ class _PremiumUpgradeModalState extends ConsumerState<PremiumUpgradeModal> {
                       ? 'Enjoy 100% ad-free experience, unlimited AI Baba guidance, and complete 25+ page PDF Kundlis.'
                       : 'Get 100% Ad-Free Access, Unlimited AI Consultations & Full 25+ Page Vedic PDF Exports.',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 13,
                     color: AppColors.getTextSecondary(context),
                     height: 1.4,
@@ -262,7 +263,7 @@ class _PremiumUpgradeModalState extends ConsumerState<PremiumUpgradeModal> {
                     children: [
                       Text(
                         '💎 VIP & PRO INCLUDED PERKS',
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 1.2,
@@ -404,7 +405,7 @@ class _PremiumUpgradeModalState extends ConsumerState<PremiumUpgradeModal> {
                                     const SizedBox(width: 8),
                                     Text(
                                       'Active: ${subState.tier.displayName}',
-                                      style: GoogleFonts.outfit(
+                                      style: GoogleFonts.inter(
                                         fontSize: 16,
                                         fontWeight: FontWeight.bold,
                                         color: subState.tier.isProTier
@@ -417,7 +418,7 @@ class _PremiumUpgradeModalState extends ConsumerState<PremiumUpgradeModal> {
                                 const SizedBox(height: 6),
                                 Text(
                                   '$remainingDays Days Remaining • Non-Recurring Pass',
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 13,
                                     color: AppColors.textSecondaryLight,
                                     fontWeight: FontWeight.w600,
@@ -447,7 +448,7 @@ class _PremiumUpgradeModalState extends ConsumerState<PremiumUpgradeModal> {
                               ),
                               label: Text(
                                 'EXTEND DEMO VIP PREVIEW',
-                                style: GoogleFonts.outfit(
+                                style: GoogleFonts.inter(
                                   fontSize: 14,
                                   fontWeight: FontWeight.bold,
                                   color: AppColors.secondary,
@@ -502,7 +503,7 @@ class _PremiumUpgradeModalState extends ConsumerState<PremiumUpgradeModal> {
                                       const SizedBox(width: 10),
                                       Text(
                                         'DEMO ONLY - Preview ${_selectedTier.displayName}',
-                                        style: GoogleFonts.outfit(
+                                        style: GoogleFonts.inter(
                                           fontSize: 17,
                                           fontWeight: FontWeight.w800,
                                           color: Colors.white,
@@ -536,7 +537,7 @@ class _PremiumUpgradeModalState extends ConsumerState<PremiumUpgradeModal> {
                         },
                         child: Text(
                           'Restore Purchases',
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             fontSize: 12,
                             color: AppColors.getTextSecondary(context),
                           ),
@@ -549,10 +550,15 @@ class _PremiumUpgradeModalState extends ConsumerState<PremiumUpgradeModal> {
                         ),
                       ),
                       TextButton(
-                        onPressed: () {},
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const TrustCenterScreen(),
+                          ),
+                        ),
                         child: Text(
                           'Privacy Policy & Terms',
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             fontSize: 12,
                             color: AppColors.getTextSecondary(context),
                           ),
@@ -641,7 +647,7 @@ class _PremiumUpgradeModalState extends ConsumerState<PremiumUpgradeModal> {
                     children: [
                       Text(
                         title,
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                           color: AppColors.getTextPrimary(context),
@@ -656,7 +662,7 @@ class _PremiumUpgradeModalState extends ConsumerState<PremiumUpgradeModal> {
                   const SizedBox(height: 2),
                   Text(
                     subtext,
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.inter(
                       fontSize: 12,
                       color: AppColors.getTextSecondary(context),
                     ),
@@ -666,7 +672,7 @@ class _PremiumUpgradeModalState extends ConsumerState<PremiumUpgradeModal> {
             ),
             Text(
               price,
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.inter(
                 fontSize: 15,
                 fontWeight: FontWeight.w800,
                 color: isSelected
@@ -699,7 +705,7 @@ class _PremiumUpgradeModalState extends ConsumerState<PremiumUpgradeModal> {
               children: [
                 Text(
                   title,
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: AppColors.getTextPrimary(context),
@@ -708,7 +714,7 @@ class _PremiumUpgradeModalState extends ConsumerState<PremiumUpgradeModal> {
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 12,
                     color: AppColors.getTextSecondary(context),
                   ),
@@ -782,7 +788,7 @@ class _PremiumUpgradeModalState extends ConsumerState<PremiumUpgradeModal> {
                   const SizedBox(height: 12),
                   Text(
                     'Account Login Required',
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.inter(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                       color: AppColors.getTextPrimary(ctx),
@@ -792,7 +798,7 @@ class _PremiumUpgradeModalState extends ConsumerState<PremiumUpgradeModal> {
                   Text(
                     'To maintain privacy and save your VIP membership receipt, please sign in with your Google Account or Email before payment.',
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.inter(
                       fontSize: 13,
                       color: AppColors.getTextSecondary(ctx),
                       height: 1.4,
@@ -824,7 +830,7 @@ class _PremiumUpgradeModalState extends ConsumerState<PremiumUpgradeModal> {
                       ),
                       label: Text(
                         'Sign In with Google',
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
                           color: AppColors.getTextPrimary(ctx),
@@ -858,7 +864,7 @@ class _PremiumUpgradeModalState extends ConsumerState<PremiumUpgradeModal> {
                       ),
                       label: Text(
                         'Sign In with Email',
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
                           color: AppColors.getTextPrimary(ctx),
@@ -1397,7 +1403,7 @@ class _PaymentGatewaySheetState extends State<_PaymentGatewaySheet> {
                       alignment: Alignment.centerLeft,
                       child: Text(
                         'RAZORPAY SECURE GATEWAY',
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           fontSize: 12,
                           fontWeight: FontWeight.w900,
                           letterSpacing: 1.0,
@@ -1408,7 +1414,7 @@ class _PaymentGatewaySheetState extends State<_PaymentGatewaySheet> {
                     const SizedBox(height: 2),
                     Text(
                       'AstroSaathi Technologies • 256-Bit SSL Encrypted',
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.inter(
                         fontSize: 11,
                         color: AppColors.getTextSecondary(context),
                       ),
@@ -1429,7 +1435,7 @@ class _PaymentGatewaySheetState extends State<_PaymentGatewaySheet> {
                 ),
                 child: Text(
                   '₹${widget.amount.toStringAsFixed(0)}',
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     color: const Color(0xFF1B1403),
                     fontSize: 14,
                     fontWeight: FontWeight.w900,
@@ -1444,7 +1450,7 @@ class _PaymentGatewaySheetState extends State<_PaymentGatewaySheet> {
         // Razorpay Payment Methods Section
         Text(
           'SELECT RAZORPAY PAYMENT METHOD',
-          style: GoogleFonts.outfit(
+          style: GoogleFonts.inter(
             fontSize: 11,
             fontWeight: FontWeight.w800,
             letterSpacing: 0.8,
@@ -1506,7 +1512,7 @@ class _PaymentGatewaySheetState extends State<_PaymentGatewaySheet> {
                   Expanded(
                     child: Text(
                       'Credit / Debit Card (Razorpay Gateway)',
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.inter(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
                         color: AppColors.getTextPrimary(context),
@@ -1519,7 +1525,7 @@ class _PaymentGatewaySheetState extends State<_PaymentGatewaySheet> {
                     fit: BoxFit.scaleDown,
                     child: Text(
                       'Visa • MC • RuPay',
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.inter(
                         fontSize: 10,
                         color: AppColors.getTextMuted(context),
                       ),
@@ -1653,7 +1659,7 @@ class _PaymentGatewaySheetState extends State<_PaymentGatewaySheet> {
               Expanded(
                 child: Text(
                   'I agree to Razorpay Terms of Service (Non-Refundable 1-Time VIP Pass)',
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     color: AppColors.getTextSecondary(context),
                     fontSize: 11,
                     height: 1.2,
@@ -1694,7 +1700,7 @@ class _PaymentGatewaySheetState extends State<_PaymentGatewaySheet> {
                   fit: BoxFit.scaleDown,
                   child: Text(
                     'Pay ₹${widget.amount.toStringAsFixed(0)} via Razorpay',
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.inter(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                     ),
@@ -1749,7 +1755,7 @@ class _PaymentGatewaySheetState extends State<_PaymentGatewaySheet> {
                 fit: BoxFit.scaleDown,
                 child: Text(
                   display,
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     color: isSelected
                         ? AppColors.primaryLightMode
                         : AppColors.getTextSecondary(context),
@@ -1783,7 +1789,7 @@ class _PaymentGatewaySheetState extends State<_PaymentGatewaySheet> {
           Text(
             _statusMessage,
             textAlign: TextAlign.center,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.inter(
               color: AppColors.getTextPrimary(context),
               fontSize: 15,
               fontWeight: FontWeight.w600,
@@ -1832,7 +1838,7 @@ class _PaymentGatewaySheetState extends State<_PaymentGatewaySheet> {
           Text(
             _statusMessage,
             textAlign: TextAlign.center,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.inter(
               color: AppColors.getTextPrimary(context),
               fontSize: 15,
               fontWeight: FontWeight.w600,
@@ -1872,7 +1878,7 @@ class _PaymentGatewaySheetState extends State<_PaymentGatewaySheet> {
           const SizedBox(height: 20),
           Text(
             'Razorpay Payment Verified!',
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.inter(
               color: AppColors.getTextPrimary(context),
               fontSize: 18,
               fontWeight: FontWeight.bold,
@@ -1904,7 +1910,7 @@ class _PaymentGatewaySheetState extends State<_PaymentGatewaySheet> {
               onPressed: widget.onPaymentSuccess,
               child: Text(
                 'Unlock VIP Features',
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.inter(
                   fontWeight: FontWeight.bold,
                   fontSize: 15,
                 ),

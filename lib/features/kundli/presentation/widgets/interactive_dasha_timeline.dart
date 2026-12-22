@@ -134,7 +134,7 @@ class _InteractiveDashaTimelineState extends State<InteractiveDashaTimeline> {
                         children: [
                           Text(
                             'INTERACTIVE DASHA TIMELINE',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
                               letterSpacing: 0.8,
@@ -239,7 +239,7 @@ class _InteractiveDashaTimelineState extends State<InteractiveDashaTimeline> {
                           Expanded(
                             child: Text(
                               item.planet,
-                              style: GoogleFonts.outfit(
+                              style: GoogleFonts.inter(
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.getTextPrimary(context),
@@ -326,7 +326,7 @@ class _InteractiveDashaTimelineState extends State<InteractiveDashaTimeline> {
                                   Expanded(
                                     child: Text(
                                       sub.planet,
-                                      style: GoogleFonts.outfit(
+                                      style: GoogleFonts.inter(
                                         fontSize: 13,
                                         fontWeight: sub.isActive
                                             ? FontWeight.bold

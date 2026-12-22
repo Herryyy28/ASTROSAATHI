@@ -114,7 +114,7 @@ class _ZodiacIconState extends State<ZodiacIcon> {
           child: Center(
             child: Text(
               symbol,
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.inter(
                 fontSize: widget.size * 0.58,
                 fontWeight: widget.isSelected
                     ? FontWeight.bold

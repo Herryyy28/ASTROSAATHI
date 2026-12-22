@@ -61,7 +61,7 @@ class AstroRemindersScreen extends ConsumerWidget {
                         children: [
                           Text(
                             'Smart Astro Reminders',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 20,
                               fontWeight: FontWeight.bold,
                               color: AppColors.getTextPrimary(context),
@@ -107,7 +107,7 @@ class AstroRemindersScreen extends ConsumerWidget {
                                   alignment: Alignment.centerLeft,
                                   child: Text(
                                     'DAILY HABIT ENGINE PUSH ALERTS',
-                                    style: GoogleFonts.outfit(
+                                    style: GoogleFonts.inter(
                                       fontSize: 11,
                                       fontWeight: FontWeight.bold,
                                       letterSpacing: 1.0,
@@ -234,7 +234,7 @@ class AstroRemindersScreen extends ConsumerWidget {
                               children: [
                                 Text(
                                   'Live Cosmic Reminder Alert',
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 13.5,
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.getTextPrimary(context),
@@ -267,7 +267,7 @@ class AstroRemindersScreen extends ConsumerWidget {
                                 AnimatedCosmicReminderModal.show(context),
                             child: Text(
                               'Test Alert',
-                              style: GoogleFonts.outfit(
+                              style: GoogleFonts.inter(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -288,7 +288,7 @@ class AstroRemindersScreen extends ConsumerWidget {
                             alignment: Alignment.centerLeft,
                             child: Text(
                               'SCHEDULED ASTRO EVENTS (${reminderState.reminders.length})',
-                              style: GoogleFonts.outfit(
+                              style: GoogleFonts.inter(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
                                 letterSpacing: 1.0,
@@ -307,7 +307,7 @@ class AstroRemindersScreen extends ConsumerWidget {
                           ),
                           label: Text(
                             'Add Event',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
                               color: AppColors.primary,
@@ -333,7 +333,7 @@ class AstroRemindersScreen extends ConsumerWidget {
                               const SizedBox(height: 8),
                               Text(
                                 'No Personal Events Scheduled Yet',
-                                style: GoogleFonts.outfit(
+                                style: GoogleFonts.inter(
                                   fontSize: 14,
                                   fontWeight: FontWeight.bold,
                                   color: AppColors.getTextPrimary(context),
@@ -397,7 +397,7 @@ class AstroRemindersScreen extends ConsumerWidget {
                                             Expanded(
                                               child: Text(
                                                 reminder.title,
-                                                style: GoogleFonts.outfit(
+                                                style: GoogleFonts.inter(
                                                   fontSize: 15,
                                                   fontWeight: FontWeight.bold,
                                                   color:
@@ -514,7 +514,7 @@ class AstroRemindersScreen extends ConsumerWidget {
             children: [
               Text(
                 title,
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.inter(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
                   color: AppColors.getTextPrimary(context),

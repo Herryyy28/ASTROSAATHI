@@ -1,4 +1,4 @@
-﻿import 'dart:ui';
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_colors.dart';
@@ -87,7 +87,7 @@ class WhyThisBottomSheet extends StatelessWidget {
                           Expanded(
                             child: Text(
                               'Why this prediction?',
-                              style: GoogleFonts.outfit(
+                              style: GoogleFonts.inter(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.primary,
@@ -107,7 +107,7 @@ class WhyThisBottomSheet extends StatelessWidget {
                 const SizedBox(height: 16),
                 Text(
                   title,
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                     color: AppColors.getTextPrimary(context),
@@ -140,7 +140,7 @@ class WhyThisBottomSheet extends StatelessWidget {
                 // Vedic Interpretation
                 Text(
                   'Vedic Jyotish Basis',
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
                     color: AppColors.getTextSecondary(context),
@@ -160,7 +160,7 @@ class WhyThisBottomSheet extends StatelessWidget {
                 // Practical Action
                 Text(
                   'Practical Consideration',
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
                     color: isLight ? AppColors.primary : AppColors.primaryLight,
@@ -234,7 +234,7 @@ class WhyThisBottomSheet extends StatelessWidget {
           child: Text(
             value,
             textAlign: TextAlign.end,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.inter(
               fontSize: 12,
               fontWeight: FontWeight.bold,
               color: isLight ? AppColors.primary : AppColors.primaryLight,

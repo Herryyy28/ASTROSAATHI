@@ -370,7 +370,7 @@ class _HumanDesignScreenState extends State<HumanDesignScreen> {
                               Flexible(
                                 child: Text(
                                   'Human Design Matrix',
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 18,
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.getTextPrimary(context),
@@ -396,7 +396,7 @@ class _HumanDesignScreenState extends State<HumanDesignScreen> {
                                 ),
                                 child: Text(
                                   'EDUCATIONAL',
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 9,
                                     fontWeight: FontWeight.w900,
                                     color: AppColors.pink,
@@ -471,7 +471,7 @@ class _HumanDesignScreenState extends State<HumanDesignScreen> {
                     return ChoiceChip(
                       label: Text(
                         item['type'] as String,
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           fontSize: 12,
                           fontWeight: isSelected
                               ? FontWeight.bold
@@ -520,7 +520,7 @@ class _HumanDesignScreenState extends State<HumanDesignScreen> {
                             children: [
                               Text(
                                 'ARCHETYPE BLUEPRINT',
-                                style: GoogleFonts.outfit(
+                                style: GoogleFonts.inter(
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
                                   letterSpacing: 0.8,
@@ -538,7 +538,7 @@ class _HumanDesignScreenState extends State<HumanDesignScreen> {
                                 ),
                                 child: Text(
                                   current['percentage'] as String,
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.bold,
                                     color: currentAccent,
@@ -550,7 +550,7 @@ class _HumanDesignScreenState extends State<HumanDesignScreen> {
                           const SizedBox(height: 8),
                           Text(
                             current['type'] as String,
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 22,
                               fontWeight: FontWeight.bold,
                               color: AppColors.getTextPrimary(context),
@@ -617,7 +617,7 @@ class _HumanDesignScreenState extends State<HumanDesignScreen> {
                     // 9 Energy Centers Matrix
                     Text(
                       '✦ 9 Centers Energy Configuration',
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.inter(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
                         color: AppColors.getTextPrimary(context),
@@ -664,7 +664,7 @@ class _HumanDesignScreenState extends State<HumanDesignScreen> {
                                         children: [
                                           Text(
                                             center['name'] as String,
-                                            style: GoogleFonts.outfit(
+                                            style: GoogleFonts.inter(
                                               fontSize: 13,
                                               fontWeight: FontWeight.bold,
                                               color: AppColors.getTextPrimary(
@@ -689,7 +689,7 @@ class _HumanDesignScreenState extends State<HumanDesignScreen> {
                                             ),
                                             child: Text(
                                               isDefined ? 'DEFINED' : 'OPEN',
-                                              style: GoogleFonts.outfit(
+                                              style: GoogleFonts.inter(
                                                 fontSize: 9,
                                                 fontWeight: FontWeight.bold,
                                                 color: isDefined
@@ -750,7 +750,7 @@ class _HumanDesignScreenState extends State<HumanDesignScreen> {
           Expanded(
             child: Text(
               val,
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.inter(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
                 color: AppColors.getTextPrimary(context),

@@ -65,7 +65,7 @@ class WhatChangedTodayCard extends ConsumerWidget {
                   children: [
                     Text(
                       'WHAT CHANGED TODAY?',
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.inter(
                         fontSize: 11.5,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 0.8,
@@ -94,7 +94,7 @@ class WhatChangedTodayCard extends ConsumerWidget {
                 ),
                 child: Text(
                   '${isPositive ? "▲ +" : "â–¼ "}${delta.abs().toStringAsFixed(1)} PTS',
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 10.5,
                     fontWeight: FontWeight.bold,
                     color: isPositive ? AppColors.secondary : AppColors.actionPurple,
@@ -118,11 +118,11 @@ class WhatChangedTodayCard extends ConsumerWidget {
                   ),
                   child: Column(
                     children: [
-                      Text('YESTERDAY', style: GoogleFonts.outfit(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.getTextSecondary(context))),
+                      Text('YESTERDAY', style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.getTextSecondary(context))),
                       const SizedBox(height: 4),
                       Text(
                         yesterdayScore.toStringAsFixed(1),
-                        style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.getTextPrimary(context)),
+                        style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.getTextPrimary(context)),
                       ),
                     ],
                   ),
@@ -142,11 +142,11 @@ class WhatChangedTodayCard extends ConsumerWidget {
                   ),
                   child: Column(
                     children: [
-                      Text('TODAY', style: GoogleFonts.outfit(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.primary)),
+                      Text('TODAY', style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.primary)),
                       const SizedBox(height: 4),
                       Text(
                         todayScore.toStringAsFixed(1),
-                        style: GoogleFonts.outfit(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.primary),
+                        style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.primary),
                       ),
                     ],
                   ),
@@ -191,7 +191,7 @@ class WhatChangedTodayCard extends ConsumerWidget {
               icon: const Icon(Icons.smart_toy_rounded, size: 16, color: AppColors.primary),
               label: Text(
                 'Explain Changes with Astro Baba',
-                style: GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primary),
+                style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primary),
               ),
               onPressed: () {
                 final prompt = 'Explain why my cosmic score changed from ${yesterdayScore.toStringAsFixed(1)} yesterday to ${todayScore.toStringAsFixed(1)} today. '

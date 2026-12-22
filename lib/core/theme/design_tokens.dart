@@ -110,9 +110,29 @@ class AppTypography {
   static TextStyle caption({required Color color}) => GoogleFonts.inter(
     fontSize: 12,
     fontWeight: FontWeight.w400,
-    height: 1.3,
+    height: 1.35,
     color: color,
   );
+
+  /// Applies tabular lining figures so clocks, degrees, scores, and dates
+  /// don't jitter horizontally when values update.
+  static TextStyle tabular(TextStyle base) => base.copyWith(
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
+
+  /// Raises line-height slightly for Indic scripts (Hindi/Gujarati) so
+  /// top and bottom vowel matras never clip inside cards or headers.
+  static TextStyle forLocale(TextStyle base, String languageCode) {
+    if (languageCode == 'hi' || languageCode == 'gu') {
+      final currentHeight = base.height ?? 1.3;
+      return base.copyWith(height: currentHeight + 0.14);
+    }
+    return base;
+  }
+
+  /// Avoids uppercasing Indic scripts where uppercase transforms don't apply.
+  static bool isIndic(String languageCode) =>
+      languageCode == 'hi' || languageCode == 'gu';
 }
 
 /// Centralized Icon Sizing Scale for AstroSaathi (Single Source of Truth)
@@ -126,10 +146,11 @@ class AppIconSize {
 
 /// Centralized Control Height Standards for AstroSaathi (Single Source of Truth)
 class AppControlHeight {
+  static const double minTapTarget = 48.0;
   static const double button = 54.0;
-  static const double compactButton = 36.0;
+  static const double compactButton = 40.0;
   static const double input = 56.0;
-  static const double searchBar = 44.0;
+  static const double searchBar = 48.0;
   static const double bottomNav = 72.0;
 }
 

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../config/app_flags.dart';
 import '../theme/app_colors.dart';
 import '../theme/design_tokens.dart';
 
@@ -66,66 +68,98 @@ class AstroPrimaryHeader extends StatelessWidget {
     required this.subtitle,
     this.trailing,
     this.eyebrow,
-    this.padding = const EdgeInsets.fromLTRB(20, 18, 20, 12),
+    this.titleTrailing,
+    this.padding = const EdgeInsets.fromLTRB(20, 16, 20, 12),
   });
 
   final String title;
   final String subtitle;
   final Widget? trailing;
+  final Widget? titleTrailing;
   final String? eyebrow;
   final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: padding,
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (eyebrow != null) ...[
-                Text(
-                  eyebrow!.toUpperCase(),
-                  style: GoogleFonts.inter(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.1,
-                    color: AppColors.secondary,
+  Widget build(BuildContext context) {
+    final langCode = Localizations.maybeLocaleOf(context)?.languageCode ?? 'en';
+    final isIndic = AppTypography.isIndic(langCode);
+    return Padding(
+      padding: padding,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (eyebrow != null) ...[
+                  Text(
+                    isIndic ? eyebrow! : eyebrow!.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.forLocale(
+                      GoogleFonts.inter(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: isIndic ? 0 : 1.0,
+                        height: 1.2,
+                        color: AppColors.secondary,
+                      ),
+                      langCode,
+                    ),
                   ),
+                  const SizedBox(height: 3),
+                ],
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.forLocale(
+                          GoogleFonts.playfairDisplay(
+                            fontSize: 27,
+                            height: 1.15,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.3,
+                            color: AppColors.primaryLightMode,
+                          ),
+                          langCode,
+                        ),
+                      ),
+                    ),
+                    if (titleTrailing != null) ...[
+                      const SizedBox(width: 8),
+                      titleTrailing!,
+                    ],
+                  ],
                 ),
-                const SizedBox(height: 5),
+                if (subtitle.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    subtitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.forLocale(
+                      GoogleFonts.inter(
+                        fontSize: 13,
+                        height: 1.38,
+                        color: AppColors.textSecondaryLight,
+                      ),
+                      langCode,
+                    ),
+                  ),
+                ],
               ],
-              Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.playfairDisplay(
-                  fontSize: 27,
-                  height: 1.12,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primaryLightMode,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                subtitle,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.inter(
-                  fontSize: 12.5,
-                  height: 1.35,
-                  color: AppColors.textSecondaryLight,
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
-        if (trailing != null) ...[const SizedBox(width: 12), trailing!],
-      ],
-    ),
-  );
+          if (trailing != null) ...[const SizedBox(width: 12), trailing!],
+        ],
+      ),
+    );
+  }
 }
 
 /// A unified celestial glyph treatment that avoids mixing icon families.
@@ -168,65 +202,100 @@ class AstroGlyphIcon extends StatelessWidget {
   );
 }
 
-/// Responsive shell for secondary routes. It keeps app-bar, safe-area,
-/// readable-width and bottom inset behavior consistent without owning content.
-class AstroDetailScaffold extends StatelessWidget {
+/// Responsive shell for secondary routes. Keeps app-bar, scroll hairline,
+/// safe-area bottom inset, and 680dp tablet reading column uniform everywhere.
+class AstroDetailScaffold extends StatefulWidget {
   const AstroDetailScaffold({
     super.key,
     required this.title,
     required this.child,
     this.subtitle,
     this.actions = const [],
+    this.bottomBar,
     this.scrollable = true,
-    this.padding = const EdgeInsets.fromLTRB(20, 12, 20, 32),
+    this.padding = const EdgeInsets.fromLTRB(20, 12, 20, 28),
   });
 
   final String title;
   final String? subtitle;
   final Widget child;
   final List<Widget> actions;
+  final Widget? bottomBar;
   final bool scrollable;
   final EdgeInsetsGeometry padding;
 
   @override
+  State<AstroDetailScaffold> createState() => _AstroDetailScaffoldState();
+}
+
+class _AstroDetailScaffoldState extends State<AstroDetailScaffold> {
+  bool _isScrolled = false;
+
+  bool _onScroll(ScrollNotification notification) {
+    if (notification.depth == 0) {
+      final scrolled = notification.metrics.pixels > 4;
+      if (scrolled != _isScrolled) {
+        setState(() => _isScrolled = scrolled);
+      }
+    }
+    return false;
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final bottomInset = widget.bottomBar == null
+        ? MediaQuery.paddingOf(context).bottom
+        : 0.0;
+    final resolvedPadding = widget.padding
+        .resolve(Directionality.of(context))
+        .copyWith(
+          bottom:
+              widget.padding.resolve(Directionality.of(context)).bottom +
+              bottomInset,
+        );
+
     final content = ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 680),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (subtitle != null) ...[
+          if (widget.subtitle != null) ...[
             Text(
-              subtitle!,
+              widget.subtitle!,
               style: GoogleFonts.inter(
                 fontSize: 13,
                 height: 1.45,
                 color: AppColors.textSecondaryLight,
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
           ],
-          child,
+          widget.child,
         ],
       ),
     );
 
     return AstroScaffold(
       appBar: AstroAppBar(
-        title: title,
+        title: widget.title,
         onBack: () => Navigator.maybePop(context),
-        actions: actions,
+        actions: widget.actions,
+        isScrolled: _isScrolled,
       ),
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: scrollable
-            ? SingleChildScrollView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: padding,
-                child: content,
-              )
-            : Padding(padding: padding, child: content),
+      bottomNavigationBar: widget.bottomBar,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: widget.scrollable
+              ? SingleChildScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: resolvedPadding,
+                  child: content,
+                )
+              : Padding(padding: resolvedPadding, child: content),
+        ),
       ),
     );
   }
@@ -332,46 +401,187 @@ class AstroAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.title,
     this.onBack,
     this.actions = const [],
+    this.isScrolled = false,
   });
   final String title;
   final VoidCallback? onBack;
   final List<Widget> actions;
+  final bool isScrolled;
 
   @override
   Size get preferredSize => const Size.fromHeight(56);
 
   @override
-  Widget build(BuildContext context) => AppBar(
-    backgroundColor: AppColors.backgroundLight,
-    leading: onBack == null
-        ? null
-        : Padding(
-            padding: const EdgeInsets.all(8),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(20),
-              onTap: onBack,
-              child: const DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceLight,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.chevron_left_rounded,
-                  color: AppColors.primaryLightMode,
+  Widget build(BuildContext context) => AnimatedContainer(
+    duration: AppMotion.fast,
+    decoration: BoxDecoration(
+      color: isScrolled
+          ? AppColors.surfaceLight.withValues(alpha: 0.96)
+          : AppColors.backgroundLight,
+      border: Border(
+        bottom: BorderSide(
+          color: isScrolled ? AppColors.borderLight : Colors.transparent,
+          width: 1,
+        ),
+      ),
+    ),
+    child: AppBar(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      leadingWidth: onBack == null ? null : 64,
+      titleSpacing: onBack == null ? 20 : 4,
+      leading: onBack == null
+          ? null
+          : Center(
+              child: SizedBox(
+                width: AppControlHeight.minTapTarget,
+                height: AppControlHeight.minTapTarget,
+                child: IconButton(
+                  tooltip: 'Back',
+                  onPressed: () {
+                    HapticFeedback.selectionClick();
+                    onBack?.call();
+                  },
+                  padding: EdgeInsets.zero,
+                  icon: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceLight,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.borderLight),
+                    ),
+                    child: const Icon(
+                      Icons.chevron_left_rounded,
+                      color: AppColors.primaryLightMode,
+                      size: 24,
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-    title: Text(
-      title,
-      style: GoogleFonts.inter(
-        fontSize: 17,
-        fontWeight: FontWeight.w600,
-        color: AppColors.textPrimaryLight,
+      title: Text(
+        title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: GoogleFonts.inter(
+          fontSize: 17.5,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.15,
+          color: AppColors.textPrimaryLight,
+        ),
       ),
+      actions: actions,
     ),
-    actions: actions,
   );
+}
+
+/// Standard modal bottom sheet header matching the Template C blueprint.
+class AstroSheetHeader extends StatelessWidget {
+  const AstroSheetHeader({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.onClose,
+  });
+  final String title;
+  final String? subtitle;
+  final VoidCallback? onClose;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const SizedBox(height: 10),
+      Container(
+        width: 36,
+        height: 4,
+        decoration: BoxDecoration(
+          color: AppColors.borderLight,
+          borderRadius: AppRadius.borderPill,
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.inter(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimaryLight,
+                    ),
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.inter(
+                        fontSize: 12.5,
+                        color: AppColors.textSecondaryLight,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'Close',
+              onPressed: onClose ?? () => Navigator.maybePop(context),
+              icon: const Icon(Icons.close_rounded, size: 20),
+              style: IconButton.styleFrom(
+                minimumSize: const Size(
+                  AppControlHeight.minTapTarget,
+                  AppControlHeight.minTapTarget,
+                ),
+                foregroundColor: AppColors.textSecondaryLight,
+              ),
+            ),
+          ],
+        ),
+      ),
+      const Divider(height: 1, color: AppColors.dividerLight),
+    ],
+  );
+}
+
+/// Sticky footer CTA bar for pushed forms and detail screens.
+/// Automatically clears the keyboard and system gesture/3-button nav bar.
+class AstroBottomCtaBar extends StatelessWidget {
+  const AstroBottomCtaBar({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    return AnimatedPadding(
+      duration: AppMotion.fast,
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          color: AppColors.surfaceLight,
+          border: Border(top: BorderSide(color: AppColors.borderLight)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class AstroCard extends StatelessWidget {
@@ -391,33 +601,36 @@ class AstroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final card = AnimatedContainer(
-      duration: AppMotion.standard,
-      padding: padding,
-      decoration: BoxDecoration(
-        color: color ?? AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: AppColors.borderLight),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0D25283A),
-            blurRadius: 18,
-            offset: Offset(0, 7),
-          ),
-        ],
-      ),
-      child: child,
+    final borderRadius = BorderRadius.circular(radius);
+    final decoration = BoxDecoration(
+      borderRadius: borderRadius,
+      border: Border.all(color: AppColors.borderLight),
+      boxShadow: const [
+        BoxShadow(
+          color: AppColors.shadowSoft,
+          blurRadius: 16,
+          offset: Offset(0, 6),
+        ),
+      ],
     );
-    return onTap == null
-        ? card
-        : Semantics(
-            button: true,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(radius),
-              onTap: onTap,
-              child: card,
-            ),
-          );
+    return Semantics(
+      button: onTap != null,
+      child: Container(
+        decoration: decoration,
+        child: Material(
+          color: color ?? AppColors.surfaceLight,
+          borderRadius: borderRadius,
+          clipBehavior: Clip.antiAlias,
+          child: onTap == null
+              ? Padding(padding: padding, child: child)
+              : InkWell(
+                  borderRadius: borderRadius,
+                  onTap: onTap,
+                  child: Padding(padding: padding, child: child),
+                ),
+        ),
+      ),
+    );
   }
 }
 
@@ -434,13 +647,18 @@ class AstroSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.baseline,
+    textBaseline: TextBaseline.alphabetic,
     children: [
       Expanded(
         child: Text(
           title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: GoogleFonts.inter(
-            fontSize: 18,
+            fontSize: 17,
             fontWeight: FontWeight.w600,
+            letterSpacing: -0.15,
             color: AppColors.textPrimaryLight,
           ),
         ),
@@ -448,9 +666,18 @@ class AstroSectionHeader extends StatelessWidget {
       if (action != null)
         TextButton(
           onPressed: onAction,
+          style: TextButton.styleFrom(
+            minimumSize: const Size(0, 36),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            tapTargetSize: MaterialTapTargetSize.padded,
+          ),
           child: Text(
             action!,
-            style: const TextStyle(color: AppColors.secondary),
+            style: GoogleFonts.inter(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AppColors.secondary,
+            ),
           ),
         ),
     ],
@@ -471,43 +698,72 @@ class AstroPrimaryButton extends StatelessWidget {
   final bool loading;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: double.infinity,
-    height: AppControlHeight.button,
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: AppColors.purpleGradient,
+  Widget build(BuildContext context) {
+    final isEnabled = !loading && onPressed != null;
+    final labelWidget = Text(
+      label,
+      style: GoogleFonts.inter(
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        color: Colors.white,
+      ),
+    );
+    final buttonStyle = ElevatedButton.styleFrom(
+      backgroundColor: Colors.transparent,
+      shadowColor: Colors.transparent,
+      disabledBackgroundColor: Colors.transparent,
+      foregroundColor: Colors.white,
+      disabledForegroundColor: Colors.white70,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.button),
       ),
-      child: ElevatedButton.icon(
-        onPressed: loading ? null : onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.transparent,
-          shadowColor: Colors.transparent,
-          disabledBackgroundColor: Colors.transparent,
-        ),
-        icon: loading
-            ? const SizedBox.square(
-                dimension: 19,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
-              )
-            : icon == null
-            ? const SizedBox.shrink()
-            : Icon(icon, size: 19),
-        label: Text(
-          label,
-          style: GoogleFonts.inter(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-            color: Colors.white,
+    );
+    VoidCallback? handleTap = isEnabled
+        ? () {
+            HapticFeedback.lightImpact();
+            onPressed?.call();
+          }
+        : null;
+
+    return SizedBox(
+      width: double.infinity,
+      height: AppControlHeight.button,
+      child: AnimatedOpacity(
+        duration: AppMotion.fast,
+        opacity: isEnabled || loading ? 1.0 : 0.48,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: AppColors.purpleGradient,
+            borderRadius: BorderRadius.circular(AppRadius.button),
           ),
+          child: loading
+              ? ElevatedButton(
+                  onPressed: null,
+                  style: buttonStyle,
+                  child: const SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.2,
+                      color: Colors.white,
+                    ),
+                  ),
+                )
+              : icon != null
+              ? ElevatedButton.icon(
+                  onPressed: handleTap,
+                  style: buttonStyle,
+                  icon: Icon(icon, size: 19),
+                  label: labelWidget,
+                )
+              : ElevatedButton(
+                  onPressed: handleTap,
+                  style: buttonStyle,
+                  child: labelWidget,
+                ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class AstroSecondaryButton extends StatelessWidget {
@@ -522,19 +778,37 @@ class AstroSecondaryButton extends StatelessWidget {
   final IconData? icon;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 52,
-    child: OutlinedButton.icon(
-      onPressed: onPressed,
-      icon: icon == null ? const SizedBox.shrink() : Icon(icon, size: 18),
-      label: Text(label),
-      style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.primaryLightMode,
-        side: const BorderSide(color: AppColors.borderLight),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+  Widget build(BuildContext context) {
+    final style = OutlinedButton.styleFrom(
+      foregroundColor: AppColors.primaryLightMode,
+      side: const BorderSide(color: AppColors.borderLight, width: 1.2),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.button),
       ),
-    ),
-  );
+      textStyle: GoogleFonts.inter(fontSize: 14.5, fontWeight: FontWeight.w600),
+    );
+    VoidCallback? handleTap = onPressed == null
+        ? null
+        : () {
+            HapticFeedback.lightImpact();
+            onPressed?.call();
+          };
+    return SizedBox(
+      height: AppControlHeight.button,
+      child: icon != null
+          ? OutlinedButton.icon(
+              onPressed: handleTap,
+              icon: Icon(icon, size: 18),
+              label: Text(label),
+              style: style,
+            )
+          : OutlinedButton(
+              onPressed: handleTap,
+              style: style,
+              child: Text(label),
+            ),
+    );
+  }
 }
 
 class AstroInput extends StatelessWidget {
@@ -543,34 +817,67 @@ class AstroInput extends StatelessWidget {
     this.controller,
     this.hintText,
     this.label,
+    this.helperText,
+    this.errorText,
     this.prefixIcon,
     this.suffixIcon,
     this.onSubmitted,
+    this.onChanged,
+    this.keyboardType,
+    this.textInputAction,
+    this.autofillHints,
+    this.inputFormatters,
+    this.textCapitalization = TextCapitalization.none,
+    this.maxLength,
     this.enabled = true,
   });
   final TextEditingController? controller;
   final String? hintText;
   final String? label;
+  final String? helperText;
+  final String? errorText;
   final IconData? prefixIcon;
   final Widget? suffixIcon;
   final ValueChanged<String>? onSubmitted;
+  final ValueChanged<String>? onChanged;
+  final TextInputType? keyboardType;
+  final TextInputAction? textInputAction;
+  final Iterable<String>? autofillHints;
+  final List<TextInputFormatter>? inputFormatters;
+  final TextCapitalization textCapitalization;
+  final int? maxLength;
   final bool enabled;
 
   @override
   Widget build(BuildContext context) => TextField(
     controller: controller,
     enabled: enabled,
+    onChanged: onChanged,
     onSubmitted: onSubmitted,
-    style: GoogleFonts.inter(color: AppColors.textPrimaryLight),
+    keyboardType: keyboardType,
+    textInputAction: textInputAction,
+    autofillHints: autofillHints,
+    inputFormatters: inputFormatters,
+    textCapitalization: textCapitalization,
+    maxLength: maxLength,
+    style: GoogleFonts.inter(
+      color: AppColors.textPrimaryLight,
+      fontSize: 15,
+      fontWeight: FontWeight.w500,
+    ),
     decoration: InputDecoration(
       labelText: label,
       hintText: hintText,
+      helperText: helperText,
+      errorText: errorText,
+      counterText: '',
       prefixIcon: prefixIcon == null
           ? null
           : Icon(prefixIcon, color: AppColors.textSecondaryLight),
       suffixIcon: suffixIcon,
       fillColor: AppColors.surfaceLight,
       filled: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.input),
         borderSide: const BorderSide(color: AppColors.borderLight),
@@ -581,7 +888,18 @@ class AstroInput extends StatelessWidget {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.input),
-        borderSide: const BorderSide(color: AppColors.secondary, width: 1.5),
+        borderSide: const BorderSide(
+          color: AppColors.primaryLightMode,
+          width: 1.8,
+        ),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadius.input),
+        borderSide: const BorderSide(color: AppColors.errorLight, width: 1.2),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadius.input),
+        borderSide: const BorderSide(color: AppColors.errorLight, width: 1.8),
       ),
     ),
   );
@@ -596,6 +914,7 @@ class AstroSelectCard extends StatelessWidget {
     this.subtitle,
     this.icon,
     this.titleStyle,
+    this.padding,
   });
   final String title;
   final String? subtitle;
@@ -603,27 +922,33 @@ class AstroSelectCard extends StatelessWidget {
   final VoidCallback onTap;
   final IconData? icon;
   final TextStyle? titleStyle;
+  final EdgeInsetsGeometry? padding;
 
   @override
   Widget build(BuildContext context) => InkWell(
     borderRadius: BorderRadius.circular(20),
-    onTap: onTap,
+    onTap: () {
+      HapticFeedback.selectionClick();
+      onTap();
+    },
     child: AnimatedContainer(
       duration: AppMotion.standard,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      padding:
+          padding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
         color: selected ? AppColors.highlightSurface : AppColors.surfaceLight,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: selected ? AppColors.primaryLightMode : AppColors.borderLight,
+          width: selected ? 1.5 : 1.0,
         ),
       ),
       child: Row(
         children: [
           if (icon != null) ...[
             Container(
-              width: 38,
-              height: 38,
+              width: 36,
+              height: 36,
               decoration: BoxDecoration(
                 color: selected
                     ? AppColors.surfaceLight
@@ -632,32 +957,38 @@ class AstroSelectCard extends StatelessWidget {
               ),
               child: Icon(
                 icon,
-                size: 19,
+                size: 18,
                 color: selected
                     ? AppColors.primaryLightMode
                     : AppColors.textSecondaryLight,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
           ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style:
                       titleStyle ??
                       GoogleFonts.inter(
-                        fontSize: 15,
+                        fontSize: 14.5,
                         fontWeight: FontWeight.w600,
                         color: AppColors.textPrimaryLight,
                       ),
                 ),
                 if (subtitle != null) ...[
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 3),
                   Text(
                     subtitle!,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.inter(
                       fontSize: 12,
                       color: AppColors.textSecondaryLight,
@@ -667,12 +998,22 @@ class AstroSelectCard extends StatelessWidget {
               ],
             ),
           ),
-          if (selected)
-            const CircleAvatar(
-              radius: 12,
-              backgroundColor: AppColors.primaryLightMode,
-              child: Icon(Icons.check, color: Colors.white, size: 15),
-            ),
+          AnimatedSwitcher(
+            duration: AppMotion.fast,
+            transitionBuilder: (child, anim) =>
+                ScaleTransition(scale: anim, child: child),
+            child: selected
+                ? const Padding(
+                    key: ValueKey('selected'),
+                    padding: EdgeInsets.only(left: 8),
+                    child: CircleAvatar(
+                      radius: 11,
+                      backgroundColor: AppColors.primaryLightMode,
+                      child: Icon(Icons.check, color: Colors.white, size: 14),
+                    ),
+                  )
+                : const SizedBox.shrink(key: ValueKey('unselected')),
+          ),
         ],
       ),
     ),
@@ -694,19 +1035,24 @@ class AstroChip extends StatelessWidget {
   Widget build(BuildContext context) => ChoiceChip(
     label: Text(label),
     selected: selected,
-    onSelected: (_) => onTap(),
+    onSelected: (_) {
+      HapticFeedback.selectionClick();
+      onTap();
+    },
     selectedColor: AppColors.highlightSurface,
     backgroundColor: AppColors.surfaceLight,
     side: BorderSide(
       color: selected ? AppColors.primaryLightMode : AppColors.borderLight,
+      width: selected ? 1.2 : 1.0,
     ),
-    labelStyle: TextStyle(
+    labelStyle: GoogleFonts.inter(
+      fontSize: 12.5,
       color: selected
           ? AppColors.primaryLightMode
           : AppColors.textSecondaryLight,
-      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
     ),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+    shape: RoundedRectangleBorder(borderRadius: AppRadius.borderPill),
   );
 }
 
@@ -716,32 +1062,49 @@ class AstroProfileSwitcher extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(18),
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppColors.softLavender,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            name,
-            style: const TextStyle(
-              color: AppColors.primaryLightMode,
-              fontWeight: FontWeight.w600,
+  Widget build(BuildContext context) => Semantics(
+    button: onTap != null,
+    label: 'Switch profile, current: $name',
+    child: InkWell(
+      onTap: onTap == null
+          ? null
+          : () {
+              HapticFeedback.selectionClick();
+              onTap?.call();
+            },
+      borderRadius: AppRadius.borderPill,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minHeight: AppControlHeight.compactButton,
+        ),
+        child: Center(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.softLavender,
+              borderRadius: AppRadius.borderPill,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  name,
+                  style: GoogleFonts.inter(
+                    fontSize: 12,
+                    color: AppColors.primaryLightMode,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(width: 2),
+                const Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  size: 16,
+                  color: AppColors.primaryLightMode,
+                ),
+              ],
             ),
           ),
-          const SizedBox(width: 4),
-          const Icon(
-            Icons.keyboard_arrow_down_rounded,
-            size: 16,
-            color: AppColors.primaryLightMode,
-          ),
-        ],
+        ),
       ),
     ),
   );
@@ -779,9 +1142,9 @@ class AstroReportCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AstroCard(
     onTap: onTap,
-    padding: const EdgeInsets.all(16),
-    child: SizedBox(
-      height: subtitle == null ? 62 : 76,
+    padding: const EdgeInsets.all(14),
+    child: ConstrainedBox(
+      constraints: BoxConstraints(minHeight: subtitle == null ? 62 : 78),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -789,7 +1152,7 @@ class AstroReportCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Icon(icon, size: 17, color: AppColors.secondary),
+              Icon(icon, size: 18, color: AppColors.secondary),
               Icon(
                 locked
                     ? Icons.lock_outline_rounded
@@ -801,6 +1164,7 @@ class AstroReportCard extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 8),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -809,7 +1173,7 @@ class AstroReportCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.inter(
-                  fontSize: 14.5,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: AppColors.textPrimaryLight,
                 ),
@@ -818,10 +1182,11 @@ class AstroReportCard extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   subtitle!,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 10.5,
+                  style: GoogleFonts.inter(
+                    fontSize: 11.5,
+                    height: 1.25,
                     color: AppColors.textSecondaryLight,
                   ),
                 ),
@@ -845,7 +1210,9 @@ class AstroBottomNav extends StatelessWidget {
   static const _items = [
     (Icons.home_outlined, Icons.home_rounded, 'Home'),
     (Icons.calendar_month_outlined, Icons.calendar_month_rounded, 'Calendar'),
-    (Icons.auto_awesome_outlined, Icons.auto_awesome, 'Ask'),
+    kV1FreeLaunch
+        ? (Icons.wb_sunny_outlined, Icons.wb_sunny_rounded, 'Kundli')
+        : (Icons.auto_awesome_outlined, Icons.auto_awesome, 'Ask'),
     (Icons.description_outlined, Icons.description_rounded, 'Reports'),
     (Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
   ];
@@ -879,16 +1246,19 @@ class AstroBottomNav extends StatelessWidget {
                 selected: active,
                 label: '${item.$3} tab',
                 child: InkWell(
-                  onTap: () => onTap(index),
+                  onTap: () {
+                    if (!active) HapticFeedback.selectionClick();
+                    onTap(index);
+                  },
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       AnimatedContainer(
                         duration: AppMotion.standard,
-                        width: ask ? 44 : 36,
-                        height: ask ? 40 : 30,
+                        width: ask ? 44 : 40,
+                        height: ask ? 44 : 30,
                         transform: ask
-                            ? Matrix4.translationValues(0, -3, 0)
+                            ? Matrix4.translationValues(0, -2, 0)
                             : Matrix4.identity(),
                         decoration: BoxDecoration(
                           gradient: ask ? AppColors.purpleGradient : null,
@@ -902,7 +1272,7 @@ class AstroBottomNav extends StatelessWidget {
                         ),
                         child: Icon(
                           active ? item.$2 : item.$1,
-                          size: ask ? 21 : 21,
+                          size: 21,
                           color: ask
                               ? Colors.white
                               : active
@@ -910,19 +1280,20 @@ class AstroBottomNav extends StatelessWidget {
                               : AppColors.textSecondaryLight,
                         ),
                       ),
-                      Transform.translate(
-                        offset: Offset(0, ask ? -1 : 0),
-                        child: Text(
-                          item.$3,
-                          style: GoogleFonts.inter(
-                            fontSize: 10.5,
-                            color: active
-                                ? AppColors.primaryLightMode
-                                : AppColors.textSecondaryLight,
-                            fontWeight: active
-                                ? FontWeight.w600
-                                : FontWeight.w400,
-                          ),
+                      const SizedBox(height: 2),
+                      Text(
+                        item.$3,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.inter(
+                          fontSize: 11.2,
+                          height: 1.1,
+                          color: active
+                              ? AppColors.primaryLightMode
+                              : AppColors.textSecondaryLight,
+                          fontWeight: active
+                              ? FontWeight.w600
+                              : FontWeight.w500,
                         ),
                       ),
                     ],
@@ -937,50 +1308,95 @@ class AstroBottomNav extends StatelessWidget {
   );
 }
 
-class AstroLoadingState extends StatelessWidget {
+class AstroLoadingState extends StatefulWidget {
   const AstroLoadingState({super.key, this.label = 'Reading the stars…'});
   final String label;
+
+  @override
+  State<AstroLoadingState> createState() => _AstroLoadingStateState();
+}
+
+class _AstroLoadingStateState extends State<AstroLoadingState>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulse = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 950),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pulse.stop();
+      _pulse.value = 0.7;
+    } else if (!_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => Semantics(
-    label: label,
+    label: widget.label,
     liveRegion: true,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            height: 108,
-            decoration: BoxDecoration(
-              color: AppColors.softLavender,
-              borderRadius: AppRadius.borderFeatureCard,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
+    child: AnimatedBuilder(
+      animation: _pulse,
+      builder: (context, _) {
+        final baseColor = Color.lerp(
+          AppColors.secondaryBackground,
+          AppColors.softLavender,
+          _pulse.value,
+        )!;
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: _skeletonBlock(62)),
-              const SizedBox(width: 12),
-              Expanded(child: _skeletonBlock(62)),
+              Container(
+                height: 108,
+                decoration: BoxDecoration(
+                  color: baseColor,
+                  borderRadius: AppRadius.borderFeatureCard,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(child: _skeletonBlock(62, baseColor)),
+                  const SizedBox(width: 12),
+                  Expanded(child: _skeletonBlock(62, baseColor)),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                widget.label,
+                style: GoogleFonts.inter(
+                  fontSize: 13,
+                  color: AppColors.textSecondaryLight,
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 12),
-          Text(
-            label,
-            style: const TextStyle(color: AppColors.textSecondaryLight),
-          ),
-        ],
-      ),
+        );
+      },
     ),
   );
 
-  Widget _skeletonBlock(double height) => Container(
+  Widget _skeletonBlock(double height, Color color) => Container(
     height: height,
-    decoration: BoxDecoration(
-      color: AppColors.secondaryBackground,
-      borderRadius: AppRadius.borderCard,
-    ),
+    decoration: BoxDecoration(color: color, borderRadius: AppRadius.borderCard),
   );
 }
 
@@ -1000,34 +1416,49 @@ class AstroEmptyState extends StatelessWidget {
   final IconData icon;
   @override
   Widget build(BuildContext context) => Center(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 58,
-          height: 58,
-          decoration: const BoxDecoration(
-            color: AppColors.softLavender,
-            shape: BoxShape.circle,
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 58,
+            height: 58,
+            decoration: const BoxDecoration(
+              color: AppColors.softLavender,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: AppColors.primaryLightMode, size: 27),
           ),
-          child: Icon(icon, color: AppColors.primaryLightMode, size: 27),
-        ),
-        const SizedBox(height: 12),
-        Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        if (subtitle != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 5),
-            child: Text(
-              subtitle!,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.textSecondaryLight),
+          const SizedBox(height: 12),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.inter(
+              fontSize: 15.5,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimaryLight,
             ),
           ),
-        if (actionLabel != null && onAction != null) ...[
-          const SizedBox(height: 14),
-          AstroSecondaryButton(label: actionLabel!, onPressed: onAction),
+          if (subtitle != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                subtitle!,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.inter(
+                  fontSize: 13,
+                  height: 1.4,
+                  color: AppColors.textSecondaryLight,
+                ),
+              ),
+            ),
+          if (actionLabel != null && onAction != null) ...[
+            const SizedBox(height: 16),
+            AstroSecondaryButton(label: actionLabel!, onPressed: onAction),
+          ],
         ],
-      ],
+      ),
     ),
   );
 }
@@ -1038,35 +1469,57 @@ class AstroErrorState extends StatelessWidget {
   final VoidCallback? onRetry;
   @override
   Widget build(BuildContext context) => Center(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 54,
-          height: 54,
-          decoration: const BoxDecoration(
-            color: AppColors.softLavender,
-            shape: BoxShape.circle,
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: const BoxDecoration(
+              color: AppColors.errorSoft,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.error_outline_rounded,
+              color: AppColors.errorLight,
+              size: 27,
+            ),
           ),
-          child: const Icon(
-            Icons.refresh_rounded,
-            color: AppColors.primaryLightMode,
+          const SizedBox(height: 10),
+          Text(
+            'Unable to load right now',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.inter(
+              fontSize: 15.5,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimaryLight,
+            ),
           ),
-        ),
-        const SizedBox(height: 8),
-        const Text(
-          'The stars are taking a moment',
-          style: TextStyle(fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          message,
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: AppColors.textSecondaryLight),
-        ),
-        if (onRetry != null)
-          TextButton(onPressed: onRetry, child: const Text('Try again')),
-      ],
+          const SizedBox(height: 5),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.inter(
+              fontSize: 13,
+              height: 1.4,
+              color: AppColors.textSecondaryLight,
+            ),
+          ),
+          if (onRetry != null) ...[
+            const SizedBox(height: 12),
+            TextButton.icon(
+              onPressed: () {
+                HapticFeedback.lightImpact();
+                onRetry?.call();
+              },
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text('Try again'),
+            ),
+          ],
+        ],
+      ),
     ),
   );
 }

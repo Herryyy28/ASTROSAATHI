@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/astro_components.dart';
 import '../../../kundli/presentation/screens/kundli_screen.dart';
 import '../../../matching/presentation/screens/matching_screen.dart';
 import '../../../ai/presentation/screens/astro_baba_screen.dart';
@@ -400,7 +401,7 @@ class _AstrologySearchScreenState extends State<AstrologySearchScreen> {
                   ),
                   child: Text(
                     item['category']!.toUpperCase(),
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.inter(
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
                       color: AppColors.primary,
@@ -419,7 +420,7 @@ class _AstrologySearchScreenState extends State<AstrologySearchScreen> {
             const SizedBox(height: 10),
             Text(
               item['term']!,
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.inter(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
                 color: AppColors.getTextPrimary(context),
@@ -473,7 +474,7 @@ class _AstrologySearchScreenState extends State<AstrologySearchScreen> {
           Expanded(
             child: Text(
               value,
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.inter(
                 fontSize: 12.5,
                 fontWeight: FontWeight.bold,
                 color: AppColors.primary,
@@ -501,23 +502,14 @@ class _AstrologySearchScreenState extends State<AstrologySearchScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.backgroundLight,
-      appBar: AppBar(
-        backgroundColor: AppColors.backgroundLight,
-        elevation: 0,
-        title: Text(
-          'Vedic Astrology Knowledge Search',
-          style: GoogleFonts.outfit(
-            color: AppColors.getTextPrimary(context),
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-          ),
-        ),
-        iconTheme: IconThemeData(color: AppColors.getTextPrimary(context)),
+      appBar: AstroAppBar(
+        title: 'Knowledge Search',
+        onBack: () => Navigator.maybePop(context),
       ),
-      body: Container(
-        color: AppColors.backgroundLight,
+      body: SafeArea(
+        top: false,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
           child: Column(
             children: [
               // Search Input
@@ -590,7 +582,7 @@ class _AstrologySearchScreenState extends State<AstrologySearchScreen> {
                         selected: isSelected,
                         selectedColor: AppColors.primary,
                         backgroundColor: AppColors.getSurface(context),
-                        labelStyle: GoogleFonts.outfit(
+                        labelStyle: GoogleFonts.inter(
                           color: isSelected
                               ? Colors.white
                               : AppColors.getTextPrimary(context),
@@ -661,7 +653,7 @@ class _AstrologySearchScreenState extends State<AstrologySearchScreen> {
                                         children: [
                                           Text(
                                             item['term']!,
-                                            style: GoogleFonts.outfit(
+                                            style: GoogleFonts.inter(
                                               color: isFeature
                                                   ? AppColors.primary
                                                   : AppColors.getTextPrimary(
@@ -695,7 +687,7 @@ class _AstrologySearchScreenState extends State<AstrologySearchScreen> {
                                             ),
                                             child: Text(
                                               item['category']!,
-                                              style: GoogleFonts.outfit(
+                                              style: GoogleFonts.inter(
                                                 color: isFeature
                                                     ? AppColors.primary
                                                     : AppColors.getTextSecondary(

@@ -34,7 +34,7 @@ class PanchangScreen extends ConsumerWidget {
           gradient: isLight ? null : AppColors.cosmicRadialGradient,
         ),
         child: SafeArea(
-          bottom: false,
+          bottom: true,
           child: ResponsiveLayout(
             child: panchangAsync.when(
               loading: () => const Padding(
@@ -214,7 +214,7 @@ class PanchangScreen extends ConsumerWidget {
                                   isToday
                                       ? 'Today ($formattedDate)'
                                       : formattedDate,
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     color: AppColors.getTextPrimary(context),
                                     fontWeight: FontWeight.bold,
                                     fontSize: 15,
@@ -416,7 +416,7 @@ class PanchangScreen extends ConsumerWidget {
         const SizedBox(height: 4),
         Text(
           time,
-          style: GoogleFonts.outfit(
+          style: GoogleFonts.inter(
             fontSize: 18,
             fontWeight: FontWeight.w700,
             color: AppColors.getTextPrimary(context),
@@ -487,7 +487,7 @@ class PanchangScreen extends ConsumerWidget {
                     const SizedBox(height: 3),
                     Text(
                       value,
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.inter(
                         fontSize: 17,
                         fontWeight: FontWeight.w600,
                         color: AppColors.getTextPrimary(context),
@@ -586,7 +586,7 @@ class PanchangScreen extends ConsumerWidget {
                   children: [
                     Text(
                       'Rahu Kaal',
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.inter(
                         color: AppColors.getTextPrimary(context),
                         fontWeight: FontWeight.w600,
                         fontSize: 16,
@@ -595,7 +595,7 @@ class PanchangScreen extends ConsumerWidget {
                     const SizedBox(height: 4),
                     Text(
                       '${panchang.rahuKaal!.start} — ${panchang.rahuKaal!.end}',
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.inter(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                         color: AppColors.error,

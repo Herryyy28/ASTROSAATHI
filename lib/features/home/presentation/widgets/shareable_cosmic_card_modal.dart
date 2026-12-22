@@ -69,7 +69,7 @@ class ShareableCosmicCardModal extends ConsumerWidget {
                   children: [
                     Text(
                       'SHARE YOUR COSMIC VIBE',
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.inter(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 1.2,
@@ -122,7 +122,7 @@ class ShareableCosmicCardModal extends ConsumerWidget {
                             const SizedBox(width: 8),
                             Text(
                               'AstroSaathi Daily Cosmic Plan',
-                              style: GoogleFonts.outfit(
+                              style: GoogleFonts.inter(
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 letterSpacing: 0.8,
@@ -139,7 +139,7 @@ class ShareableCosmicCardModal extends ConsumerWidget {
                         fit: BoxFit.scaleDown,
                         child: Text(
                           activeProfile.name.isNotEmpty ? activeProfile.name : 'Cosmic Traveler',
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             fontSize: 22,
                             fontWeight: FontWeight.bold,
                             color: AppColors.getTextPrimary(context),
@@ -178,7 +178,7 @@ class ShareableCosmicCardModal extends ConsumerWidget {
                           children: [
                             Text(
                               gamePlan.dayScore.toStringAsFixed(1),
-                              style: GoogleFonts.outfit(
+                              style: GoogleFonts.inter(
                                 fontSize: 30,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.secondary,
@@ -205,7 +205,7 @@ class ShareableCosmicCardModal extends ConsumerWidget {
                           child: Text(
                             'â€œ${gamePlan.transitFactor ?? "Gajakesari Yoga active • High financial & strategic clarity today."}â€',
                             textAlign: TextAlign.center,
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 13,
                               fontStyle: FontStyle.italic,
                               color: AppColors.getTextPrimary(context),
@@ -231,7 +231,7 @@ class ShareableCosmicCardModal extends ConsumerWidget {
                             children: [
                               Text(
                                 '✦ Golden Window ',
-                                style: GoogleFonts.outfit(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.secondary),
+                                style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.secondary),
                               ),
                               Text(
                                 '${gamePlan.bestWindow.start} – ${gamePlan.bestWindow.end}',
@@ -287,7 +287,7 @@ class ShareableCosmicCardModal extends ConsumerWidget {
                                 const SizedBox(width: 6),
                                 Text(
                                   'Instagram Story',
-                                  style: GoogleFonts.outfit(fontSize: 12.5, fontWeight: FontWeight.bold, color: Colors.white),
+                                  style: GoogleFonts.inter(fontSize: 12.5, fontWeight: FontWeight.bold, color: Colors.white),
                                 ),
                               ],
                             ),
@@ -343,7 +343,7 @@ class ShareableCosmicCardModal extends ConsumerWidget {
                                 const SizedBox(width: 6),
                                 Text(
                                   'WhatsApp Status',
-                                  style: GoogleFonts.outfit(fontSize: 12.5, fontWeight: FontWeight.bold, color: Colors.white),
+                                  style: GoogleFonts.inter(fontSize: 12.5, fontWeight: FontWeight.bold, color: Colors.white),
                                 ),
                               ],
                             ),
@@ -394,7 +394,7 @@ class ShareableCosmicCardModal extends ConsumerWidget {
                                 const SizedBox(width: 6),
                                 Text(
                                   'Copy Text',
-                                  style: GoogleFonts.outfit(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppColors.getTextPrimary(context)),
+                                  style: GoogleFonts.inter(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppColors.getTextPrimary(context)),
                                 ),
                               ],
                             ),
@@ -436,7 +436,7 @@ class ShareableCosmicCardModal extends ConsumerWidget {
                                 const SizedBox(width: 6),
                                 Text(
                                   'More Apps',
-                                  style: GoogleFonts.outfit(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppColors.primary),
+                                  style: GoogleFonts.inter(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppColors.primary),
                                 ),
                               ],
                             ),

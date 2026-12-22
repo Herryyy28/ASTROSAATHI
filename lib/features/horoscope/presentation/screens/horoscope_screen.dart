@@ -77,11 +77,19 @@ class HoroscopeScreen extends ConsumerWidget {
         top: false,
         child: Column(
           children: [
-            const AstroPrimaryHeader(
-              eyebrow: 'Personal forecast',
-              title: 'Daily Horoscope',
-              subtitle: 'Guidance shaped by your selected zodiac sign',
-              padding: EdgeInsets.fromLTRB(20, 14, 20, 10),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Guidance shaped by your selected zodiac sign',
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.4,
+                    color: AppColors.textSecondaryLight,
+                  ),
+                ),
+              ),
             ),
             _ZodiacSelector(ref: ref),
             const SizedBox(height: 14),
@@ -156,7 +164,7 @@ class _ZodiacSelector extends StatelessWidget {
                     Text(
                       sign.substring(0, 3),
                       style: TextStyle(
-                        fontSize: 10.5,
+                        fontSize: 11,
                         fontWeight: active ? FontWeight.w700 : FontWeight.w500,
                         color: active
                             ? AppColors.primaryLightMode
@@ -407,7 +415,7 @@ class _InsightHero extends StatelessWidget {
               Text(
                 '${data.timeframe.toUpperCase()} INSIGHT',
                 style: const TextStyle(
-                  fontSize: 10.5,
+                  fontSize: 11,
                   letterSpacing: 1,
                   fontWeight: FontWeight.w700,
                   color: AppColors.secondary,
@@ -463,7 +471,7 @@ class _MetricCard extends StatelessWidget {
               Text(
                 label,
                 style: const TextStyle(
-                  fontSize: 10.5,
+                  fontSize: 11,
                   color: AppColors.textSecondaryLight,
                 ),
               ),

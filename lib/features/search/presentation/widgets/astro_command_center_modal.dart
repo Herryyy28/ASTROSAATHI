@@ -220,7 +220,7 @@ class _AstroCommandCenterModalState extends State<AstroCommandCenterModal> {
                     children: [
                       Text(
                         'Astro Command Center',
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                           color: AppColors.getTextPrimary(context),
@@ -307,7 +307,7 @@ class _AstroCommandCenterModalState extends State<AstroCommandCenterModal> {
                   children: [
                     Text(
                       'QUICK COMMAND PRESETS',
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.inter(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 1.0,
@@ -380,7 +380,7 @@ class _AstroCommandCenterModalState extends State<AstroCommandCenterModal> {
                                       ),
                                       child: Text(
                                         cmd['category'] as String,
-                                        style: GoogleFonts.outfit(
+                                        style: GoogleFonts.inter(
                                           fontSize: 9.5,
                                           fontWeight: FontWeight.bold,
                                           color: AppColors.primary,

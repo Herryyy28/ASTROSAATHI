@@ -114,7 +114,7 @@ class _AstroDecisionEngineScreenState
                               Flexible(
                                 child: Text(
                                   'Astro Decision Engine',
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 18,
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.getTextPrimary(context),
@@ -135,7 +135,7 @@ class _AstroDecisionEngineScreenState
                                 ),
                                 child: Text(
                                   'AI + MATH',
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 9,
                                     fontWeight: FontWeight.w900,
                                     color: Colors.white,
@@ -208,7 +208,7 @@ class _AstroDecisionEngineScreenState
                                   const SizedBox(width: 6),
                                   Text(
                                     cat.label,
-                                    style: GoogleFonts.outfit(
+                                    style: GoogleFonts.inter(
                                       fontSize: 12,
                                       fontWeight: isSel
                                           ? FontWeight.bold
@@ -235,7 +235,7 @@ class _AstroDecisionEngineScreenState
                         children: [
                           Text(
                             'YOUR REAL-LIFE DECISION QUESTION',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
                               letterSpacing: 0.8,
@@ -245,7 +245,7 @@ class _AstroDecisionEngineScreenState
                           const SizedBox(height: 8),
                           TextField(
                             controller: _questionController,
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 14,
                               color: AppColors.getTextPrimary(context),
                             ),
@@ -304,7 +304,7 @@ class _AstroDecisionEngineScreenState
                             ),
                             label: Text(
                               'Save to Event Planner',
-                              style: GoogleFonts.outfit(
+                              style: GoogleFonts.inter(
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -333,7 +333,7 @@ class _AstroDecisionEngineScreenState
                             ),
                             label: Text(
                               'Ask Astro Baba',
-                              style: GoogleFonts.outfit(
+                              style: GoogleFonts.inter(
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.getTextPrimary(context),
@@ -391,7 +391,7 @@ class _AstroDecisionEngineScreenState
                     Expanded(
                       child: Text(
                         'DECISION ANALYSIS VERDICT',
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
                           letterSpacing: 1.0,
@@ -419,7 +419,7 @@ class _AstroDecisionEngineScreenState
                 ),
                 child: Text(
                   'HIGHLY FAVORABLE (8.6/10)',
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
                     color: AppColors.secondary,
@@ -431,7 +431,7 @@ class _AstroDecisionEngineScreenState
           const SizedBox(height: 14),
           Text(
             'Proceed with Confidence during Peak Muhurat Window.',
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.inter(
               fontSize: 16,
               fontWeight: FontWeight.bold,
               color: AppColors.getTextPrimary(context),
@@ -469,7 +469,7 @@ class _AstroDecisionEngineScreenState
               Expanded(
                 child: Text(
                   'PERSONAL PEAK 90-MINUTE WINDOW TODAY',
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 1.0,
@@ -499,7 +499,7 @@ class _AstroDecisionEngineScreenState
                     children: [
                       Text(
                         '10:15 AM – 11:45 AM',
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                           color: AppColors.getTextPrimary(context),
@@ -566,7 +566,7 @@ class _AstroDecisionEngineScreenState
                     Expanded(
                       child: Text(
                         'CALCULATION TRANSPARENCY',
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
                           letterSpacing: 1.0,
@@ -585,7 +585,7 @@ class _AstroDecisionEngineScreenState
                     setState(() => _showMathDetails = !_showMathDetails),
                 child: Text(
                   _showMathDetails ? 'Hide Ledger' : 'View Ledger',
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
                     color: AppColors.primary,
@@ -631,7 +631,7 @@ class _AstroDecisionEngineScreenState
               Expanded(
                 child: Text(
                   'CALCULATED SCORE',
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
                     color: AppColors.getTextPrimary(context),
@@ -640,7 +640,7 @@ class _AstroDecisionEngineScreenState
               ),
               Text(
                 '8.6 / 10.0',
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.inter(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
                   color: AppColors.primary,
@@ -669,7 +669,7 @@ class _AstroDecisionEngineScreenState
               ),
               label: Text(
                 'Show Full Math Calculation Ledger',
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.inter(
                   fontSize: 11.5,
                   fontWeight: FontWeight.bold,
                   color: AppColors.primary,
@@ -692,7 +692,7 @@ class _AstroDecisionEngineScreenState
                 children: [
                   Text(
                     'METADATA & ALGORITHMIC BASIS',
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.inter(
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
                       color: AppColors.getTextMuted(context),
@@ -751,7 +751,7 @@ class _AstroDecisionEngineScreenState
         ),
         Text(
           points,
-          style: GoogleFonts.outfit(
+          style: GoogleFonts.inter(
             fontSize: 12,
             fontWeight: FontWeight.bold,
             color: color,

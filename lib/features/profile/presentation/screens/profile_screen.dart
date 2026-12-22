@@ -4,19 +4,23 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../../core/config/app_flags.dart';
+import '../../../../core/providers/astrology_provider.dart';
 import '../../../../core/providers/locale_provider.dart';
 import '../../../../core/providers/profile_provider.dart';
 import '../../../../core/providers/subscription_provider.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/utils/zodiac_sign_utils.dart';
 import '../../../../core/widgets/astro_components.dart';
+import '../../../../core/widgets/cosmic_notification.dart';
 import '../../../../core/widgets/language_selection_modal.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../reminders/presentation/screens/astro_reminders_screen.dart';
 import '../../../reports/presentation/screens/predictions_reports_screen.dart';
 import '../../../security/presentation/screens/privacy_dashboard_screen.dart';
 import '../../../subscription/presentation/screens/premium_upgrade_modal.dart';
+import '../../../subscription/presentation/widgets/subscription_paywall_sheet.dart';
 import '../../../support/presentation/screens/trust_center_screen.dart';
+import '../../../support/presentation/widgets/feedback_modal.dart';
 import '../widgets/add_family_member_modal.dart';
 import '../widgets/profile_switcher_modal.dart';
 import 'edit_profile_screens.dart';
@@ -31,7 +35,25 @@ class ProfileScreen extends ConsumerWidget {
     final profiles = ref.watch(profilesListProvider);
     final subscription = ref.watch(subscriptionProvider);
     final language = ref.watch(localeProvider);
-    final zodiac = ZodiacSignUtils.getZodiacFromName(profile.name);
+    final session = ref.watch(userSessionProvider);
+    final chartAsync = ref.watch(birthChartProvider);
+    final trimmedName = profile.name.trim();
+    final initial = trimmedName.isEmpty ? 'A' : trimmedName[0].toUpperCase();
+    final chartSubtitle = chartAsync.maybeWhen(
+      data: (chart) {
+        final rashiMap = chart['rashi'];
+        final moonSign =
+            (rashiMap is Map ? rashiMap['name']?.toString() : null)?.trim() ??
+            '';
+        final asc = (chart['ascendant']?.toString() ?? '').trim();
+        if (moonSign.isNotEmpty) {
+          final sym = AppColors.zodiacEmojis[moonSign] ?? '✦';
+          return '$sym $moonSign Moon${asc.isNotEmpty ? ' · $asc Lagna' : ''}';
+        }
+        return 'Vedic birth chart profile';
+      },
+      orElse: () => 'Vedic birth chart profile',
+    );
     return Material(
       color: AppColors.backgroundLight,
       child: SafeArea(
@@ -58,9 +80,7 @@ class ProfileScreen extends ConsumerWidget {
                     radius: 40,
                     backgroundColor: AppColors.surfaceLight,
                     child: Text(
-                      profile.name.isEmpty
-                          ? 'A'
-                          : profile.name[0].toUpperCase(),
+                      initial,
                       style: GoogleFonts.playfairDisplay(
                         fontSize: 31,
                         fontWeight: FontWeight.w700,
@@ -70,7 +90,7 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    profile.name.isEmpty ? 'AstroSaathi' : profile.name,
+                    trimmedName.isEmpty ? 'AstroSaathi' : trimmedName,
                     style: GoogleFonts.playfairDisplay(
                       fontSize: 24,
                       fontWeight: FontWeight.w700,
@@ -79,8 +99,11 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${zodiac?.symbol ?? '✦'} ${zodiac?.englishName ?? 'Cosmic'} Sun',
-                    style: const TextStyle(color: AppColors.textSecondaryLight),
+                    chartSubtitle,
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      color: AppColors.textSecondaryOnTint,
+                    ),
                   ),
                   if (profile.dob.isNotEmpty) ...[
                     const SizedBox(height: 5),
@@ -107,6 +130,23 @@ class ProfileScreen extends ConsumerWidget {
               padding: EdgeInsets.zero,
               child: Column(
                 children: [
+                  if (session.isAuthenticated) ...[
+                    _row(
+                      context,
+                      Icons.account_circle_outlined,
+                      'Account & Login',
+                      [
+                        if (session.phoneNumber?.isNotEmpty ?? false)
+                          session.phoneNumber!,
+                        if (session.email?.isNotEmpty ?? false) session.email!,
+                        if ((session.phoneNumber?.isEmpty ?? true) &&
+                            (session.email?.isEmpty ?? true))
+                          session.name ?? 'Signed in',
+                      ].join(' · '),
+                      () => _logoutDialog(context, ref),
+                    ),
+                    _divider(),
+                  ],
                   _row(
                     context,
                     Icons.person_outline_rounded,
@@ -138,7 +178,8 @@ class ProfileScreen extends ConsumerWidget {
                     '${profiles.length} profiles',
                     () => ProfileSwitcherModal.show(context),
                     trailingAction: () {
-                      if (ref.read(canAddMoreProfilesProvider)) {
+                      if (kV1FreeLaunch ||
+                          ref.read(canAddMoreProfilesProvider)) {
                         AddFamilyMemberModal.show(context);
                       } else {
                         PremiumUpgradeModal.show(context);
@@ -171,7 +212,7 @@ class ProfileScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 22),
-            _section('PLAN'),
+            _section(kV1FreeLaunch ? 'LIBRARY' : 'PLAN'),
             AstroCard(
               padding: EdgeInsets.zero,
               child: Column(
@@ -179,19 +220,24 @@ class ProfileScreen extends ConsumerWidget {
                   _row(
                     context,
                     Icons.workspace_premium_outlined,
-                    'Subscription',
-                    subscription.tier.displayName,
-                    () => PremiumUpgradeModal.show(context),
+                    'Subscription & Ad-Free',
+                    subscription.isPremium
+                        ? '${subscription.tier.displayName} (Ad-Free)'
+                        : 'Free Plan · Remove ads from ₹49/mo',
+                    () => SubscriptionPaywallSheet.show(context),
                   ),
                   _divider(),
                   _row(
                     context,
                     Icons.chat_bubble_outline_rounded,
-                    'Question Credits',
+                    'AI AstroBaba Chats',
                     subscription.isPremium
                         ? 'Unlimited'
-                        : '${(3 - subscription.aiQueriesToday).clamp(0, 3)} remaining',
-                    () => PremiumUpgradeModal.show(context),
+                        : '${(3 - subscription.aiQueriesToday).clamp(0, 3)} of 3 free left today',
+                    () => SubscriptionPaywallSheet.show(
+                      context,
+                      reason: 'Free users get 3 AI chats/day. Subscribe for unlimited chats & zero ads.',
+                    ),
                   ),
                   _divider(),
                   _row(
@@ -239,6 +285,14 @@ class ProfileScreen extends ConsumerWidget {
                         builder: (_) => const PrivacyDashboardScreen(),
                       ),
                     ),
+                  ),
+                  _divider(),
+                  _row(
+                    context,
+                    Icons.feedback_outlined,
+                    'Feedback & City Request',
+                    'Report a bug or request your city',
+                    () => FeedbackModal.show(context),
                   ),
                   _divider(),
                   _row(
@@ -397,18 +451,40 @@ class ProfileScreen extends ConsumerWidget {
   void _logoutDialog(BuildContext context, WidgetRef ref) => showDialog(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: const Text('Logout'),
-      content: const Text('Are you sure you want to sign out?'),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: Row(
+        children: const [
+          Icon(Icons.logout_rounded, color: AppColors.primaryLightMode),
+          SizedBox(width: 10),
+          Text('Logout'),
+        ],
+      ),
+      content: const Text('Are you sure you want to sign out of your account?'),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(dialogContext),
           child: const Text('Cancel'),
         ),
-        TextButton(
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.primaryLightMode,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
           onPressed: () async {
             Navigator.pop(dialogContext);
             await ref.read(userSessionProvider.notifier).logout();
-            if (context.mounted) context.go('/onboarding');
+            await ref.read(profilesListProvider.notifier).clearAllProfiles();
+            if (context.mounted) {
+              CosmicNotification.showSuccess(
+                context,
+                title: 'Signed Out',
+                message: 'You have been successfully signed out.',
+                icon: Icons.logout_rounded,
+              );
+              context.go('/auth');
+            }
           },
           child: const Text('Logout'),
         ),
@@ -418,6 +494,7 @@ class ProfileScreen extends ConsumerWidget {
   void _deleteDialog(BuildContext context, WidgetRef ref) => showDialog(
     context: context,
     builder: (dialogContext) => AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: const Text('Delete account data?'),
       content: const Text(
         'This removes profiles, preferences and the local subscription state from this device.',
@@ -427,19 +504,31 @@ class ProfileScreen extends ConsumerWidget {
           onPressed: () => Navigator.pop(dialogContext),
           child: const Text('Cancel'),
         ),
-        TextButton(
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.errorLight,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
           onPressed: () async {
             Navigator.pop(dialogContext);
+            await ref.read(userSessionProvider.notifier).logout();
             await ref.read(profilesListProvider.notifier).clearAllProfiles();
             await ref.read(subscriptionProvider.notifier).cancelSubscription();
             final prefs = await SharedPreferences.getInstance();
             await prefs.clear();
-            if (context.mounted) context.go('/onboarding');
+            if (context.mounted) {
+              CosmicNotification.showSuccess(
+                context,
+                title: 'Data Deleted',
+                message: 'All local account data has been completely erased.',
+                icon: Icons.delete_outline_rounded,
+              );
+              context.go('/onboarding');
+            }
           },
-          child: const Text(
-            'Delete',
-            style: TextStyle(color: AppColors.errorLight),
-          ),
+          child: const Text('Delete'),
         ),
       ],
     ),

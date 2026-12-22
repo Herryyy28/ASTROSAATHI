@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/providers/locale_provider.dart';
@@ -8,6 +9,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/zodiac_sign_utils.dart';
 import '../../../../core/widgets/astro_components.dart';
 import '../../../../demo/demo_locations.dart';
+import '../../../auth/data/auth_repository.dart';
 
 class EditPersonalInfoScreen extends ConsumerStatefulWidget {
   const EditPersonalInfoScreen({super.key});
@@ -30,6 +32,9 @@ class _EditPersonalInfoScreenState
     super.initState();
     final profile = ref.read(activeProfileProvider);
     _nameController = TextEditingController(text: profile.name);
+    _nameController.addListener(() {
+      if (mounted) setState(() {});
+    });
     _gender = profile.gender;
     _relationship = profile.relationship;
     _language = ref.read(localeProvider);
@@ -61,7 +66,90 @@ class _EditPersonalInfoScreenState
           ),
         );
     await ref.read(localeProvider.notifier).setLanguage(_language);
+    try {
+      await ref
+          .read(authRepositoryProvider)
+          .saveProfileData(
+            name: name,
+            dob: profile.dob,
+            time: profile.birthTime,
+            place: profile.birthPlace,
+            latitude: profile.latitude,
+            longitude: profile.longitude,
+            timeZone: profile.timezone,
+            focusWeights: {for (final f in profile.focusAreas) f: 1.0},
+            gender: _gender,
+            language: _language.code,
+          )
+          .timeout(const Duration(seconds: 3));
+    } catch (_) {}
     if (mounted) Navigator.pop(context, true);
+  }
+
+  Widget _buildNaamRashiCard(String name) {
+    final rashi = ZodiacSignUtils.getZodiacFromName(name);
+    if (rashi == null) return const SizedBox.shrink();
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.softLavender.withValues(alpha: 0.4),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.secondary.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceLight,
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.secondary.withValues(alpha: 0.4)),
+            ),
+            child: Text(rashi.symbol, style: const TextStyle(fontSize: 20)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      'Naam Rashi: ${rashi.englishName}',
+                      style: GoogleFonts.inter(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primaryLightMode,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      '(${rashi.hindiName} / ${rashi.gujaratiName})',
+                      style: GoogleFonts.inter(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.secondary,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Element: ${rashi.element} • Ruler: ${rashi.rulingPlanet}',
+                  style: GoogleFonts.inter(
+                    fontSize: 11,
+                    color: AppColors.textSecondaryLight,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -77,7 +165,12 @@ class _EditPersonalInfoScreenState
           controller: _nameController,
           label: 'Full Name',
           prefixIcon: Icons.person_outline_rounded,
+          onChanged: (_) => setState(() {}),
         ),
+        if (_nameController.text.trim().isNotEmpty) ...[
+          const SizedBox(height: 12),
+          _buildNaamRashiCard(_nameController.text.trim()),
+        ],
         const SizedBox(height: 22),
         const _FieldLabel('Gender'),
         Wrap(
@@ -114,7 +207,11 @@ class _EditPersonalInfoScreenState
           isExpanded: true,
           initialValue: _language,
           decoration: _decoration(Icons.language_rounded),
-          items: AppLanguage.values
+          items: const [
+            AppLanguage.english,
+            AppLanguage.hindi,
+            AppLanguage.gujarati,
+          ]
               .map(
                 (language) => DropdownMenuItem(
                   value: language,
@@ -199,8 +296,11 @@ class _EditBirthDetailsScreenState
   Future<void> _save() async {
     setState(() => _saving = true);
     final profile = ref.read(activeProfileProvider);
-    final location = '$_city, $_stateName, $_country';
+    final location = _stateName.isEmpty
+        ? '$_city, $_country'
+        : '$_city, $_stateName, $_country';
     final coordinates = demoBirthLocations[location]!;
+    final tzOffset = timeZoneForCity(location);
     final date = DateFormat('yyyy-MM-dd').format(_dob);
     final time = _unknownTime ? '12:00 PM' : _formatTime(_time);
     await ref
@@ -213,9 +313,27 @@ class _EditBirthDetailsScreenState
             birthPlace: location,
             latitude: coordinates.latitude,
             longitude: coordinates.longitude,
-            timezone: '5.5',
+            timezone: tzOffset,
           ),
         );
+    try {
+      final lang = ref.read(localeProvider);
+      await ref
+          .read(authRepositoryProvider)
+          .saveProfileData(
+            name: profile.name,
+            dob: date,
+            time: time,
+            place: location,
+            latitude: coordinates.latitude,
+            longitude: coordinates.longitude,
+            timeZone: tzOffset,
+            focusWeights: {for (final f in profile.focusAreas) f: 1.0},
+            gender: profile.gender,
+            language: lang.code,
+          )
+          .timeout(const Duration(seconds: 3));
+    } catch (_) {}
     if (mounted) Navigator.pop(context, true);
   }
 
@@ -246,7 +364,7 @@ class _EditBirthDetailsScreenState
           contentPadding: const EdgeInsets.symmetric(horizontal: 4),
           title: const Text('I don’t know my exact birth time'),
           subtitle: const Text(
-            'A neutral noon time will be used for the offline demo.',
+            'Moon sign stays accurate; Lagna (Ascendant) is approximate.',
           ),
           value: _unknownTime,
           activeTrackColor: AppColors.secondary,
@@ -274,7 +392,7 @@ class _EditBirthDetailsScreenState
           },
         ),
         const SizedBox(height: 14),
-        const _FieldLabel('State'),
+        const _FieldLabel('State / Region'),
         DropdownButtonFormField<String>(
           isExpanded: true,
           key: ValueKey('state-$_country-$_stateName'),
@@ -282,7 +400,10 @@ class _EditBirthDetailsScreenState
           decoration: _decoration(Icons.map_outlined),
           items: _states
               .map(
-                (value) => DropdownMenuItem(value: value, child: Text(value)),
+                (value) => DropdownMenuItem(
+                  value: value,
+                  child: Text(value.isEmpty ? 'General' : value),
+                ),
               )
               .toList(),
           onChanged: (value) {
@@ -501,11 +622,18 @@ class _LocationParts {
   final String state;
   final String country;
 
-  String get fullName => '$city, $state, $country';
+  String get fullName =>
+      state.isEmpty ? '$city, $country' : '$city, $state, $country';
 
   factory _LocationParts.parse(String value) {
     final parts = value.split(',').map((part) => part.trim()).toList();
-    return _LocationParts(parts[0], parts[1], parts[2]);
+    if (parts.length >= 3) {
+      return _LocationParts(parts[0], parts[1], parts[2]);
+    }
+    if (parts.length == 2) {
+      return _LocationParts(parts[0], '', parts[1]);
+    }
+    return _LocationParts(value.trim(), '', 'India');
   }
 }
 

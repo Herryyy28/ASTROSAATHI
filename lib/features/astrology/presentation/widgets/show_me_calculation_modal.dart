@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/app_colors.dart';
 
@@ -68,7 +68,7 @@ class ShowMeCalculationModal extends StatelessWidget {
                     Expanded(
                       child: Text(
                         title,
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                           color: AppColors.getTextPrimary(context),
@@ -89,7 +89,7 @@ class ShowMeCalculationModal extends StatelessWidget {
 
           Text(
             'EXACT MATHEMATICAL ENGINE INPUTS',
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.inter(
               fontSize: 10,
               fontWeight: FontWeight.bold,
               letterSpacing: 0.8,
@@ -129,7 +129,7 @@ class ShowMeCalculationModal extends StatelessWidget {
                     child: Text(
                       e.value,
                       textAlign: TextAlign.end,
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.inter(
                         fontSize: 11.5,
                         fontWeight: FontWeight.bold,
                         color: isLight ? AppColors.getPrimary(context) : AppColors.primary,

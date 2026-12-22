@@ -399,7 +399,7 @@ class _AstroScenarioSimulatorScreenState
                             isOrigin
                                 ? 'Select Origin Location'
                                 : 'Select Target Location',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
                               color: AppColors.getTextPrimary(context),
@@ -494,7 +494,7 @@ class _AstroScenarioSimulatorScreenState
                             ),
                             label: Text(
                               'Use Custom Location: "${searchController.text.trim()}"',
-                              style: GoogleFonts.outfit(
+                              style: GoogleFonts.inter(
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -525,7 +525,7 @@ class _AstroScenarioSimulatorScreenState
                         children: [
                           Text(
                             'POPULAR WORLD DESTINATIONS',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
                               color: AppColors.getTextSecondary(context),
@@ -578,7 +578,7 @@ class _AstroScenarioSimulatorScreenState
                               ),
                               title: Text(
                                 '${loc['city']}, ${loc['country']}',
-                                style: GoogleFonts.outfit(
+                                style: GoogleFonts.inter(
                                   fontWeight: isSelected
                                       ? FontWeight.bold
                                       : FontWeight.w600,
@@ -682,7 +682,7 @@ class _AstroScenarioSimulatorScreenState
                                   alignment: Alignment.centerLeft,
                                   child: Text(
                                     'Astro Scenario Simulator',
-                                    style: GoogleFonts.outfit(
+                                    style: GoogleFonts.inter(
                                       fontSize: 15.5,
                                       fontWeight: FontWeight.bold,
                                       color: AppColors.getTextPrimary(context),
@@ -709,7 +709,7 @@ class _AstroScenarioSimulatorScreenState
                                 ),
                                 child: Text(
                                   'LABS',
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 9,
                                     fontWeight: FontWeight.w900,
                                     color: AppColors.secondary,
@@ -800,7 +800,7 @@ class _AstroScenarioSimulatorScreenState
       ),
       label: Text(
         label,
-        style: GoogleFonts.outfit(
+        style: GoogleFonts.inter(
           fontSize: 12,
           fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
           color: isSelected ? Colors.black : AppColors.getTextPrimary(context),
@@ -836,7 +836,7 @@ class _AstroScenarioSimulatorScreenState
             children: [
               Text(
                 'COMPARE ASTROCARTOGRAPHY & RELOCATION',
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.inter(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
                   color: AppColors.primary,
@@ -853,7 +853,7 @@ class _AstroScenarioSimulatorScreenState
                       children: [
                         Text(
                           'ORIGIN LOCATION',
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             fontSize: 10,
                             color: AppColors.getTextSecondary(context),
                           ),
@@ -888,7 +888,7 @@ class _AstroScenarioSimulatorScreenState
                                     children: [
                                       Text(
                                         originLoc['city']!,
-                                        style: GoogleFonts.outfit(
+                                        style: GoogleFonts.inter(
                                           fontSize: 13,
                                           fontWeight: FontWeight.bold,
                                           color: AppColors.getTextPrimary(
@@ -952,7 +952,7 @@ class _AstroScenarioSimulatorScreenState
                       children: [
                         Text(
                           'TARGET LOCATION',
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             fontSize: 10,
                             color: AppColors.getTextSecondary(context),
                           ),
@@ -987,7 +987,7 @@ class _AstroScenarioSimulatorScreenState
                                     children: [
                                       Text(
                                         targetLoc['city']!,
-                                        style: GoogleFonts.outfit(
+                                        style: GoogleFonts.inter(
                                           fontSize: 13,
                                           fontWeight: FontWeight.bold,
                                           color: AppColors.getTextPrimary(
@@ -1044,7 +1044,7 @@ class _AstroScenarioSimulatorScreenState
                   Expanded(
                     child: Text(
                       'SIMULATION VERDICT',
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.inter(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w800,
                         color: AppColors.getTextSecondary(context),
@@ -1073,7 +1073,7 @@ class _AstroScenarioSimulatorScreenState
                       isSameLocation
                           ? 'BASELINE LOCATION'
                           : '${targetLoc['verdict']} (▲ ${targetLoc['score']} PTS)',
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.inter(
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
                         color: greenColor,
@@ -1108,7 +1108,7 @@ class _AstroScenarioSimulatorScreenState
                         const SizedBox(width: 4),
                         Text(
                           originLoc['city']!,
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
                             color: AppColors.getTextPrimary(context),
@@ -1129,7 +1129,7 @@ class _AstroScenarioSimulatorScreenState
                         const SizedBox(width: 4),
                         Text(
                           targetLoc['city']!,
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
                             color: AppColors.getTextPrimary(context),
@@ -1142,7 +1142,7 @@ class _AstroScenarioSimulatorScreenState
                       isSameLocation
                           ? 'Baseline natal chart applies in ${originLoc['city']}. Select a different target city to compare relocation synergy.'
                           : 'Relocation aligns ${targetLoc['line']} across your zenith meridian.',
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.inter(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
                         color: AppColors.getTextPrimary(context),
@@ -1229,7 +1229,7 @@ class _AstroScenarioSimulatorScreenState
                     fit: BoxFit.scaleDown,
                     child: Text(
                       'Ask Astro Baba: "Should I move to ${targetLoc['city']}?"',
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.inter(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
                       ),
@@ -1296,7 +1296,7 @@ class _AstroScenarioSimulatorScreenState
               children: [
                 Text(
                   title,
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
                     color: AppColors.getTextSecondary(context),
@@ -1329,7 +1329,7 @@ class _AstroScenarioSimulatorScreenState
         children: [
           Text(
             'TIMING WINDOW COMPARISON',
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.inter(
               fontSize: 11,
               fontWeight: FontWeight.bold,
               color: AppColors.primary,
@@ -1393,7 +1393,7 @@ class _AstroScenarioSimulatorScreenState
                 ),
                 child: Text(
                   badge,
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 9.5,
                     fontWeight: FontWeight.bold,
                     color: color,
@@ -1402,7 +1402,7 @@ class _AstroScenarioSimulatorScreenState
               ),
               Text(
                 'Score $score',
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.inter(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                   color: color,
@@ -1413,7 +1413,7 @@ class _AstroScenarioSimulatorScreenState
           const SizedBox(height: 10),
           Text(
             title,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.inter(
               fontSize: 14,
               fontWeight: FontWeight.bold,
               color: AppColors.getTextPrimary(context),
@@ -1488,7 +1488,7 @@ class _AstroScenarioSimulatorScreenState
         children: [
           Text(
             'FUTURE DATE ASTROLOGICAL PROJECTION',
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.inter(
               fontSize: 11,
               fontWeight: FontWeight.bold,
               color: AppColors.primary,
@@ -1535,7 +1535,7 @@ class _AstroScenarioSimulatorScreenState
                               value: m,
                               child: Text(
                                 m,
-                                style: GoogleFonts.outfit(
+                                style: GoogleFonts.inter(
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
                                   color: AppColors.getTextPrimary(context),

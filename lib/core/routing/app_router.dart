@@ -35,18 +35,25 @@ class RouterNotifier extends ChangeNotifier {
 
   String? redirect(BuildContext context, GoRouterState state) {
     final loc = state.matchedLocation;
-    // Splash screen handles its own timed transition
+    // Splash screen handles initial async load & timed transition
     if (loc == '/splash') return null;
-    // Auth screen must always be reachable
-    if (loc == '/auth') return null;
 
-    final isDone = _ref.read(onboardingCompleteProvider);
+    final session = _ref.read(userSessionProvider);
+    final authComplete = session.hasCompletedMandatoryAuth;
+    final onboardingDone = _ref.read(onboardingCompleteProvider);
 
-    if (!isDone && loc != '/onboarding') {
-      return '/onboarding';
+    // Step 1 & 2 (Mandatory): Google Sign-In + Mobile OTP verification
+    if (!authComplete) {
+      return loc == '/auth' ? null : '/auth';
     }
 
-    if (isDone && loc == '/onboarding') {
+    // Step 3 (Mandatory): Personal & birth details onboarding
+    if (!onboardingDone) {
+      return loc == '/onboarding' ? null : '/onboarding';
+    }
+
+    // Already fully verified and onboarded: keep out of /auth
+    if (loc == '/auth') {
       return '/';
     }
 

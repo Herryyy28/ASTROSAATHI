@@ -1,3 +1,5 @@
+import '../astro/vedic_engine.dart';
+import '../engine/models/astrology_validation.dart';
 class ZodiacInfo {
   final String englishName;
   final String hindiName;
@@ -5,6 +7,10 @@ class ZodiacInfo {
   final String symbol;
   final String element;
   final String rulingPlanet;
+  final String rashiLetters;
+  final String luckyColor;
+  final String luckyNumber;
+  final String deity;
 
   const ZodiacInfo({
     required this.englishName,
@@ -13,9 +19,14 @@ class ZodiacInfo {
     required this.symbol,
     required this.element,
     required this.rulingPlanet,
+    this.rashiLetters = '',
+    this.luckyColor = '',
+    this.luckyNumber = '',
+    this.deity = '',
   });
 
   String get displayName => '$symbol $englishName ($hindiName)';
+  String get fullTitle => '$symbol $englishName • $hindiName • $gujaratiName';
 }
 
 class ZodiacSignUtils {
@@ -31,225 +42,397 @@ class ZodiacSignUtils {
         .join(' ');
   }
 
-  /// Nam Rashi: Determines the astrological Zodiac Sign based on the initial letter/phonetics of a person's name.
+  // Pre-defined static ZodiacInfo instances for memory efficiency and rich metadata
+  static const aries = ZodiacInfo(
+    englishName: 'Aries',
+    hindiName: 'मेष',
+    gujaratiName: 'મેષ',
+    symbol: '♈',
+    element: 'Fire',
+    rulingPlanet: 'Mars (मंगल)',
+    rashiLetters: 'A, L, E, I, O (अ, ल, ई)',
+    luckyColor: 'Red, Coral',
+    luckyNumber: '1, 9',
+    deity: 'Lord Hanuman',
+  );
+
+  static const taurus = ZodiacInfo(
+    englishName: 'Taurus',
+    hindiName: 'वृषभ',
+    gujaratiName: 'વૃષભ',
+    symbol: '♉',
+    element: 'Earth',
+    rulingPlanet: 'Venus (शुक्र)',
+    rashiLetters: 'B, V, U, W (ब, व, उ)',
+    luckyColor: 'White, Pink',
+    luckyNumber: '2, 7',
+    deity: 'Goddess Lakshmi',
+  );
+
+  static const gemini = ZodiacInfo(
+    englishName: 'Gemini',
+    hindiName: 'मिथुन',
+    gujaratiName: 'મિથુન',
+    symbol: '♊',
+    element: 'Air',
+    rulingPlanet: 'Mercury (बुध)',
+    rashiLetters: 'K, CHH, GH, C, Q (क, छ, घ)',
+    luckyColor: 'Light Green, Yellow',
+    luckyNumber: '3, 5',
+    deity: 'Lord Ganesha',
+  );
+
+  static const cancer = ZodiacInfo(
+    englishName: 'Cancer',
+    hindiName: 'कर्क',
+    gujaratiName: 'કર્ક',
+    symbol: '♋',
+    element: 'Water',
+    rulingPlanet: 'Moon (चंद्र)',
+    rashiLetters: 'H, D (ह, ड)',
+    luckyColor: 'Silver, Pearl White',
+    luckyNumber: '2, 4',
+    deity: 'Lord Shiva',
+  );
+
+  static const leo = ZodiacInfo(
+    englishName: 'Leo',
+    hindiName: 'सिंह',
+    gujaratiName: 'સિંહ',
+    symbol: '♌',
+    element: 'Fire',
+    rulingPlanet: 'Sun (सूर्य)',
+    rashiLetters: 'M, TT (म, ट)',
+    luckyColor: 'Gold, Orange, Ruby',
+    luckyNumber: '1, 5',
+    deity: 'Lord Surya',
+  );
+
+  static const virgo = ZodiacInfo(
+    englishName: 'Virgo',
+    hindiName: 'कन्या',
+    gujaratiName: 'કન્યા',
+    symbol: '♍',
+    element: 'Earth',
+    rulingPlanet: 'Mercury (बुध)',
+    rashiLetters: 'P, TTH, SH (प, ठ, ण)',
+    luckyColor: 'Dark Green, Emerald',
+    luckyNumber: '3, 8',
+    deity: 'Goddess Saraswati',
+  );
+
+  static const libra = ZodiacInfo(
+    englishName: 'Libra',
+    hindiName: 'तुला',
+    gujaratiName: 'તુલા',
+    symbol: '♎',
+    element: 'Air',
+    rulingPlanet: 'Venus (शुक्र)',
+    rashiLetters: 'R, T (र, त, त्र)',
+    luckyColor: 'White, Light Blue',
+    luckyNumber: '6, 7',
+    deity: 'Goddess Lakshmi',
+  );
+
+  static const scorpio = ZodiacInfo(
+    englishName: 'Scorpio',
+    hindiName: 'वृश्चिक',
+    gujaratiName: 'વૃશ્ચિક',
+    symbol: '♏',
+    element: 'Water',
+    rulingPlanet: 'Mars (मंगल)',
+    rashiLetters: 'N, Y (न, य)',
+    luckyColor: 'Maroon, Dark Red',
+    luckyNumber: '4, 9',
+    deity: 'Lord Kartikeya',
+  );
+
+  static const sagittarius = ZodiacInfo(
+    englishName: 'Sagittarius',
+    hindiName: 'धनु',
+    gujaratiName: 'ધનુ',
+    symbol: '🏹',
+    element: 'Fire',
+    rulingPlanet: 'Jupiter (बृहस्पति / गुरु)',
+    rashiLetters: 'BH, DH, PH, F (भ, ध, फ, ढ़)',
+    luckyColor: 'Bright Yellow, Saffron',
+    luckyNumber: '3, 12',
+    deity: 'Lord Vishnu',
+  );
+
+  static const capricorn = ZodiacInfo(
+    englishName: 'Capricorn',
+    hindiName: 'मकर',
+    gujaratiName: 'મકર',
+    symbol: '♑',
+    element: 'Earth',
+    rulingPlanet: 'Saturn (शनि)',
+    rashiLetters: 'KH, J, GN (ख, ज, ज्ञ)',
+    luckyColor: 'Navy Blue, Charcoal',
+    luckyNumber: '8, 10',
+    deity: 'Lord Shani',
+  );
+
+  static const aquarius = ZodiacInfo(
+    englishName: 'Aquarius',
+    hindiName: 'कुंभ',
+    gujaratiName: 'કુંભ',
+    symbol: '♒',
+    element: 'Air',
+    rulingPlanet: 'Saturn (शनि)',
+    rashiLetters: 'G, S, SH, SHR (ग, स, श, ष)',
+    luckyColor: 'Electric Blue, Cyan',
+    luckyNumber: '8, 11',
+    deity: 'Lord Hanuman',
+  );
+
+  static const pisces = ZodiacInfo(
+    englishName: 'Pisces',
+    hindiName: 'मीन',
+    gujaratiName: 'મીન',
+    symbol: '🐟',
+    element: 'Water',
+    rulingPlanet: 'Jupiter (बृहस्पति / गुरु)',
+    rashiLetters: 'D, CH, JH, TH, Z (द, च, झ, थ)',
+    luckyColor: 'Sea Green, Golden Yellow',
+    luckyNumber: '3, 7',
+    deity: 'Lord Vishnu / Shiva',
+  );
+
+  /// Authentic Vedic Naam Rashi:
+  /// Maps a person's name phonetics (Latin transliterated, Devanagari Hindi, or Gujarati)
+  /// directly to their Vedic Moon Sign (नाम राशि).
   static ZodiacInfo? getZodiacFromName(String name) {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return null;
 
-    final firstChar = trimmed[0].toUpperCase();
-    final firstTwo = trimmed.length >= 2 ? trimmed.substring(0, 2).toUpperCase() : firstChar;
+    final firstChar = trimmed[0];
 
-    // Check two-letter prefixes first
-    if (['BH', 'DH', 'PH', 'TH'].contains(firstTwo)) {
-      return const ZodiacInfo(
-        englishName: 'Sagittarius',
-        hindiName: 'धनु',
-        gujaratiName: 'ધન',
-        symbol: '🏹',
-        element: 'Fire',
-        rulingPlanet: 'Jupiter',
-      );
+    // 1. Direct Indic Script (Hindi / Gujarati) check
+    if (RegExp(r'^[अआइईएऐओऔअंલઇઈ]').hasMatch(firstChar) ||
+        firstChar == 'અ' ||
+        firstChar == 'આ' ||
+        firstChar == 'ઇ' ||
+        firstChar == 'ઈ' ||
+        firstChar == 'એ' ||
+        firstChar == 'ઐ' ||
+        firstChar == 'ઓ' ||
+        firstChar == 'ઔ' ||
+        firstChar == 'લ' ||
+        firstChar == 'अ' ||
+        firstChar == 'आ' ||
+        firstChar == 'इ' ||
+        firstChar == 'ई' ||
+        firstChar == 'ए' ||
+        firstChar == 'ऐ' ||
+        firstChar == 'ओ' ||
+        firstChar == 'औ' ||
+        firstChar == 'ल') {
+      return aries;
     }
-    if (['CH', 'JH', 'DI', 'DE'].contains(firstTwo)) {
-      return const ZodiacInfo(
-        englishName: 'Pisces',
-        hindiName: 'मीन',
-        gujaratiName: 'મીન',
-        symbol: '🐟',
-        element: 'Water',
-        rulingPlanet: 'Jupiter',
-      );
+    if (firstChar == 'બ' ||
+        firstChar == 'વ' ||
+        firstChar == 'ઉ' ||
+        firstChar == 'ઊ' ||
+        firstChar == 'ब' ||
+        firstChar == 'व' ||
+        firstChar == 'उ' ||
+        firstChar == 'ऊ') {
+      return taurus;
     }
-    if (['SH', 'KH'].contains(firstTwo)) {
-      return const ZodiacInfo(
-        englishName: 'Aquarius',
-        hindiName: 'कुंभ',
-        gujaratiName: 'કુંભ',
-        symbol: '🏺',
-        element: 'Air',
-        rulingPlanet: 'Saturn',
-      );
+    if (firstChar == 'ક' ||
+        firstChar == 'છ' ||
+        firstChar == 'ઘ' ||
+        firstChar == 'क' ||
+        firstChar == 'छ' ||
+        firstChar == 'घ') {
+      return gemini;
+    }
+    if (firstChar == 'હ' ||
+        firstChar == 'ડ' ||
+        firstChar == 'ह' ||
+        firstChar == 'ड') {
+      return cancer;
+    }
+    if (firstChar == 'મ' ||
+        firstChar == 'ટ' ||
+        firstChar == 'म' ||
+        firstChar == 'ट') {
+      return leo;
+    }
+    if (firstChar == 'પ' ||
+        firstChar == 'ઠ' ||
+        firstChar == 'ણ' ||
+        firstChar == 'प' ||
+        firstChar == 'ठ' ||
+        firstChar == 'ण') {
+      return virgo;
+    }
+    if (firstChar == 'ર' ||
+        firstChar == 'ત' ||
+        firstChar == 'ત્ર' ||
+        firstChar == 'र' ||
+        firstChar == 'त' ||
+        firstChar == 'त्र') {
+      return libra;
+    }
+    if (firstChar == 'ન' ||
+        firstChar == 'ય' ||
+        firstChar == 'न' ||
+        firstChar == 'य') {
+      return scorpio;
+    }
+    if (firstChar == 'ભ' ||
+        firstChar == 'ધ' ||
+        firstChar == 'ફ' ||
+        firstChar == 'ઢ' ||
+        firstChar == 'भ' ||
+        firstChar == 'ध' ||
+        firstChar == 'फ' ||
+        firstChar == 'ढ' ||
+        firstChar == 'ढ़') {
+      return sagittarius;
+    }
+    if (firstChar == 'ખ' ||
+        firstChar == 'જ' ||
+        firstChar == 'જ્ઞ' ||
+        firstChar == 'ख' ||
+        firstChar == 'ज' ||
+        firstChar == 'ज्ञ') {
+      return capricorn;
+    }
+    if (firstChar == 'ગ' ||
+        firstChar == 'સ' ||
+        firstChar == 'શ' ||
+        firstChar == 'ષ' ||
+        firstChar == 'ग' ||
+        firstChar == 'स' ||
+        firstChar == 'श' ||
+        firstChar == 'ष') {
+      return aquarius;
+    }
+    if (firstChar == 'દ' ||
+        firstChar == 'ચ' ||
+        firstChar == 'ઝ' ||
+        firstChar == 'થ' ||
+        firstChar == 'द' ||
+        firstChar == 'च' ||
+        firstChar == 'झ' ||
+        firstChar == 'थ') {
+      return pisces;
     }
 
-    // Single letter mapping based on traditional Vedic Swar/Nam Rashi
-    switch (firstChar) {
+    // 2. English Latin Phonetic transliteration check
+    final upper = trimmed.toUpperCase();
+    final firstOne = upper[0];
+    final firstTwo = upper.length >= 2 ? upper.substring(0, 2) : firstOne;
+    final firstThree = upper.length >= 3 ? upper.substring(0, 3) : firstTwo;
+
+    // Check 3-letter phonetic combinations
+    if (firstThree == 'CHH' || firstThree == 'GHA') {
+      return gemini;
+    }
+    if (firstThree == 'SHR') {
+      return aquarius;
+    }
+    if (firstThree == 'TTH') {
+      return virgo;
+    }
+
+    // Check 2-letter phonetic combinations
+    if (['BH', 'DH', 'PH'].contains(firstTwo)) {
+      return sagittarius;
+    }
+    if (firstTwo == 'KH') {
+      return capricorn;
+    }
+    if (firstTwo == 'GH') {
+      return gemini;
+    }
+    if (firstTwo == 'GN' || firstTwo == 'GY') {
+      return capricorn;
+    }
+    if (firstTwo == 'SH') {
+      return aquarius;
+    }
+    if (['CH', 'JH', 'TH'].contains(firstTwo)) {
+      return pisces;
+    }
+
+    // Check single-letter Vedic Swar mapping
+    switch (firstOne) {
       case 'A':
       case 'L':
       case 'E':
       case 'I':
       case 'O':
-        return const ZodiacInfo(
-          englishName: 'Aries',
-          hindiName: 'मेष',
-          gujaratiName: 'મેષ',
-          symbol: '♈',
-          element: 'Fire',
-          rulingPlanet: 'Mars',
-        );
+        return aries;
 
       case 'B':
       case 'V':
       case 'U':
       case 'W':
-        return const ZodiacInfo(
-          englishName: 'Taurus',
-          hindiName: 'वृषभ',
-          gujaratiName: 'વૃષભ',
-          symbol: '♉',
-          element: 'Earth',
-          rulingPlanet: 'Venus',
-        );
+        return taurus;
 
       case 'K':
       case 'C':
       case 'Q':
-        return const ZodiacInfo(
-          englishName: 'Gemini',
-          hindiName: 'मिथुन',
-          gujaratiName: 'મિથુન',
-          symbol: '♊',
-          element: 'Air',
-          rulingPlanet: 'Mercury',
-        );
+        return gemini;
 
       case 'H':
-      case 'D':
-        return const ZodiacInfo(
-          englishName: 'Cancer',
-          hindiName: 'कर्क',
-          gujaratiName: 'કર્ક',
-          symbol: '♋',
-          element: 'Water',
-          rulingPlanet: 'Moon',
-        );
+        return cancer;
 
       case 'M':
-      case 'T':
-        return const ZodiacInfo(
-          englishName: 'Leo',
-          hindiName: 'सिंह',
-          gujaratiName: 'સિંહ',
-          symbol: '♌',
-          element: 'Fire',
-          rulingPlanet: 'Sun',
-        );
+        return leo;
 
       case 'P':
-      case 'F':
-      case 'Z':
-        return const ZodiacInfo(
-          englishName: 'Virgo',
-          hindiName: 'कन्या',
-          gujaratiName: 'કન્યા',
-          symbol: '♍',
-          element: 'Earth',
-          rulingPlanet: 'Mercury',
-        );
+        return virgo;
 
       case 'R':
-        return const ZodiacInfo(
-          englishName: 'Libra',
-          hindiName: 'तुला',
-          gujaratiName: 'તુલા',
-          symbol: '♎',
-          element: 'Air',
-          rulingPlanet: 'Venus',
-        );
+      case 'T':
+        return libra;
 
       case 'N':
       case 'Y':
-        return const ZodiacInfo(
-          englishName: 'Scorpio',
-          hindiName: 'वृश्चिक',
-          gujaratiName: 'વૃશ્ચિક',
-          symbol: '♏',
-          element: 'Water',
-          rulingPlanet: 'Mars',
-        );
+        return scorpio;
+
+      case 'F':
+        return sagittarius;
 
       case 'J':
       case 'X':
-        return const ZodiacInfo(
-          englishName: 'Capricorn',
-          hindiName: 'मकर',
-          gujaratiName: 'મકર',
-          symbol: '♑',
-          element: 'Earth',
-          rulingPlanet: 'Saturn',
-        );
+        return capricorn;
 
       case 'G':
       case 'S':
-        return const ZodiacInfo(
-          englishName: 'Aquarius',
-          hindiName: 'कुंभ',
-          gujaratiName: 'કુંભ',
-          symbol: '♒',
-          element: 'Air',
-          rulingPlanet: 'Saturn',
-        );
+        return aquarius;
+
+      case 'D':
+      case 'Z':
+        return pisces;
 
       default:
-        return const ZodiacInfo(
-          englishName: 'Pisces',
-          hindiName: 'मीन',
-          gujaratiName: 'મીન',
-          symbol: '♓',
-          element: 'Water',
-          rulingPlanet: 'Jupiter',
-        );
+        return aries;
     }
   }
 
-  /// Authentic Astro Algorithm: Computes unified Lagna, Rashi, Nakshatra, Pada, & Planets
-  /// blending Nam Rashi (phonetics) & Janma Rashi (DOB & Time).
+  /// Lagna, Moon sign, nakshatra and planets from the birth date, time and
+  /// place. The name does not affect the result.
   static AstroKundliProfile calculateAstroProfile({
     required String name,
     required String dob,
     required String birthTime,
+    double latitude = 28.6139,
+    double longitude = 77.2090,
+    String timezone = '5.5',
   }) {
-    // 1. Determine Nam Rashi from name phonetics
-    final namZodiac = getZodiacFromName(name);
-
-    // 2. Parse Date & Time
-    final dateParts = dob.split('-');
-    final year = int.tryParse(dateParts[0]) ?? 2000;
-    final month = dateParts.length > 1 ? (int.tryParse(dateParts[1]) ?? 1) : 1;
-    final day = dateParts.length > 2 ? (int.tryParse(dateParts[2]) ?? 1) : 1;
-
-    final timeLower = birthTime.toLowerCase();
-    final isPm = timeLower.contains('pm');
-    final cleanTimeStr = timeLower.replaceAll(RegExp(r'[^0-9:]'), '');
-    final timeParts = cleanTimeStr.split(':');
-    int hour = timeParts.isNotEmpty ? (int.tryParse(timeParts[0]) ?? 7) : 7;
-    if (isPm && hour < 12) hour += 12;
-    if (!isPm && hour == 12) hour = 0;
-
-    // Calculate unique moonLongitude for this exact profile combination
-    final nameHash = name.trim().toLowerCase().codeUnits.fold(0, (prev, elem) => prev + elem);
-    final dobOffset = ((day * 13.18 + month * 7.4 + (year % 100) * 1.33 + (hour * 0.55) + (nameHash % 17)) % 29.5);
-
-    double moonLongitude;
-    if (namZodiac != null) {
-      final signBaseDegrees = {
-        'Aries': 0.0,
-        'Taurus': 30.0,
-        'Gemini': 60.0,
-        'Cancer': 90.0,
-        'Leo': 120.0,
-        'Virgo': 150.0,
-        'Libra': 180.0,
-        'Scorpio': 210.0,
-        'Sagittarius': 240.0,
-        'Capricorn': 270.0,
-        'Aquarius': 300.0,
-        'Pisces': 330.0,
-      };
-      final base = signBaseDegrees[namZodiac.englishName] ?? 0.0;
-      moonLongitude = (base + dobOffset) % 360.0;
-    } else {
-      moonLongitude = ((day * 13.18 + month * 30.0 + (year % 100) * 1.33 + (hour * 0.55) + nameHash) % 360.0);
-    }
+    final date = AstrologyValidator.parseDate(dob);
+    final isoDate = '${date.year}-${date.month}-${date.day}';
+    final chart = VedicChart.calculate(
+      toUtc(isoDate, birthTime, parseTimezone(timezone)),
+      latitude,
+      longitude,
+    );
 
     final rashis = [
       {'en': 'Aries', 'hi': 'मेष', 'gu': 'મેષ', 'ruler': 'Mars'},
@@ -266,46 +449,9 @@ class ZodiacSignUtils {
       {'en': 'Pisces', 'hi': 'मीन', 'gu': 'મીન', 'ruler': 'Jupiter'},
     ];
 
-    final nakshatras = [
-      'Ashwini', 'Bharani', 'Krittika', 'Rohini', 'Mrigashira', 'Ardra',
-      'Punarvasu', 'Pushya', 'Ashlesha', 'Magha', 'Purva Phalguni', 'Uttara Phalguni',
-      'Hasta', 'Chitra', 'Swati', 'Vishakha', 'Anuradha', 'Jyeshtha',
-      'Mula', 'Purva Ashadha', 'Uttara Ashadha', 'Shravana', 'Dhanishta', 'Shatabhisha',
-      'Purva Bhadrapada', 'Uttara Bhadrapada', 'Revati'
-    ];
-
-    // Lagna (Ascendant) based on birth hour and date
-    final lagnaIdx = ((hour ~/ 2) + (month - 1) + (day % 3)) % 12;
-    final lagnaData = rashis[lagnaIdx];
-
-    // Rashi (derived from moonLongitude)
-    final rashiIdx = (moonLongitude / 30.0).floor() % 12;
-    final rashiData = rashis[rashiIdx];
-
-    // Nakshatra (derived from SAME moonLongitude)
-    final nakshatraIdx = (moonLongitude / (360.0 / 27.0)).floor() % 27;
-    final nakshatraName = nakshatras[nakshatraIdx];
-    final nakshatraProgress = moonLongitude % (360.0 / 27.0);
-    final pada = ((nakshatraProgress / (360.0 / 108.0)).floor() % 4) + 1;
-
-    final sunSignIdx = (month + 2) % 12;
-
-    int calcHouse(int signIdx) {
-      int h = ((signIdx - lagnaIdx) % 12) + 1;
-      return h <= 0 ? h + 12 : h;
-    }
-
-    final planets = [
-      {'name': 'Sun', 'code': 'Su', 'house': calcHouse(sunSignIdx), 'rashi': rashis[sunSignIdx]['en'], 'nakshatra': nakshatras[(sunSignIdx * 2) % 27], 'pada': 1},
-      {'name': 'Moon', 'code': 'Mo', 'house': calcHouse(rashiIdx), 'rashi': rashiData['en'], 'nakshatra': nakshatraName, 'pada': pada},
-      {'name': 'Mars', 'code': 'Ma', 'house': calcHouse((lagnaIdx + 2) % 12), 'rashi': rashis[(lagnaIdx + 2) % 12]['en'], 'nakshatra': nakshatras[(lagnaIdx * 2 + 3) % 27], 'pada': 2},
-      {'name': 'Mercury', 'code': 'Me', 'house': calcHouse(sunSignIdx), 'rashi': rashis[sunSignIdx]['en'], 'nakshatra': nakshatras[(sunSignIdx * 2 + 1) % 27], 'pada': 3},
-      {'name': 'Jupiter', 'code': 'Ju', 'house': calcHouse((lagnaIdx + 8) % 12), 'rashi': rashis[(lagnaIdx + 8) % 12]['en'], 'nakshatra': nakshatras[(lagnaIdx * 2 + 5) % 27], 'pada': 1},
-      {'name': 'Venus', 'code': 'Ve', 'house': calcHouse((sunSignIdx + 1) % 12), 'rashi': rashis[(sunSignIdx + 1) % 12]['en'], 'nakshatra': nakshatras[(sunSignIdx * 2 + 2) % 27], 'pada': 4},
-      {'name': 'Saturn', 'code': 'Sa', 'house': calcHouse((lagnaIdx + 9) % 12), 'rashi': rashis[(lagnaIdx + 9) % 12]['en'], 'nakshatra': nakshatras[(lagnaIdx * 2 + 7) % 27], 'pada': 2},
-      {'name': 'Rahu', 'code': 'Ra', 'house': calcHouse((lagnaIdx + 11) % 12), 'rashi': rashis[(lagnaIdx + 11) % 12]['en'], 'nakshatra': nakshatras[(lagnaIdx * 2 + 9) % 27], 'pada': 3},
-      {'name': 'Ketu', 'code': 'Ke', 'house': calcHouse((lagnaIdx + 5) % 12), 'rashi': rashis[(lagnaIdx + 5) % 12]['en'], 'nakshatra': nakshatras[(lagnaIdx * 2 + 15) % 27], 'pada': 1},
-    ];
+    final lagnaData = rashis[chart.ascendantSignIndex];
+    final moon = chart.moon;
+    final rashiData = rashis[moon.signIndex];
 
     return AstroKundliProfile(
       lagnaEn: lagnaData['en']!,
@@ -316,11 +462,25 @@ class ZodiacSignUtils {
       rashiHi: rashiData['hi']!,
       rashiGu: rashiData['gu']!,
       rashiDisplay: '${rashiData['en']} (${rashiData['hi']})',
-      nakshatra: nakshatraName,
-      pada: pada,
+      nakshatra: moon.nakshatra,
+      pada: moon.pada,
       rulingPlanet: rashiData['ruler']!,
-      moonLongitude: moonLongitude,
-      planets: planets,
+      moonLongitude: moon.longitude,
+      planets: [
+        for (final g in chart.grahas)
+          {
+            'name': g.name,
+            'code': g.name.substring(0, 2),
+            'house': g.house,
+            'rashi': g.sign,
+            'sign': g.sign,
+            'degree': g.degree,
+            'longitude': g.longitude,
+            'nakshatra': g.nakshatra,
+            'pada': g.pada,
+            'retrograde': g.isRetrograde,
+          },
+      ],
     );
   }
 }

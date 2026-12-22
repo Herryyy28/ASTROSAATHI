@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -8,7 +8,11 @@ import '../../../../core/widgets/gradient_button.dart';
 import '../../../../core/providers/profile_provider.dart';
 import '../../../../core/engine/models/astrology_validation.dart';
 import '../../../../core/providers/subscription_provider.dart';
+import '../../../../core/utils/zodiac_sign_utils.dart';
 import '../../../../core/widgets/cosmic_notification.dart';
+import '../../../../core/network/astro_api_client.dart';
+import '../../../../demo/demo_locations.dart';
+import '../../../auth/data/auth_repository.dart';
 
 class AddFamilyMemberModal extends ConsumerStatefulWidget {
   const AddFamilyMemberModal({super.key});
@@ -128,6 +132,13 @@ class _AddFamilyMemberModalState extends ConsumerState<AddFamilyMemberModal> {
 
     try {
       final isPremium = ref.read(subscriptionProvider).isPremium;
+      final matchedKey = demoBirthLocations.keys.firstWhere(
+        (k) => k.toLowerCase().startsWith(place.split(',').first.toLowerCase()),
+        orElse: () => '',
+      );
+      final coords = matchedKey.isNotEmpty ? demoBirthLocations[matchedKey] : null;
+      final tzOffset = matchedKey.isNotEmpty ? timeZoneForCity(matchedKey) : '5.5';
+
       final profile = BirthProfileData(
         id: DateTime.now().millisecondsSinceEpoch.toString(),
         name: name,
@@ -135,9 +146,9 @@ class _AddFamilyMemberModalState extends ConsumerState<AddFamilyMemberModal> {
         dob: dob,
         birthTime: fullTime,
         birthPlace: place,
-        latitude: 28.6139, // Default fallback
-        longitude: 77.2090, // Default fallback
-        timezone: '5.5',
+        latitude: coords?.latitude ?? 28.6139,
+        longitude: coords?.longitude ?? 77.2090,
+        timezone: tzOffset,
         isPrimary: false,
       );
 
@@ -148,6 +159,26 @@ class _AddFamilyMemberModalState extends ConsumerState<AddFamilyMemberModal> {
       if (!success) {
         _showError('Profile limit reached. Please upgrade to VIP.');
       } else {
+        // Best-effort sync to Postgres birth_profiles for cloud backup & Admin Detail Drawer
+        try {
+          final token = await ref.read(authRepositoryProvider).getAuthToken();
+          if (token != null && token.isNotEmpty) {
+            await AstroApiClient().createBirthProfile(
+              authToken: token,
+              profileData: {
+                'name': name,
+                'relationship': _selectedRelationship,
+                'dob': dob,
+                'birthTime': fullTime,
+                'birthPlace': place,
+                'latitude': profile.latitude,
+                'longitude': profile.longitude,
+                'timezone': tzOffset,
+                'isPrimary': false,
+              },
+            );
+          }
+        } catch (_) {}
         if (mounted) Navigator.pop(context);
       }
     } catch (e) {
@@ -200,7 +231,7 @@ class _AddFamilyMemberModalState extends ConsumerState<AddFamilyMemberModal> {
 
                 Text(
                   'Add Family Member',
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 24,
                     fontWeight: FontWeight.w700,
                     color: AppColors.getTextPrimary(context),
@@ -221,6 +252,7 @@ class _AddFamilyMemberModalState extends ConsumerState<AddFamilyMemberModal> {
                 // Name
                 TextField(
                   controller: _nameController,
+                  onChanged: (_) => setState(() {}),
                   textCapitalization: TextCapitalization.words,
                   style: TextStyle(color: AppColors.getTextPrimary(context), fontSize: 16),
                   decoration: AppDecorations.premiumInput(
@@ -229,6 +261,50 @@ class _AddFamilyMemberModalState extends ConsumerState<AddFamilyMemberModal> {
                     context: context,
                   ),
                 ),
+                if (_nameController.text.trim().isNotEmpty) ...[
+                  Builder(
+                    builder: (context) {
+                      final rashi = ZodiacSignUtils.getZodiacFromName(
+                        _nameController.text.trim(),
+                      );
+                      if (rashi == null) return const SizedBox.shrink();
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.getSurfaceSecondary(context),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: AppColors.getGlassBorder(context),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                rashi.symbol,
+                                style: const TextStyle(fontSize: 16),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Naam Rashi: ${rashi.englishName} (${rashi.hindiName} / ${rashi.gujaratiName})',
+                                style: GoogleFonts.inter(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.getTextPrimary(context),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
                 const SizedBox(height: 16),
 
                 // Relationship
@@ -382,7 +458,7 @@ class _AddFamilyMemberModalState extends ConsumerState<AddFamilyMemberModal> {
                             value: _selectedAmPm,
                             dropdownColor: AppColors.getSurface(context),
                             alignment: Alignment.center,
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               color: AppColors.primary,
                               fontWeight: FontWeight.bold,
                               fontSize: 16,

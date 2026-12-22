@@ -5,9 +5,11 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/providers/profile_provider.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/zodiac_sign_utils.dart';
 import '../../../../core/widgets/nine_languages_modal.dart';
 import '../../../home/presentation/screens/main_screen.dart';
 import 'kundli_screen.dart';
+import '../../../../demo/demo_locations.dart';
 
 class NewKundliInputScreen extends ConsumerStatefulWidget {
   final bool isEmbedded;
@@ -92,6 +94,20 @@ class _NewKundliInputScreenState extends ConsumerState<NewKundliInputScreen>
     }
 
     if (_shouldSave) {
+      final typed =
+          _placeController.text.split(',').first.trim().toLowerCase();
+      final match = demoBirthLocations.entries
+          .where((e) => e.key.split(',').first.toLowerCase() == typed)
+          .firstOrNull;
+      if (match == null) {
+        final cities = demoBirthLocations.keys
+            .map((k) => k.split(',').first)
+            .join(', ');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Birth place must be one of: $cities.')),
+        );
+        return;
+      }
       final dobStr = DateFormat('yyyy-MM-dd').format(_selectedDate);
       final timeStr =
           '${_selectedTime.hour.toString().padLeft(2, '0')}:${_selectedTime.minute.toString().padLeft(2, '0')}';
@@ -101,11 +117,9 @@ class _NewKundliInputScreenState extends ConsumerState<NewKundliInputScreen>
         relationship: 'Self',
         dob: dobStr,
         birthTime: timeStr,
-        birthPlace: _placeController.text.trim().isNotEmpty
-            ? _placeController.text.trim()
-            : 'Agra, India',
-        latitude: 27.1767,
-        longitude: 78.0081,
+        birthPlace: match.key,
+        latitude: match.value.latitude,
+        longitude: match.value.longitude,
         timezone: '5.5',
       );
       ref.read(profilesListProvider.notifier).addProfile(newProfile);
@@ -177,7 +191,7 @@ class _NewKundliInputScreenState extends ConsumerState<NewKundliInputScreen>
           Expanded(
             child: Text(
               'Predictions',
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.inter(
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
                 color: AppColors.textPrimaryLight,
@@ -209,12 +223,12 @@ class _NewKundliInputScreenState extends ConsumerState<NewKundliInputScreen>
         indicatorWeight: 3.5,
         labelColor: Colors.white,
         unselectedLabelColor: AppColors.textSecondaryLight,
-        labelStyle: GoogleFonts.outfit(
+        labelStyle: GoogleFonts.inter(
           fontSize: 13.5,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.5,
         ),
-        unselectedLabelStyle: GoogleFonts.outfit(
+        unselectedLabelStyle: GoogleFonts.inter(
           fontSize: 13.5,
           fontWeight: FontWeight.w600,
         ),
@@ -250,6 +264,7 @@ class _NewKundliInputScreenState extends ConsumerState<NewKundliInputScreen>
               Expanded(
                 child: TextField(
                   controller: _nameController,
+                  onChanged: (_) => setState(() {}),
                   style: GoogleFonts.inter(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
@@ -273,6 +288,50 @@ class _NewKundliInputScreenState extends ConsumerState<NewKundliInputScreen>
               ),
             ],
           ),
+          if (_nameController.text.trim().isNotEmpty) ...[
+            Builder(
+              builder: (context) {
+                final rashi = ZodiacSignUtils.getZodiacFromName(
+                  _nameController.text.trim(),
+                );
+                if (rashi == null) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(left: 38, top: 8),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.softLavender.withValues(alpha: 0.5),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: AppColors.actionPurple.withValues(alpha: 0.25),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          rashi.symbol,
+                          style: const TextStyle(fontSize: 15),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Naam Rashi: ${rashi.englishName} (${rashi.hindiName} / ${rashi.gujaratiName}) • ${rashi.rulingPlanet}',
+                          style: GoogleFonts.inter(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.actionPurple,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
           const SizedBox(height: 18),
 
           // ── Date & Time Pickers Side-by-Side ───────────────────
@@ -668,7 +727,7 @@ class _NewKundliInputScreenState extends ConsumerState<NewKundliInputScreen>
               onPressed: _onGetHoroscope,
               child: Text(
                 'GET HOROSCOPE',
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.inter(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.8,
@@ -695,7 +754,7 @@ class _NewKundliInputScreenState extends ConsumerState<NewKundliInputScreen>
             const SizedBox(height: 12),
             Text(
               'No Saved Kundlis',
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.inter(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
               ),
@@ -736,7 +795,7 @@ class _NewKundliInputScreenState extends ConsumerState<NewKundliInputScreen>
             ),
             title: Text(
               p.name,
-              style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+              style: GoogleFonts.inter(fontWeight: FontWeight.bold),
             ),
             subtitle: Text('${p.dob} • ${p.birthPlace}'),
             trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/astro_components.dart';
 
 class PersonalTimingEngineScreen extends StatefulWidget {
   const PersonalTimingEngineScreen({super.key});
@@ -190,21 +191,15 @@ class _PersonalTimingEngineScreenState extends State<PersonalTimingEngineScreen>
     final primaryTextColor = AppColors.getTextPrimary(context);
 
     return Scaffold(
-      backgroundColor: AppColors.getBackground(context),
-      appBar: AppBar(
-        backgroundColor: AppColors.getSurface(context),
-        elevation: 0,
-        title: Text(
-          'Personal Timing Engine',
-          style: GoogleFonts.outfit(
-            color: primaryTextColor,
-            fontWeight: FontWeight.bold,
-            fontSize: 17,
-          ),
-        ),
+      backgroundColor: AppColors.backgroundLight,
+      appBar: AstroAppBar(
+        title: 'Personal Timing',
+        onBack: () => Navigator.maybePop(context),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -221,7 +216,7 @@ class _PersonalTimingEngineScreenState extends State<PersonalTimingEngineScreen>
                 children: [
                   Text(
                     'Select Event / Activity:',
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.inter(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                       color: AppColors.getTextSecondary(context),
@@ -244,7 +239,7 @@ class _PersonalTimingEngineScreenState extends State<PersonalTimingEngineScreen>
                         value: act,
                         child: Text(
                           act,
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
                             color: primaryTextColor,
@@ -264,7 +259,7 @@ class _PersonalTimingEngineScreenState extends State<PersonalTimingEngineScreen>
             // Date Comparison Section Header
             Text(
               '✦ Date Comparison Scorecard',
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.inter(
                 color: primaryTextColor,
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
@@ -291,7 +286,7 @@ class _PersonalTimingEngineScreenState extends State<PersonalTimingEngineScreen>
                       children: [
                         Text(
                           item['date'],
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                             color: primaryTextColor,
@@ -305,7 +300,7 @@ class _PersonalTimingEngineScreenState extends State<PersonalTimingEngineScreen>
                           ),
                           child: Text(
                             '${item['rating']} (${item['score']}/100)',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
                               color: col,
@@ -327,7 +322,8 @@ class _PersonalTimingEngineScreenState extends State<PersonalTimingEngineScreen>
           ],
         ),
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildRow(String title, String val, BuildContext context) {
@@ -338,7 +334,7 @@ class _PersonalTimingEngineScreenState extends State<PersonalTimingEngineScreen>
           width: 130,
           child: Text(
             title,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.inter(
               fontSize: 11,
               fontWeight: FontWeight.w600,
               color: AppColors.getTextMuted(context),
@@ -348,7 +344,7 @@ class _PersonalTimingEngineScreenState extends State<PersonalTimingEngineScreen>
         Expanded(
           child: Text(
             val,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.inter(
               fontSize: 11.5,
               fontWeight: FontWeight.w500,
               color: AppColors.getTextPrimary(context),

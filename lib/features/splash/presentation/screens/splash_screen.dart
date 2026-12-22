@@ -8,6 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/responsive_layout.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/providers/profile_provider.dart';
+import '../../../auth/data/auth_repository.dart';
 
 /// Elite Production Splash Screen for AstroSaathi
 /// Displays official App Icon, gold gradient brand logo title, and slogan badge.
@@ -30,117 +31,108 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     if (!mounted) return;
 
     bool isDone = false;
+    bool authComplete = false;
     try {
       await ref.read(profilesListProvider.notifier).loadProfiles();
       isDone = ref.read(onboardingCompleteProvider);
+      // Allow persisted session restore a brief moment before routing
+      final savedSession = await ref.read(authRepositoryProvider).readSession();
+      authComplete = savedSession?.hasCompletedMandatoryAuth ??
+          ref.read(userSessionProvider).hasCompletedMandatoryAuth;
     } catch (e) {
-      debugPrint('Error checking onboarding status: $e');
+      debugPrint('Error checking startup status: $e');
     }
 
     if (!mounted) return;
-    if (isDone) {
-      context.go('/');
-    } else {
+    if (!authComplete) {
+      context.go('/auth');
+    } else if (!isDone) {
       context.go('/onboarding');
+    } else {
+      context.go('/');
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isLight = Theme.of(context).brightness == Brightness.light;
-
     return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: Container(
-        decoration: BoxDecoration(
-          color: isLight ? Theme.of(context).scaffoldBackgroundColor : null,
-          gradient: isLight ? null : AppColors.cosmicRadialGradient,
-        ),
-        child: ResponsiveLayout(
-          child: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // ── Full Official App Icon Emblem ────────────────────────
-                Container(
-                  width: 140,
-                  height: 140,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(32),
-                    color: isLight ? Colors.white : AppColors.surfaceDark,
-                    border: Border.all(
-                      color: AppColors.primary.withValues(alpha: 0.85),
-                      width: 2,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.primary.withValues(alpha: 0.35),
-                        blurRadius: 40,
-                        spreadRadius: 4,
-                      ),
-                    ],
+      backgroundColor: AppColors.backgroundLight,
+      body: ResponsiveLayout(
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              // ── Official App Icon Emblem ──────────────────────────────
+              Container(
+                width: 132,
+                height: 132,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(30),
+                  color: AppColors.surfaceLight,
+                  border: Border.all(
+                    color: AppColors.borderLight,
+                    width: 1.5,
                   ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(30),
-                    child: Image.asset(
-                      'assets/icon/app_icon.png',
-                      width: 140,
-                      height: 140,
-                      fit: BoxFit.cover,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primaryLightMode.withValues(alpha: 0.14),
+                      blurRadius: 24,
+                      offset: const Offset(0, 10),
                     ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(28),
+                  child: Image.asset(
+                    'assets/icon/app_icon.png',
+                    width: 132,
+                    height: 132,
+                    fit: BoxFit.cover,
                   ),
                 ),
+              ),
 
-                const SizedBox(height: 28),
+              const SizedBox(height: 24),
 
-                // ── AstroSaathi Gold Shader Brand Logo Title ──────────────
-                ShaderMask(
-                  shaderCallback: (bounds) => const LinearGradient(
-                    colors: [
-                      Color(0xFFFFFFFF),
-                      Color(0xFFFFE899),
-                      Color(0xFFE5B842),
-                    ],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ).createShader(bounds),
-                  child: Text(
-                    'AstroSaathi',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 38,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                      letterSpacing: 1.2,
-                    ),
+              // ── AstroSaathi Brand Title (High-Contrast on Light) ──────
+              Text(
+                'AstroSaathi',
+                style: GoogleFonts.playfairDisplay(
+                  fontSize: 36,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primaryLightMode,
+                  letterSpacing: -0.3,
+                ),
+              ),
+
+              const SizedBox(height: 10),
+
+              // ── Slogan Pill Badge ─────────────────────────────────────
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.softLavender,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: AppColors.highlightSurface,
+                    width: 1,
                   ),
                 ),
-
-                const SizedBox(height: 10),
-
-                // ── Slogan Pill Capsule Badge ────────────────────────────
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: (isLight ? Colors.black : Colors.white).withValues(alpha: 0.06),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: AppColors.primary.withValues(alpha: 0.3),
-                      width: 0.8,
-                    ),
-                  ),
-                  child: Text(
-                    'YOUR PERSONAL COSMIC COMPANION',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      color: isLight ? AppColors.textSecondaryLight : AppColors.textSecondaryDark,
-                      letterSpacing: 1.6,
-                    ),
+                child: Text(
+                  'YOUR DAILY VEDIC COMPANION',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.inter(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textSecondaryOnTint,
+                    letterSpacing: 1.2,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

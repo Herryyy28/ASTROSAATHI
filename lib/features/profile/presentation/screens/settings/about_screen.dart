@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/widgets/astro_components.dart';
+import '../../../../support/presentation/screens/trust_center_screen.dart';
 import 'data_privacy_screen.dart';
 
 class AboutScreen extends StatelessWidget {
@@ -72,7 +73,10 @@ class AboutScreen extends StatelessWidget {
               _AboutRow(
                 icon: Icons.description_outlined,
                 title: 'Terms of service',
-                onTap: () => _launch('https://astrosaathi.com/terms'),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const TrustCenterScreen()),
+                ),
               ),
               const Divider(),
               _AboutRow(

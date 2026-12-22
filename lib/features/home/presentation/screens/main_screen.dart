@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/config/app_flags.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/astro_components.dart';
 import '../../../ai/presentation/screens/astro_baba_screen.dart';
 import '../../../calendar/presentation/screens/astro_calendar_screen.dart';
+import '../../../kundli/presentation/screens/kundli_screen.dart';
 import '../../../profile/presentation/screens/profile_screen.dart';
 import '../../../reports/presentation/screens/predictions_reports_screen.dart';
 import 'home_screen.dart';
@@ -17,7 +19,7 @@ class MainScreen extends ConsumerWidget {
   static const _screens = <Widget>[
     HomeScreen(),
     AstroCalendarScreen(),
-    AstroBabaScreen(),
+    kV1FreeLaunch ? KundliScreen() : AstroBabaScreen(),
     PredictionsReportsScreen(),
     ProfileScreen(),
   ];

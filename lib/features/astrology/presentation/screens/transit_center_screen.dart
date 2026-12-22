@@ -252,7 +252,7 @@ class TransitCenterScreen extends ConsumerWidget {
                     children: [
                       Text(
                         'Retrograde influence',
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                           color: AppColors.textPrimaryLight,

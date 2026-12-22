@@ -206,7 +206,7 @@ class AnimatedCosmicReminderModal extends StatelessWidget {
                         fit: BoxFit.scaleDown,
                         child: Text(
                           'REAL-TIME COSMIC ALIGNMENT ALERT',
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             fontSize: 9.5,
                             fontWeight: FontWeight.w900,
                             letterSpacing: 0.8,
@@ -224,7 +224,7 @@ class AnimatedCosmicReminderModal extends StatelessWidget {
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.inter(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                   color: primaryTextColor,
@@ -266,7 +266,7 @@ class AnimatedCosmicReminderModal extends StatelessWidget {
                     ),
                     child: Text(
                       '★ $astroScore / 10 Score',
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.inter(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
                         color: scoreColor,
@@ -295,7 +295,7 @@ class AnimatedCosmicReminderModal extends StatelessWidget {
                         Expanded(
                           child: Text(
                             dashaContext,
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
                               color: scoreColor,
@@ -366,7 +366,7 @@ class AnimatedCosmicReminderModal extends StatelessWidget {
                         fit: BoxFit.scaleDown,
                         child: Text(
                           'Snooze 15m',
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                             color: isLight ? AppColors.textPrimaryLight : Colors.white,
@@ -404,7 +404,7 @@ class AnimatedCosmicReminderModal extends StatelessWidget {
                         fit: BoxFit.scaleDown,
                         child: Text(
                           'Acknowledge & Proceed',
-                          style: GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.bold),
+                          style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.bold),
                         ),
                       ),
                     ),

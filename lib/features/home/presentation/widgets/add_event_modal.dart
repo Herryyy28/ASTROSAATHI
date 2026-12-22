@@ -152,7 +152,7 @@ class _AddEventModalState extends ConsumerState<AddEventModal> {
                             Expanded(
                               child: Text(
                                 'Schedule Personal Event',
-                                style: GoogleFonts.outfit(
+                                style: GoogleFonts.inter(
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
                                   color: AppColors.getTextPrimary(context),
@@ -421,7 +421,7 @@ class _AddEventModalState extends ConsumerState<AddEventModal> {
                           child: Center(
                             child: Text(
                               score.toStringAsFixed(1),
-                              style: GoogleFonts.outfit(
+                              style: GoogleFonts.inter(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
                                 color: Colors.black,
@@ -436,7 +436,7 @@ class _AddEventModalState extends ConsumerState<AddEventModal> {
                             children: [
                               Text(
                                 'Astro Compatibility Score',
-                                style: GoogleFonts.outfit(
+                                style: GoogleFonts.inter(
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
                                   color: AppColors.primary,
@@ -528,7 +528,7 @@ class _AddEventModalState extends ConsumerState<AddEventModal> {
                               const SizedBox(width: 8),
                               Text(
                                 'SCHEDULE & SET REMINDER',
-                                style: GoogleFonts.outfit(
+                                style: GoogleFonts.inter(
                                   fontSize: 15,
                                   fontWeight: FontWeight.bold,
                                   color: Colors.black,

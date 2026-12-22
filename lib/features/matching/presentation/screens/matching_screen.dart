@@ -400,7 +400,7 @@ class _MatchingScreenState extends ConsumerState<MatchingScreen>
               children: [
                 Text(
                   'Compatibility',
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 21,
                     fontWeight: FontWeight.w800,
                     color: AppColors.primaryLightMode,
@@ -536,12 +536,12 @@ class _MatchingScreenState extends ConsumerState<MatchingScreen>
         indicatorWeight: 3.5,
         labelColor: AppColors.primaryLightMode,
         unselectedLabelColor: AppColors.textSecondaryLight,
-        labelStyle: GoogleFonts.outfit(
+        labelStyle: GoogleFonts.inter(
           fontSize: 13,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.5,
         ),
-        unselectedLabelStyle: GoogleFonts.outfit(
+        unselectedLabelStyle: GoogleFonts.inter(
           fontSize: 13,
           fontWeight: FontWeight.w600,
         ),
@@ -579,7 +579,7 @@ class _MatchingScreenState extends ConsumerState<MatchingScreen>
               children: [
                 Text(
                   'Guna Milan Result in Detail',
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
                     color: AppColors.getTextPrimary(context),
@@ -781,7 +781,7 @@ class _MatchingScreenState extends ConsumerState<MatchingScreen>
                     children: [
                       TextSpan(
                         text: totalScore.toStringAsFixed(1),
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           fontSize: 48,
                           fontWeight: FontWeight.w800,
                           color: AppColors.getTextPrimary(context),
@@ -790,7 +790,7 @@ class _MatchingScreenState extends ConsumerState<MatchingScreen>
                       ),
                       TextSpan(
                         text: ' / 36',
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           fontSize: 22,
                           fontWeight: FontWeight.w500,
                           color: AppColors.getTextSecondary(context),
@@ -919,7 +919,7 @@ class _MatchingScreenState extends ConsumerState<MatchingScreen>
                         children: [
                           Text(
                             'Partner 1 (Self)',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontWeight: FontWeight.bold,
                               fontSize: 13,
                             ),
@@ -1034,7 +1034,7 @@ class _MatchingScreenState extends ConsumerState<MatchingScreen>
                         children: [
                           Text(
                             'Partner 2 (Match)',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontWeight: FontWeight.bold,
                               fontSize: 13,
                             ),
@@ -1181,7 +1181,7 @@ class _MatchingScreenState extends ConsumerState<MatchingScreen>
               children: [
                 Text(
                   'Ashtakoot Compatibility Radar',
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                   ),
@@ -1287,7 +1287,7 @@ class _MatchingScreenState extends ConsumerState<MatchingScreen>
             },
             title: Text(
               '${match.firstProfile.name} & ${match.secondProfile.name}',
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.inter(
                 fontWeight: FontWeight.bold,
                 fontSize: 16,
               ),
@@ -1343,7 +1343,7 @@ class _MatchingScreenState extends ConsumerState<MatchingScreen>
         children: [
           Text(
             title,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.inter(
               fontSize: 18,
               fontWeight: FontWeight.bold,
               color: AppColors.primaryLightMode,

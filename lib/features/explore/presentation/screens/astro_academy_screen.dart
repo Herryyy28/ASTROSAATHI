@@ -122,7 +122,7 @@ class _AstroAcademyScreenState extends State<AstroAcademyScreen> {
                         children: [
                           Text(
                             'Astrology Academy & Glossary',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 20,
                               fontWeight: FontWeight.bold,
                               color: AppColors.getTextPrimary(context),
@@ -165,7 +165,7 @@ class _AstroAcademyScreenState extends State<AstroAcademyScreen> {
                                 children: [
                                   Text(
                                     _isExpertMode ? 'Expert Mode Active' : 'Beginner Mode Active',
-                                    style: GoogleFonts.outfit(
+                                    style: GoogleFonts.inter(
                                       fontSize: 14,
                                       fontWeight: FontWeight.bold,
                                       color: AppColors.getTextPrimary(context),
@@ -238,7 +238,7 @@ class _AstroAcademyScreenState extends State<AstroAcademyScreen> {
                                 children: [
                                   Text(
                                     topic.title,
-                                    style: GoogleFonts.outfit(
+                                    style: GoogleFonts.inter(
                                       fontSize: 15,
                                       fontWeight: FontWeight.bold,
                                       color: AppColors.getTextPrimary(context),

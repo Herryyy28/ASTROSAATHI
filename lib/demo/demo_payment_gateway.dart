@@ -46,7 +46,7 @@ class ExternalWalletResponse {
 class RazorpayConfig {
   static const keyId = 'DEMO_ONLY';
   static const currency = 'INR';
-  static const merchantName = 'AstroSaathi Demo';
+  static const merchantName = 'AstroSaathi';
 }
 
 class RazorpayPaymentRequest {

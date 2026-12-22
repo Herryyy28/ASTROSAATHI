@@ -5,17 +5,15 @@ import 'package:flutter_animate/flutter_animate.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/glass_card.dart';
-import '../../../../core/widgets/shimmer_loader.dart';
-import '../../../../core/widgets/error_state_widget.dart';
 import '../../../../core/widgets/responsive_layout.dart';
 import '../../../../core/widgets/astro_components.dart';
 import '../../../../core/theme/utils/responsive.dart';
 import '../../../../core/providers/astrology_provider.dart';
 import '../../../../core/providers/profile_provider.dart';
+import '../../../../core/services/share_card_service.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../astrology/presentation/screens/chart_patterns_screen.dart';
 import '../../../astrology/presentation/widgets/birth_chart_card.dart';
-import '../widgets/interactive_dasha_timeline.dart';
 import '../../../profile/presentation/widgets/profile_switcher_modal.dart';
 import 'new_kundli_input_screen.dart';
 
@@ -53,12 +51,12 @@ class KundliScreen extends ConsumerWidget {
           gradient: isLight ? null : AppColors.cosmicRadialGradient,
         ),
         child: SafeArea(
-          bottom: false,
+          bottom: true,
           child: ResponsiveLayout(
             child: Column(
               children: [
                 // ── Header ─────────────────────────────────
-                _buildHeader(context, activeProfile, l10n),
+                _buildHeader(context, ref, activeProfile, l10n),
 
                 // ── Tab Selector ───────────────────────────
                 _buildTabSelector(context, ref, tabs, selectedTab),
@@ -82,15 +80,15 @@ class KundliScreen extends ConsumerWidget {
                                   const SizedBox(height: 16),
                                   Text(
                                     'Birth Details Required',
-                                    style: GoogleFonts.outfit(
+                                    style: GoogleFonts.inter(
                                       fontSize: 20,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.getTextPrimary(context),
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.textPrimaryLight,
                                     ),
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
-                                    'Please set up your exact Date of Birth, Time, and Birthplace to generate your personalized demo Vedic Kundli.',
+                                    'Please set up your exact Date of Birth, Time, and Birthplace to generate your Vedic Kundli.',
                                     textAlign: TextAlign.center,
                                     style: GoogleFonts.inter(
                                       fontSize: 14,
@@ -139,14 +137,14 @@ class KundliScreen extends ConsumerWidget {
                         )
                       : chartAsync.when(
                           loading: () => const Padding(
-                            padding: EdgeInsets.all(24),
-                            child: ShimmerLoader(itemCount: 4, itemHeight: 100),
-                          ),
-                          error: (error, stack) => ErrorStateWidget(
-                            message: error.toString().replaceFirst(
-                              'Exception: ',
-                              '',
+                            padding: EdgeInsets.all(20),
+                            child: AstroLoadingState(
+                              label: 'Calculating your birth chart…',
                             ),
+                          ),
+                          error: (error, stack) => AstroErrorState(
+                            message:
+                                'We could not calculate your chart. Please check your birth details and try again.',
                             onRetry: () => ref.invalidate(birthChartProvider),
                           ),
                           data: (chartData) => _buildTabContent(
@@ -168,6 +166,7 @@ class KundliScreen extends ConsumerWidget {
 
   Widget _buildHeader(
     BuildContext context,
+    WidgetRef ref,
     BirthProfileData profile,
     AppLocalizations l10n,
   ) {
@@ -185,6 +184,7 @@ class KundliScreen extends ConsumerWidget {
               ),
               style: IconButton.styleFrom(
                 backgroundColor: AppColors.surfaceLight,
+                minimumSize: const Size(48, 48),
               ),
             ),
             const SizedBox(width: 8),
@@ -226,6 +226,34 @@ class KundliScreen extends ConsumerWidget {
               ],
             ),
           ),
+          IconButton(
+            tooltip: 'Share Kundli summary',
+            onPressed: () {
+              final chart = ref.read(birthChartProvider).valueOrNull;
+              final rashi = (chart?['rashi'] as Map?)?['name']?.toString();
+              final lagna = chart?['ascendant']?.toString();
+              final nak = (chart?['nakshatra'] as Map?)?['name']?.toString();
+              ShareCardService.shareKundliSummary(
+                name: profile.name.isEmpty ? 'AstroSaathi User' : profile.name,
+                dob: profile.dob,
+                birthTime: profile.birthTimeUnknown
+                    ? 'Time unknown'
+                    : profile.birthTime,
+                birthPlace: profile.birthPlace,
+                moonSign: rashi,
+                ascendant: lagna,
+                nakshatra: nak,
+              );
+            },
+            icon: const Icon(
+              Icons.share_outlined,
+              size: 20,
+              color: AppColors.primaryLightMode,
+            ),
+            style: IconButton.styleFrom(
+              minimumSize: const Size(44, 44),
+            ),
+          ),
           InkWell(
             onTap: () => ProfileSwitcherModal.show(context),
             borderRadius: BorderRadius.circular(16),
@@ -250,7 +278,7 @@ class KundliScreen extends ConsumerWidget {
                   const SizedBox(width: 4),
                   Text(
                     'Switch',
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.inter(
                       fontSize: 11.5,
                       fontWeight: FontWeight.bold,
                       color: AppColors.getPrimary(context),
@@ -305,7 +333,7 @@ class KundliScreen extends ConsumerWidget {
               ),
               child: Text(
                 tabs[index],
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.inter(
                   fontSize: 13,
                   fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
                   color: isActive
@@ -426,7 +454,7 @@ class KundliScreen extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       entry.key.toString(),
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.inter(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                         color: AppColors.textPrimaryLight,
@@ -437,7 +465,7 @@ class KundliScreen extends ConsumerWidget {
                     value.toStringAsFixed(
                       value == value.roundToDouble() ? 0 : 1,
                     ),
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.inter(
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
                       color: AppColors.primaryLightMode,
@@ -498,7 +526,7 @@ class KundliScreen extends ConsumerWidget {
                 // Key Planets Summary
                 Text(
                   '${l10n.tabPlanets} ${l10n.tabOverview}',
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: AppColors.getTextPrimary(context),
@@ -571,7 +599,7 @@ class KundliScreen extends ConsumerWidget {
                         Text(
                           item.$1,
                           style: GoogleFonts.inter(
-                            fontSize: 10.5,
+                            fontSize: 11,
                             color: AppColors.textSecondaryLight,
                           ),
                         ),
@@ -580,7 +608,7 @@ class KundliScreen extends ConsumerWidget {
                           item.$3,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                             color: AppColors.textPrimaryLight,
@@ -647,7 +675,7 @@ class KundliScreen extends ConsumerWidget {
                 const SizedBox(height: 4),
                 Text(
                   '$ascendant Rising',
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
                     color: AppColors.getTextPrimary(context),
@@ -910,7 +938,7 @@ class KundliScreen extends ConsumerWidget {
                           const SizedBox(width: 8),
                           Text(
                             l10n.currentPeriod.toUpperCase(),
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               color: AppColors.secondary,
@@ -922,7 +950,7 @@ class KundliScreen extends ConsumerWidget {
                       const SizedBox(height: 16),
                       Text(
                         '$mahadasha Mahadasha',
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           fontSize: 22,
                           fontWeight: FontWeight.w700,
                           color: AppColors.getTextPrimary(context),
@@ -1010,7 +1038,16 @@ class KundliScreen extends ConsumerWidget {
                 const SizedBox(height: 16),
 
                 // Interactive Dasha Tree
-                const InteractiveDashaTimeline(),
+                for (final period
+                    in (dasha['timeline'] as List<dynamic>? ?? []))
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    selected: period['planet'] == mahadasha,
+                    title: Text('${period['planet']} Mahadasha'),
+                    subtitle: Text(
+                      '${period['startDate']} → ${period['endDate']}',
+                    ),
+                  ),
               ],
             ),
           ),
@@ -1048,7 +1085,7 @@ class KundliScreen extends ConsumerWidget {
               const SizedBox(height: 16),
               Text(
                 'Yoga & Dosha analysis will appear here',
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.inter(
                   fontSize: 16,
                   color: AppColors.getTextSecondary(context),
                 ),
@@ -1110,7 +1147,7 @@ class KundliScreen extends ConsumerWidget {
                     children: [
                       Text(
                         name,
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: AppColors.getTextPrimary(context),
@@ -1147,7 +1184,7 @@ class KundliScreen extends ConsumerWidget {
                   ),
                   child: Text(
                     present ? (isYoga ? 'Active' : 'Present') : 'Absent',
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.inter(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: present
@@ -1187,7 +1224,7 @@ class KundliScreen extends ConsumerWidget {
               const SizedBox(height: 16),
               Text(
                 'Personalized remedies based on your Kundli will appear here',
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.inter(
                   fontSize: 16,
                   color: AppColors.getTextSecondary(context),
                 ),
@@ -1236,7 +1273,7 @@ class KundliScreen extends ConsumerWidget {
                     children: [
                       Text(
                         name,
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: AppColors.getTextPrimary(context),
@@ -1341,7 +1378,7 @@ class _ProgressiveDisclosureCardState
                           Expanded(
                             child: Text(
                               widget.title,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: GoogleFonts.inter(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.getTextPrimary(context),
@@ -1359,8 +1396,8 @@ class _ProgressiveDisclosureCardState
                             ),
                             child: Text(
                               widget.badge,
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 10,
+                              style: GoogleFonts.inter(
+                                fontSize: 11,
                                 fontWeight: FontWeight.w700,
                                 color: widget.badgeColor,
                               ),
@@ -1371,7 +1408,7 @@ class _ProgressiveDisclosureCardState
                       const SizedBox(height: 4),
                       Text(
                         widget.subtitle,
-                        style: GoogleFonts.plusJakartaSans(
+                        style: GoogleFonts.inter(
                           fontSize: 13,
                           color: AppColors.getTextSecondary(context),
                         ),
@@ -1408,7 +1445,7 @@ class _ProgressiveDisclosureCardState
                       children: [
                         Text(
                           widget.whatThisMeansLabel,
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
                             color: AppColors.primary,
@@ -1470,7 +1507,7 @@ class _ProgressiveDisclosureCardState
                   ),
                   child: Text(
                     widget.technicalDetails,
-                    style: GoogleFonts.jetBrainsMono(
+                    style: GoogleFonts.inter(
                       fontSize: 11,
                       color: AppColors.getTextMuted(context),
                       height: 1.5,

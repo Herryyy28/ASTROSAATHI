@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../../core/config/app_flags.dart';
 import '../../../../core/providers/profile_provider.dart';
 import '../../../../core/providers/subscription_provider.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -41,10 +42,14 @@ class PredictionsReportsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final isPremium = ref.watch(subscriptionProvider).isPremium;
+    final bottomPad = isEmbedded
+        ? 28.0
+        : 28.0 + MediaQuery.paddingOf(context).bottom;
     final content = CustomScrollView(
       slivers: [
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+          padding: EdgeInsets.fromLTRB(20, 0, 20, bottomPad),
           sliver: SliverList(
             delegate: SliverChildListDelegate([
               const AstroPrimaryHeader(
@@ -54,11 +59,21 @@ class PredictionsReportsScreen extends ConsumerWidget {
                 subtitle: 'Deep readings written around your birth chart',
               ),
               const SizedBox(height: 8),
-              ..._groups.entries.expand(
+              ..._groups.entries
+                  .map(
+                    (e) => MapEntry(
+                      e.key,
+                      kV1FreeLaunch
+                          ? e.value.where((r) => !r.$2).toList()
+                          : e.value,
+                    ),
+                  )
+                  .where((e) => e.value.isNotEmpty)
+                  .expand(
                 (group) => [
                   Text(
                     group.key,
-                    style: const TextStyle(
+                    style: GoogleFonts.inter(
                       fontSize: 17,
                       fontWeight: FontWeight.w600,
                       color: AppColors.textPrimaryLight,
@@ -74,7 +89,7 @@ class PredictionsReportsScreen extends ConsumerWidget {
                           crossAxisCount: 2,
                           crossAxisSpacing: 10,
                           mainAxisSpacing: 10,
-                          childAspectRatio: 1.47,
+                          mainAxisExtent: 114,
                         ),
                     itemBuilder: (_, i) {
                       final report = group.value[i];
@@ -82,9 +97,7 @@ class PredictionsReportsScreen extends ConsumerWidget {
                         title: report.$1,
                         subtitle: _reportDescription(report.$1),
                         icon: _reportIcon(report.$1),
-                        locked:
-                            report.$2 &&
-                            !ref.read(subscriptionProvider).isPremium,
+                        locked: report.$2 && !isPremium,
                         onTap: () => _open(context, ref, report.$1, report.$2),
                       );
                     },
@@ -101,7 +114,7 @@ class PredictionsReportsScreen extends ConsumerWidget {
         ? content
         : Material(
             color: AppColors.backgroundLight,
-            child: SafeArea(bottom: false, child: content),
+            child: SafeArea(bottom: true, child: content),
           );
   }
 

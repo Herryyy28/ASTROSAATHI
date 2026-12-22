@@ -122,7 +122,7 @@ class _FutureEventRadarScreenState extends State<FutureEventRadarScreen> {
                               Flexible(
                                 child: Text(
                                   'Future Event Radar',
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 18,
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.getTextPrimary(context),
@@ -143,7 +143,7 @@ class _FutureEventRadarScreenState extends State<FutureEventRadarScreen> {
                                 ),
                                 child: Text(
                                   '90 DAYS',
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 9,
                                     fontWeight: FontWeight.w900,
                                     color: Colors.white,
@@ -182,7 +182,7 @@ class _FutureEventRadarScreenState extends State<FutureEventRadarScreen> {
                             setState(() => _selectedFilterDays = days),
                         label: Text(
                           'Next $days Days',
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             fontSize: 12,
                             fontWeight: isSelected
                                 ? FontWeight.bold
@@ -252,7 +252,7 @@ class _FutureEventRadarScreenState extends State<FutureEventRadarScreen> {
                                 Expanded(
                                   child: Text(
                                     item['date'] as String,
-                                    style: GoogleFonts.outfit(
+                                    style: GoogleFonts.inter(
                                       fontSize: 13,
                                       fontWeight: FontWeight.bold,
                                       color: displayAccentColor,
@@ -288,7 +288,7 @@ class _FutureEventRadarScreenState extends State<FutureEventRadarScreen> {
 
                             Text(
                               item['title'] as String,
-                              style: GoogleFonts.outfit(
+                              style: GoogleFonts.inter(
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.getTextPrimary(context),
@@ -329,7 +329,7 @@ class _FutureEventRadarScreenState extends State<FutureEventRadarScreen> {
                                     ),
                                     label: Text(
                                       'Schedule Event',
-                                      style: GoogleFonts.outfit(
+                                      style: GoogleFonts.inter(
                                         fontSize: 11,
                                         color: displayAccentColor,
                                         fontWeight: FontWeight.bold,
@@ -373,7 +373,7 @@ class _FutureEventRadarScreenState extends State<FutureEventRadarScreen> {
                                     ),
                                     label: Text(
                                       'Ask AI',
-                                      style: GoogleFonts.outfit(
+                                      style: GoogleFonts.inter(
                                         fontSize: 11,
                                         fontWeight: FontWeight.bold,
                                         color: isLight

@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../../core/theme/app_colors.dart';
+import '../../../../../core/widgets/astro_components.dart';
 import '../../../../../core/widgets/glass_card.dart';
 import '../../../../../core/providers/profile_provider.dart';
 import '../../../../../core/providers/subscription_provider.dart';
@@ -20,22 +21,14 @@ class DataPrivacyScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       backgroundColor: AppColors.backgroundLight,
-      appBar: AppBar(
-        backgroundColor: AppColors.backgroundLight,
-        elevation: 0,
-        title: Text(
-          'Data Privacy & Sovereignty',
-          style: GoogleFonts.outfit(
-            fontWeight: FontWeight.w600,
-            color: AppColors.getTextPrimary(context),
-          ),
-        ),
-        iconTheme: IconThemeData(color: AppColors.getTextPrimary(context)),
+      appBar: AstroAppBar(
+        title: 'Data Privacy',
+        onBack: () => Navigator.maybePop(context),
       ),
-      body: Container(
-        color: AppColors.backgroundLight,
+      body: SafeArea(
+        top: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
           children: [
             const Icon(
               Icons.shield_rounded,
@@ -46,7 +39,7 @@ class DataPrivacyScreen extends ConsumerWidget {
             Text(
               'Your Data is Secure & Private',
               textAlign: TextAlign.center,
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.inter(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
                 color: AppColors.getTextPrimary(context),
@@ -108,7 +101,7 @@ class DataPrivacyScreen extends ConsumerWidget {
               icon: const Icon(Icons.download_rounded),
               label: Text(
                 'Export My Astrological Data (JSON)',
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.inter(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
                 ),
@@ -125,7 +118,7 @@ class DataPrivacyScreen extends ConsumerWidget {
               ),
               label: Text(
                 'Delete All My Data & Account',
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.inter(
                   color: AppColors.error,
                   fontWeight: FontWeight.bold,
                   fontSize: 15,
@@ -162,7 +155,7 @@ class DataPrivacyScreen extends ConsumerWidget {
             children: [
               Text(
                 title,
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.inter(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                   color: AppColors.getTextPrimary(context),
@@ -222,7 +215,7 @@ class DataPrivacyScreen extends ConsumerWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           'Your Astrological Data Export',
-          style: GoogleFonts.outfit(
+          style: GoogleFonts.inter(
             fontWeight: FontWeight.bold,
             color: AppColors.getTextPrimary(context),
           ),
@@ -303,7 +296,7 @@ class DataPrivacyScreen extends ConsumerWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           'Delete Account & Data?',
-          style: GoogleFonts.outfit(
+          style: GoogleFonts.inter(
             fontWeight: FontWeight.bold,
             color: AppColors.getTextPrimary(context),
           ),
@@ -321,7 +314,7 @@ class DataPrivacyScreen extends ConsumerWidget {
             onPressed: () => Navigator.pop(dialogContext),
             child: Text(
               'Cancel',
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.inter(
                 color: AppColors.getTextSecondary(context),
               ),
             ),

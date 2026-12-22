@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
+import '../../../../core/config/app_flags.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/glass_card.dart';
 import '../../../../core/widgets/responsive_layout.dart';
@@ -410,7 +411,17 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     ];
 
     // Filter & Sort features alphabetically (A-Z)
+    const hiddenInV1Titles = {
+      'Scenario Simulator',
+      'Human Design',
+      'Astro Research Mode',
+      'Astrocartography',
+    };
     final filteredFeatures = allFeatures.where((item) {
+      if (kV1FreeLaunch) {
+        if (item['isVip'] == true) return false;
+        if (hiddenInV1Titles.contains(item['title'])) return false;
+      }
       if (_filter == ExploreFilter.vipOnly) return item['isVip'] == true;
       if (_filter == ExploreFilter.freeOnly) return item['isVip'] == false;
       return true;
@@ -545,7 +556,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                                           const SizedBox(width: 10),
                                           Text(
                                             'All Features',
-                                            style: GoogleFonts.outfit(
+                                            style: GoogleFonts.inter(
                                               fontSize: 13,
                                               fontWeight: _filter == ExploreFilter.all ? FontWeight.bold : FontWeight.w500,
                                             ),
@@ -561,7 +572,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                                           const SizedBox(width: 10),
                                           Text(
                                             'VIP Exclusives Only',
-                                            style: GoogleFonts.outfit(
+                                            style: GoogleFonts.inter(
                                               fontSize: 13,
                                               fontWeight: _filter == ExploreFilter.vipOnly ? FontWeight.bold : FontWeight.w500,
                                             ),
@@ -577,7 +588,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                                           const SizedBox(width: 10),
                                           Text(
                                             'Free Tools Only',
-                                            style: GoogleFonts.outfit(
+                                            style: GoogleFonts.inter(
                                               fontSize: 13,
                                               fontWeight: _filter == ExploreFilter.freeOnly ? FontWeight.bold : FontWeight.w500,
                                             ),
@@ -595,7 +606,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
 
                         Text(
                           l10n.exploreTitle,
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             fontSize: 24,
                             fontWeight: FontWeight.w800,
                             color: Theme.of(context).textTheme.titleLarge?.color ?? AppColors.textPrimaryDark,
@@ -769,7 +780,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                                 Flexible(
                                   child: Text(
                                     item['title'],
-                                    style: GoogleFonts.outfit(
+                                    style: GoogleFonts.inter(
                                       fontSize: 15,
                                       fontWeight: FontWeight.bold,
                                       color: AppColors.getTextPrimary(context),
@@ -843,7 +854,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     ),
                     title: Text(
                       cat,
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.inter(
                         fontSize: 13.5,
                         fontWeight: FontWeight.bold,
                         color: AppColors.getTextPrimary(context),
@@ -899,7 +910,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                                   Expanded(
                                     child: Text(
                                       item['title'],
-                                      style: GoogleFonts.outfit(
+                                      style: GoogleFonts.inter(
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.bold,
                                         color: AppColors.getTextPrimary(context),
@@ -915,7 +926,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                                       ),
                                       child: Text(
                                         'VIP',
-                                        style: GoogleFonts.outfit(
+                                        style: GoogleFonts.inter(
                                           fontSize: 8.5,
                                           fontWeight: FontWeight.bold,
                                           color: Colors.black,
@@ -1016,7 +1027,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 const SizedBox(height: 4),
                 Text(
                   'Daily Drik Panchang',
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: Theme.of(context).textTheme.titleLarge?.color ?? AppColors.textPrimaryDark,
@@ -1093,7 +1104,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               children: [
                 Text(
                   title,
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 11.5,
                     fontWeight: FontWeight.bold,
                     color: Theme.of(context).textTheme.titleMedium?.color ?? AppColors.textPrimaryDark,
@@ -1164,7 +1175,7 @@ class AnimatedVipBadge extends StatelessWidget {
         children: [
           Text(
             textLabel,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.inter(
               fontSize: 9,
               fontWeight: FontWeight.w900,
               color: isProfessional ? Colors.white : Colors.black,

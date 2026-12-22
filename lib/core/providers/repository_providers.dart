@@ -20,8 +20,15 @@ import '../repositories/mocks/mock_consultation_repository.dart';
 import '../repositories/mocks/mock_ai_kundli_repository.dart';
 import '../repositories/mocks/mock_subscription_repository.dart';
 
+// Network API Client
+import '../network/astro_api_client.dart';
+
 // Global flag to toggle between mock mode and real NestJS API mode
 final useMockRepositoriesProvider = StateProvider<bool>((ref) => true);
+
+final astroApiClientProvider = Provider<AstroApiClient>((ref) {
+  return AstroApiClient();
+});
 
 final authRepoProvider = Provider<IAuthRepository>((ref) {
   return MockAuthRepository();

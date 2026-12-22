@@ -6,8 +6,9 @@ import '../../../../core/providers/profile_provider.dart';
 import '../../../../core/providers/subscription_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/astro_components.dart';
-import '../../../subscription/presentation/screens/premium_upgrade_modal.dart';
+import '../../../subscription/presentation/widgets/subscription_paywall_sheet.dart';
 import '../providers/astro_baba_provider.dart';
+import '../widgets/ai_memory_modal.dart';
 
 class AstroBabaScreen extends ConsumerStatefulWidget {
   const AstroBabaScreen({super.key, this.initialMessage});
@@ -42,7 +43,13 @@ class _AstroBabaScreenState extends ConsumerState<AstroBabaScreen> {
     if (query.isEmpty) return;
     final subscription = ref.read(subscriptionProvider.notifier);
     if (!subscription.canAskAiQuery()) {
-      if (mounted) PremiumUpgradeModal.show(context);
+      if (mounted) {
+        SubscriptionPaywallSheet.show(
+          context,
+          reason:
+              'You used your 3 free AI chats today. Subscribe to unlock unlimited chats & remove all ads.',
+        );
+      }
       return;
     }
     _controller.clear();
@@ -83,37 +90,63 @@ class _AstroBabaScreenState extends ConsumerState<AstroBabaScreen> {
               eyebrow: 'Chart intelligence',
               title: 'Ask AstroSaathi',
               subtitle: 'Your chart-aware astrology guide',
-              trailing: Container(
-                constraints: const BoxConstraints(minHeight: 34),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.softLavender,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.auto_awesome_rounded,
-                      size: 14,
-                      color: AppColors.primaryLightMode,
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    constraints: const BoxConstraints(minHeight: 34),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 7,
                     ),
-                    const SizedBox(width: 6),
-                    Text(
-                      remaining > 100
-                          ? 'Premium'
-                          : '${remaining.clamp(0, 3)} questions left',
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.primaryLightMode,
+                    decoration: BoxDecoration(
+                      color: AppColors.softLavender,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.auto_awesome_rounded,
+                          size: 14,
+                          color: AppColors.primaryLightMode,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          remaining > 100
+                              ? 'Premium'
+                              : '${remaining.clamp(0, 3)} left',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.primaryLightMode,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Tooltip(
+                    message: 'Manage AI Memory & History',
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () => AiMemoryModal.show(context),
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 34, minWidth: 34),
+                        padding: const EdgeInsets.all(7),
+                        decoration: BoxDecoration(
+                          color: AppColors.softLavender,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: const Icon(
+                          Icons.psychology_alt_rounded,
+                          size: 18,
+                          color: AppColors.primaryLightMode,
+                        ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
             Expanded(
@@ -237,48 +270,385 @@ class _AstroBabaScreenState extends ConsumerState<AstroBabaScreen> {
     return values.toSet().take(5).toList();
   }
 
-  Widget _bubble(ChatMessage message) => Align(
-    alignment: message.isUser ? Alignment.centerRight : Alignment.centerLeft,
-    child: Container(
-      constraints: const BoxConstraints(maxWidth: 310),
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
-      decoration: BoxDecoration(
-        color: message.isUser
-            ? AppColors.secondary
-            : message.isError
-            ? AppColors.softLavender
-            : AppColors.surfaceLight,
-        borderRadius: BorderRadius.only(
-          topLeft: const Radius.circular(20),
-          topRight: const Radius.circular(20),
-          bottomLeft: Radius.circular(message.isUser ? 20 : 5),
-          bottomRight: Radius.circular(message.isUser ? 5 : 20),
+  Widget _bubble(ChatMessage message) {
+    final aiData = message.aiData;
+    final hasCitations = aiData != null && aiData.citations.isNotEmpty;
+    final isNoEvidence = aiData != null && !aiData.evidenceAvailable;
+
+    return Align(
+      alignment: message.isUser ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        constraints: BoxConstraints(maxWidth: hasCitations ? 340 : 310),
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+        decoration: BoxDecoration(
+          color: message.isUser
+              ? AppColors.secondary
+              : message.isError
+                  ? AppColors.softLavender
+                  : AppColors.surfaceLight,
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(20),
+            topRight: const Radius.circular(20),
+            bottomLeft: Radius.circular(message.isUser ? 20 : 5),
+            bottomRight: Radius.circular(message.isUser ? 5 : 20),
+          ),
+          border: message.isUser ? null : Border.all(color: AppColors.borderLight),
+          boxShadow: message.isUser
+              ? null
+              : [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
         ),
-        border: message.isUser
-            ? null
-            : Border.all(color: AppColors.borderLight),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (!message.isUser && aiData != null) ...[
+              Container(
+                margin: const EdgeInsets.only(bottom: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: (aiData.uncertaintyFlags?['isChartMissing'] == true)
+                      ? Colors.amber.withValues(alpha: 0.15)
+                      : const Color(0xFFE8F5E9),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      (aiData.uncertaintyFlags?['isChartMissing'] == true)
+                          ? Icons.cloud_outlined
+                          : Icons.verified_user_rounded,
+                      size: 11,
+                      color: (aiData.uncertaintyFlags?['isChartMissing'] == true)
+                          ? const Color(0xFFB78103)
+                          : const Color(0xFF2E7D32),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      (aiData.uncertaintyFlags?['isChartMissing'] == true)
+                          ? 'General Transit • Chart Not Provided'
+                          : 'Verified Birth Chart Grounded',
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w600,
+                        color: (aiData.uncertaintyFlags?['isChartMissing'] == true)
+                            ? const Color(0xFFB78103)
+                            : const Color(0xFF2E7D32),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            Text(
+              message.text,
+              style: TextStyle(
+                height: 1.45,
+                fontSize: 14,
+                color: message.isUser ? Colors.white : AppColors.textPrimaryLight,
+              ),
+            ),
+            if (message.isError)
+              Padding(
+                padding: const EdgeInsets.only(top: 6.0),
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    foregroundColor: AppColors.primaryLightMode,
+                    side: const BorderSide(color: AppColors.primaryLightMode),
+                  ),
+                  icon: const Icon(Icons.refresh_rounded, size: 14),
+                  label: const Text('Retry', style: TextStyle(fontSize: 12)),
+                  onPressed: () =>
+                      ref.read(astroBabaProvider.notifier).retryLastError(),
+                ),
+              ),
+            if (isNoEvidence) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF3CD),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: const Color(0xFFFFEEBA)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: const [
+                    Icon(Icons.info_outline, size: 14, color: Color(0xFF856404)),
+                    SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'No direct scripture found in verified classical index. Answer formulated from fundamental Jyotish principles.',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFF856404),
+                          height: 1.3,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            if (hasCitations) ...[
+              const SizedBox(height: 12),
+              _buildCitationsSection(aiData),
+            ],
+            if (aiData != null && aiData.actions.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: aiData.actions.take(2).map((act) => Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.softLavender.withValues(alpha: 0.6),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.check_circle_outline, size: 12, color: AppColors.primaryLightMode),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          act,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.primaryLightMode,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                )).toList(),
+              ),
+            ],
+            if (aiData != null && aiData.followUpQuestions.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              const Text(
+                'EXPLORE DEEPER:',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.5,
+                  color: AppColors.secondary,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 6,
+                runSpacing: 5,
+                children: aiData.followUpQuestions.map((q) => InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => _send(q),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: AppColors.softLavender,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: AppColors.primaryLightMode.withValues(alpha: 0.25),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.chat_bubble_outline_rounded,
+                          size: 11,
+                          color: AppColors.primaryLightMode,
+                        ),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            q,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.textPrimaryLight,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )).toList(),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCitationsSection(AstroBabaResponse aiData) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(
+              Icons.menu_book_rounded,
+              size: 14,
+              color: AppColors.actionPurple,
+            ),
+            const SizedBox(width: 6),
+            const Text(
+              'VERIFIED SCRIPTURAL CITATIONS',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.5,
+                color: AppColors.actionPurple,
+              ),
+            ),
+            const Spacer(),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: AppColors.softLavender,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                '${aiData.citations.length} Sources',
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.primaryLightMode,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        ...aiData.citations.map((c) => _buildCitationItem(c)),
+        if (aiData.disagreements.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.amber.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.amber.withValues(alpha: 0.3)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.compare_arrows_rounded, size: 14, color: Colors.deepOrange),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    aiData.disagreements.first,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Color(0xFF7A4100),
+                      height: 1.3,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildCitationItem(BookCitation citation) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: AppColors.backgroundLight,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.borderLight),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  citation.bookTitle,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimaryLight,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppColors.softLavender,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  'p. ${citation.pageNumber}',
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primaryLightMode,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
           Text(
-            message.text,
-            style: TextStyle(
-              height: 1.45,
-              color: message.isUser ? Colors.white : AppColors.textPrimaryLight,
+            '${citation.author} • ${citation.chapter}',
+            style: const TextStyle(
+              fontSize: 11,
+              fontStyle: FontStyle.italic,
+              color: AppColors.secondary,
             ),
           ),
-          if (message.isError)
-            TextButton(
-              onPressed: () =>
-                  ref.read(astroBabaProvider.notifier).retryLastError(),
-              child: const Text('Retry'),
+          if (citation.shloka != null && citation.shloka!.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF9E6),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: const Color(0xFFFFECC0)),
+              ),
+              child: Text(
+                citation.shloka!,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF6B4500),
+                  fontFamily: 'serif',
+                  height: 1.35,
+                ),
+              ),
             ),
+          ],
+          const SizedBox(height: 6),
+          Text(
+            citation.translation,
+            style: const TextStyle(
+              fontSize: 11.5,
+              color: AppColors.textPrimaryLight,
+              height: 1.35,
+            ),
+          ),
         ],
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _TypingDots extends StatefulWidget {

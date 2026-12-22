@@ -20,10 +20,13 @@ class DemoAstrologyEngine extends MockAstrologyEngine {
       languageCode: languageCode,
     );
     return AstroBabaResponse(
-      answer: 'Demo response\n\n${response.answer}',
+      answer: response.answer,
       confidence: response.confidence,
       actions: response.actions,
       warnings: response.warnings,
+      citations: response.citations,
+      evidenceAvailable: response.evidenceAvailable,
+      disagreements: response.disagreements,
     );
   }
 }

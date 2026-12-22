@@ -64,7 +64,7 @@ class ProfileSwitcherModal extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       'Switch Active Profile',
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.inter(
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
                         color: AppColors.getTextPrimary(context),
@@ -142,7 +142,7 @@ class ProfileSwitcherModal extends ConsumerWidget {
                                 profile.name.isNotEmpty
                                     ? profile.name[0].toUpperCase()
                                     : '✦',
-                                style: GoogleFonts.outfit(
+                                style: GoogleFonts.inter(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w700,
                                   color: isActive
@@ -164,7 +164,7 @@ class ProfileSwitcherModal extends ConsumerWidget {
                                     Flexible(
                                       child: Text(
                                         profile.name,
-                                        style: GoogleFonts.outfit(
+                                        style: GoogleFonts.inter(
                                           fontSize: 16,
                                           fontWeight: FontWeight.w700,
                                           color: AppColors.getTextPrimary(
@@ -197,7 +197,7 @@ class ProfileSwitcherModal extends ConsumerWidget {
                                         ),
                                         child: Text(
                                           'Primary',
-                                          style: GoogleFonts.outfit(
+                                          style: GoogleFonts.inter(
                                             fontSize: 9,
                                             fontWeight: FontWeight.w700,
                                             color: AppColors.primary,
@@ -240,7 +240,7 @@ class ProfileSwitcherModal extends ConsumerWidget {
                                   const SizedBox(width: 4),
                                   Text(
                                     'Active',
-                                    style: GoogleFonts.outfit(
+                                    style: GoogleFonts.inter(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,
                                       color: Colors.white,

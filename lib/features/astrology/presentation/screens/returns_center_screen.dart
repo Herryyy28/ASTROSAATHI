@@ -64,7 +64,7 @@ class _ReturnsCenterScreenState extends State<ReturnsCenterScreen> {
                               Flexible(
                                 child: Text(
                                   'Solar & Lunar Returns',
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 18,
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.getTextPrimary(context),
@@ -85,7 +85,7 @@ class _ReturnsCenterScreenState extends State<ReturnsCenterScreen> {
                                 ),
                                 child: Text(
                                   'ANNUAL & MONTHLY',
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 9,
                                     fontWeight: FontWeight.w900,
                                     color: Colors.white,
@@ -125,7 +125,7 @@ class _ReturnsCenterScreenState extends State<ReturnsCenterScreen> {
                         ),
                         label: Text(
                           'Solar Return (Yearly)',
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                           ),
@@ -147,7 +147,7 @@ class _ReturnsCenterScreenState extends State<ReturnsCenterScreen> {
                         ),
                         label: Text(
                           'Lunar Return (Monthly)',
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                           ),
@@ -178,7 +178,7 @@ class _ReturnsCenterScreenState extends State<ReturnsCenterScreen> {
                                 Expanded(
                                   child: Text(
                                     'SOLAR RETURN 2026 (VARSHAPHAL)',
-                                    style: GoogleFonts.outfit(
+                                    style: GoogleFonts.inter(
                                       fontSize: 11,
                                       fontWeight: FontWeight.bold,
                                       color: AppColors.pink,
@@ -201,7 +201,7 @@ class _ReturnsCenterScreenState extends State<ReturnsCenterScreen> {
                                   ),
                                   child: Text(
                                     'Oct 14, 2026 • 04:12 PM',
-                                    style: GoogleFonts.outfit(
+                                    style: GoogleFonts.inter(
                                       fontSize: 10,
                                       fontWeight: FontWeight.bold,
                                       color: AppColors.pink,
@@ -213,7 +213,7 @@ class _ReturnsCenterScreenState extends State<ReturnsCenterScreen> {
                             const SizedBox(height: 12),
                             Text(
                               'Yearly Theme: Executive Leadership & Financial Expansion',
-                              style: GoogleFonts.outfit(
+                              style: GoogleFonts.inter(
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.getTextPrimary(context),
@@ -243,7 +243,7 @@ class _ReturnsCenterScreenState extends State<ReturnsCenterScreen> {
                                 Expanded(
                                   child: Text(
                                     'LUNAR RETURN SEPTEMBER 2026',
-                                    style: GoogleFonts.outfit(
+                                    style: GoogleFonts.inter(
                                       fontSize: 11,
                                       fontWeight: FontWeight.bold,
                                       color: AppColors.primaryLightMode,
@@ -266,7 +266,7 @@ class _ReturnsCenterScreenState extends State<ReturnsCenterScreen> {
                                   ),
                                   child: Text(
                                     'Sep 18, 2026 • 11:45 AM',
-                                    style: GoogleFonts.outfit(
+                                    style: GoogleFonts.inter(
                                       fontSize: 10,
                                       fontWeight: FontWeight.bold,
                                       color: AppColors.primaryLightMode,
@@ -278,7 +278,7 @@ class _ReturnsCenterScreenState extends State<ReturnsCenterScreen> {
                             const SizedBox(height: 12),
                             Text(
                               'Emotional Focus: Strategic Clarity & Intuitive Decisions',
-                              style: GoogleFonts.outfit(
+                              style: GoogleFonts.inter(
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.getTextPrimary(context),

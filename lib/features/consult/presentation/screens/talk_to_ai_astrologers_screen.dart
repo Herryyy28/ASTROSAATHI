@@ -76,7 +76,7 @@ class _TalkToAiAstrologersScreenState
             const SizedBox(width: 10),
             Text(
               'Astro Wallet',
-              style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+              style: GoogleFonts.inter(fontWeight: FontWeight.bold),
             ),
           ],
         ),
@@ -91,7 +91,7 @@ class _TalkToAiAstrologersScreenState
             const SizedBox(height: 4),
             Text(
               '₹$_walletBalance',
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.inter(
                 fontSize: 32,
                 fontWeight: FontWeight.bold,
                 color: AppColors.actionPurple,
@@ -215,7 +215,7 @@ class _TalkToAiAstrologersScreenState
           Expanded(
             child: Text(
               'AstroSaathi AI',
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.inter(
                 fontSize: 19,
                 fontWeight: FontWeight.w800,
                 color: AppColors.getTextPrimary(context),
@@ -403,7 +403,7 @@ class _TalkToAiAstrologersScreenState
                 child: Center(
                   child: Text(
                     a.name.substring(0, 1),
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.inter(
                       fontSize: 26,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
@@ -467,7 +467,7 @@ class _TalkToAiAstrologersScreenState
                     Flexible(
                       child: Text(
                         a.name,
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
                           color: AppColors.getTextPrimary(context),
@@ -500,7 +500,7 @@ class _TalkToAiAstrologersScreenState
 
                 Text(
                   '₹${a.ratePerMinute}/min',
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
                     color: AppColors.actionPurple,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/astro_components.dart';
 import '../../../kundli/presentation/widgets/biwheel_chart_painter.dart';
 
 class SynastryCompositeScreen extends StatefulWidget {
@@ -82,21 +83,15 @@ class _SynastryCompositeScreenState extends State<SynastryCompositeScreen> {
     const accentGold = AppColors.primaryLightMode;
 
     return Scaffold(
-      backgroundColor: AppColors.getBackground(context),
-      appBar: AppBar(
-        backgroundColor: AppColors.getSurface(context),
-        elevation: 0,
-        title: Text(
-          'Synastry & Composite Relationship Chart',
-          style: GoogleFonts.outfit(
-            color: primaryTextColor,
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-          ),
-        ),
+      backgroundColor: AppColors.backgroundLight,
+      appBar: AstroAppBar(
+        title: 'Relationship Compatibility',
+        onBack: () => Navigator.maybePop(context),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -120,7 +115,7 @@ class _SynastryCompositeScreenState extends State<SynastryCompositeScreen> {
                     child: Center(
                       child: Text(
                         '91%',
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           fontSize: 18,
                           fontWeight: FontWeight.w900,
                           color: accentGold,
@@ -135,7 +130,7 @@ class _SynastryCompositeScreenState extends State<SynastryCompositeScreen> {
                       children: [
                         Text(
                           'Soulmate Connection (High Harmony)',
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
                             color: accentGold,
@@ -144,7 +139,7 @@ class _SynastryCompositeScreenState extends State<SynastryCompositeScreen> {
                         const SizedBox(height: 3),
                         Text(
                           'Person A (Aries Sun) â†” Person B (Leo Sun)',
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             fontSize: 12,
                             color: AppColors.getTextSecondary(context),
                           ),
@@ -170,7 +165,7 @@ class _SynastryCompositeScreenState extends State<SynastryCompositeScreen> {
             // Relationship Aspect Matrix Section
             Text(
               '✦ Interactive Relationship Aspect Matrix',
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.inter(
                 color: primaryTextColor,
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
@@ -196,7 +191,7 @@ class _SynastryCompositeScreenState extends State<SynastryCompositeScreen> {
                         Expanded(
                           child: Text(
                             item['pair']!,
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
                               color: primaryTextColor,
@@ -214,7 +209,7 @@ class _SynastryCompositeScreenState extends State<SynastryCompositeScreen> {
                           ),
                           child: Text(
                             item['score']!,
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
                               color: accentGold,
@@ -226,7 +221,7 @@ class _SynastryCompositeScreenState extends State<SynastryCompositeScreen> {
                     const SizedBox(height: 4),
                     Text(
                       'Aspect: ${item['aspect']}',
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.inter(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: AppColors.secondary,
@@ -235,7 +230,7 @@ class _SynastryCompositeScreenState extends State<SynastryCompositeScreen> {
                     const SizedBox(height: 6),
                     Text(
                       item['desc']!,
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.inter(
                         fontSize: 12,
                         color: AppColors.getTextSecondary(context),
                         height: 1.35,
@@ -248,6 +243,7 @@ class _SynastryCompositeScreenState extends State<SynastryCompositeScreen> {
           ],
         ),
       ),
-    );
+    ),
+  );
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/cosmic_notification.dart';
 import '../../data/models/astrologer_model.dart';
 
 class PersonalAstrologerChatScreen extends StatefulWidget {
@@ -170,7 +171,7 @@ class _PersonalAstrologerChatScreenState
             child: Center(
               child: Text(
                 a.name.substring(0, 1),
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.inter(
                   fontSize: 40,
                   fontWeight: FontWeight.bold,
                   color: Colors.white,
@@ -181,7 +182,7 @@ class _PersonalAstrologerChatScreenState
           const SizedBox(height: 16),
           Text(
             a.name,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.inter(
               fontSize: 24,
               fontWeight: FontWeight.bold,
               color: AppColors.getTextPrimary(context),
@@ -560,7 +561,12 @@ class _PersonalAstrologerChatScreenState
                       Icons.emoji_emotions_outlined,
                       color: AppColors.getTextSecondary(context),
                     ),
-                    onPressed: () {},
+                    onPressed: () {
+                      _messageController.text = '${_messageController.text}✨ ';
+                      _messageController.selection = TextSelection.fromPosition(
+                        TextPosition(offset: _messageController.text.length),
+                      );
+                    },
                   ),
                   Expanded(
                     child: TextField(
@@ -587,7 +593,14 @@ class _PersonalAstrologerChatScreenState
                       Icons.attach_file_rounded,
                       color: AppColors.getTextSecondary(context),
                     ),
-                    onPressed: () {},
+                    onPressed: () {
+                      CosmicNotification.show(
+                        context,
+                        title: 'Kundli Attachment',
+                        message: 'Active profile birth chart attached to session.',
+                        icon: Icons.attach_file_rounded,
+                      );
+                    },
                   ),
                   const SizedBox(width: 4),
                 ],

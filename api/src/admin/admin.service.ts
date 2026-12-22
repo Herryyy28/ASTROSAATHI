@@ -31,7 +31,7 @@ export class AdminService {
     @InjectRepository(SubscriptionOrder)
     private readonly orderRepo: Repository<SubscriptionOrder>,
     private readonly blockchainService: BlockchainService,
-  ) {}
+  ) { }
 
   private escapeHtml(value: unknown): string {
     return String(value ?? '')

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/astro_components.dart';
 
 class YearAheadScreen extends StatefulWidget {
   const YearAheadScreen({super.key});
@@ -143,21 +144,15 @@ class _YearAheadScreenState extends State<YearAheadScreen> {
     final accentGold = isLight ? const Color(0xFFB87308) : AppColors.secondary;
 
     return Scaffold(
-      backgroundColor: AppColors.getBackground(context),
-      appBar: AppBar(
-        backgroundColor: AppColors.getSurface(context),
-        elevation: 0,
-        title: Text(
-          'Personal Year Ahead Roadmap (2026)',
-          style: GoogleFonts.outfit(
-            color: primaryTextColor,
-            fontWeight: FontWeight.bold,
-            fontSize: 17,
-          ),
-        ),
+      backgroundColor: AppColors.backgroundLight,
+      appBar: AstroAppBar(
+        title: 'Year Ahead (2026)',
+        onBack: () => Navigator.maybePop(context),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -185,7 +180,7 @@ class _YearAheadScreenState extends State<YearAheadScreen> {
                     child: Center(
                       child: Text(
                         '90%',
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           fontSize: 16,
                           fontWeight: FontWeight.w900,
                           color: accentGold,
@@ -200,7 +195,7 @@ class _YearAheadScreenState extends State<YearAheadScreen> {
                       children: [
                         Text(
                           '2026 Cosmic Energy: High Momentum',
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
                             color: accentGold,
@@ -209,7 +204,7 @@ class _YearAheadScreenState extends State<YearAheadScreen> {
                         const SizedBox(height: 3),
                         Text(
                           'Primary Dasha: Jupiter-Mercury • Peak Months: March & October',
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             fontSize: 11,
                             color: AppColors.getTextSecondary(context),
                           ),
@@ -246,7 +241,7 @@ class _YearAheadScreenState extends State<YearAheadScreen> {
                       ),
                       child: Text(
                         m['month'],
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
                           color: isSelected ? Colors.black : AppColors.getTextPrimary(context),
@@ -275,7 +270,7 @@ class _YearAheadScreenState extends State<YearAheadScreen> {
                     children: [
                       Text(
                         activeMonth['month'],
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                           color: primaryTextColor,
@@ -289,7 +284,7 @@ class _YearAheadScreenState extends State<YearAheadScreen> {
                         ),
                         child: Text(
                           'Score: ${activeMonth['score']}/100',
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                             color: accentGold,
@@ -301,7 +296,7 @@ class _YearAheadScreenState extends State<YearAheadScreen> {
                   const SizedBox(height: 6),
                   Text(
                     'Focus: ${activeMonth['focus']}',
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.inter(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: isLight ? const Color(0xFF00796B) : AppColors.primaryLightMode,
@@ -322,7 +317,7 @@ class _YearAheadScreenState extends State<YearAheadScreen> {
                   // Key Dates Badges
                   Text(
                     'Key Dates & Transits:',
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.inter(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                       color: primaryTextColor,
@@ -342,7 +337,7 @@ class _YearAheadScreenState extends State<YearAheadScreen> {
                         ),
                         child: Text(
                           d,
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             fontSize: 11,
                             color: AppColors.getTextSecondary(context),
                             fontWeight: FontWeight.w500,
@@ -357,7 +352,8 @@ class _YearAheadScreenState extends State<YearAheadScreen> {
           ],
         ),
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildSectionTile(String title, String desc, BuildContext context) {
@@ -366,7 +362,7 @@ class _YearAheadScreenState extends State<YearAheadScreen> {
       children: [
         Text(
           title,
-          style: GoogleFonts.outfit(
+          style: GoogleFonts.inter(
             fontSize: 13,
             fontWeight: FontWeight.bold,
             color: AppColors.getTextPrimary(context),
@@ -375,7 +371,7 @@ class _YearAheadScreenState extends State<YearAheadScreen> {
         const SizedBox(height: 3),
         Text(
           desc,
-          style: GoogleFonts.outfit(
+          style: GoogleFonts.inter(
             fontSize: 12,
             color: AppColors.getTextSecondary(context),
             height: 1.35,

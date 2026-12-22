@@ -136,7 +136,30 @@ class _AiAstrologerCallScreenState extends State<AiAstrologerCallScreen>
                   ),
                   IconButton(
                     icon: const Icon(Icons.info_outline_rounded, color: Colors.white70),
-                    onPressed: () {},
+                    onPressed: () => showDialog(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        title: Row(
+                          children: [
+                            const Icon(Icons.auto_awesome, color: AppColors.actionPurple),
+                            const SizedBox(width: 10),
+                            Expanded(child: Text(widget.astrologer.name)),
+                          ],
+                        ),
+                        content: Text(
+                          '${widget.astrologer.specialty}\n\nReal-time AI Vedic Astrologer analyzes your natal birth chart, active planetary dashas, and current transits for vocal guidance.',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx),
+                            child: const Text('Got it'),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -204,7 +227,7 @@ class _AiAstrologerCallScreenState extends State<AiAstrologerCallScreen>
                     child: Center(
                       child: Text(
                         a.name.substring(0, 1),
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           fontSize: 48,
                           fontWeight: FontWeight.w800,
                           color: Colors.white,
@@ -221,7 +244,7 @@ class _AiAstrologerCallScreenState extends State<AiAstrologerCallScreen>
             // Astrologer Info
             Text(
               a.name,
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.inter(
                 fontSize: 26,
                 fontWeight: FontWeight.w800,
                 color: Colors.white,
@@ -265,7 +288,7 @@ class _AiAstrologerCallScreenState extends State<AiAstrologerCallScreen>
                       const SizedBox(width: 8),
                       Text(
                         'AI Vedic Audio Stream',
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           color: AppColors.pink,
                           fontSize: 12,
                           fontWeight: FontWeight.bold,

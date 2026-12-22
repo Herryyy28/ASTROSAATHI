@@ -65,3 +65,13 @@ serviceAccount*.json
 *.sqlite-*
 *.db
 database_export.sql
+
+# Large local reference books & 3D assets (exceed GitHub 100 MB limit)
+assets/knowledge/*.pdf
+assets/knowledge/**/*.stl
+assets/knowledge/**/*.obj
+assets/knowledge/**/*.pdf
+brihatjataka00varaiala.pdf
+*.stl
+*.obj
+

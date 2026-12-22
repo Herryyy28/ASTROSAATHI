@@ -405,7 +405,7 @@ class _PersonalCosmicCalendarWidgetState extends ConsumerState<PersonalCosmicCal
                       children: [
                         Text(
                           l10n.cosmicCalendarTitle,
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
                             color: AppColors.getDynamicTextPrimary(context),
@@ -562,7 +562,7 @@ class _PersonalCosmicCalendarWidgetState extends ConsumerState<PersonalCosmicCal
                       Expanded(
                         child: Text(
                           selectedDay.transitHighlight,
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             color: AppColors.primary,
@@ -687,7 +687,7 @@ class _PersonalCosmicCalendarWidgetState extends ConsumerState<PersonalCosmicCal
                               Expanded(
                                 child: Text(
                                   'SCHEDULED PERSONAL EVENTS',
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: 0.8,
@@ -769,7 +769,7 @@ class _PersonalCosmicCalendarWidgetState extends ConsumerState<PersonalCosmicCal
                                               Expanded(
                                                 child: Text(
                                                   r.title,
-                                                  style: GoogleFonts.outfit(
+                                                  style: GoogleFonts.inter(
                                                     fontSize: 13,
                                                     fontWeight: FontWeight.bold,
                                                     color: AppColors.getTextPrimary(context),

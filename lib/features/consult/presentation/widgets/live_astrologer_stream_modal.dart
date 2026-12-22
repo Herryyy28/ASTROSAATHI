@@ -120,7 +120,7 @@ class _LiveAstrologerStreamModalState extends State<LiveAstrologerStreamModal> {
                           child: Center(
                             child: Text(
                               a.name.substring(0, 1),
-                              style: GoogleFonts.outfit(
+                              style: GoogleFonts.inter(
                                 fontSize: 40,
                                 fontWeight: FontWeight.bold,
                                 color: Colors.white,
@@ -131,7 +131,7 @@ class _LiveAstrologerStreamModalState extends State<LiveAstrologerStreamModal> {
                         const SizedBox(height: 12),
                         Text(
                           a.name,
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             fontSize: 20,
                             fontWeight: FontWeight.w800,
                             color: Colors.white,

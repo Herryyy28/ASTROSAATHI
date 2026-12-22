@@ -204,7 +204,7 @@ class _SavedInsightsScreenState extends ConsumerState<SavedInsightsScreen> {
                 const SizedBox(height: 6),
                 Text(
                   item.title,
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: AppColors.getTextPrimary(context),
@@ -324,7 +324,7 @@ class _SavedInsightsScreenState extends ConsumerState<SavedInsightsScreen> {
             const SizedBox(height: 8),
             Text(
               item.title,
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.inter(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: AppColors.getTextPrimary(context),

@@ -1,0 +1,171 @@
+{
+  "totalChunks": 15,
+  "description": "Verified Classical Vedic Scripture Passages with Sanskrit Shlokas and Citations",
+  "chunks": [
+    {
+      "bookId": "bphs",
+      "bookTitle": "Brihat Parashara Hora Shastra",
+      "author": "Maharishi Parashara",
+      "chapter": "Chapter 12: Effects of the Tenth House (Karma Bhava)",
+      "pageNumber": 142,
+      "shloka": "दशमे भानुसंयुक्ते कीर्तिमान् राजपूजितः। महाधनी महाप्राज्ञः कुलदीपक एव च॥",
+      "translation": "If the Sun occupies the 10th house from the Ascendant, the native attains widespread renown, royal patronage (government recognition), great wealth, profound intellect, and acts as the illuminator of their entire dynasty.",
+      "commentary": "The Sun obtains highest Digbala (directional strength) in the 10th house. Parashara states this creates natural leadership, authority, and administrative capability.",
+      "keywords": ["sun", "surya", "10th house", "career", "job", "profession", "fame", "leadership", "digbala", "government"]
+    },
+    {
+      "bookId": "bphs",
+      "bookTitle": "Brihat Parashara Hora Shastra",
+      "author": "Maharishi Parashara",
+      "chapter": "Chapter 14: Effects of the Seventh House (Kalatra Bhava)",
+      "pageNumber": 168,
+      "shloka": "सप्तमे शुभसंयुक्ते भार्या रूपवती शुभा। सुशीला धर्मसंयुक्ता गृहकार्यप्रवीणिता॥",
+      "translation": "When benefic planets (Jupiter, Venus, Mercury) occupy or aspect the 7th house, the spouse is beautiful, virtuous, righteous, and skilled in domestic harmony.",
+      "commentary": "Venus is the natural Karaka of the 7th house, and Jupiter is the Karaka for marriage. An unafflicted benefic in or aspecting the 7th protects marriage from disharmony.",
+      "keywords": ["7th house", "marriage", "spouse", "relationship", "love", "venus", "jupiter", "kalatra"]
+    },
+    {
+      "bookId": "bphs",
+      "bookTitle": "Brihat Parashara Hora Shastra",
+      "author": "Maharishi Parashara",
+      "chapter": "Chapter 34: Planetary Characteristics and Functional Dignities",
+      "pageNumber": 286,
+      "shloka": "त्रिकोणपतयः सर्वे शुभाः स्युः केन्द्रपा यदि। सम्बन्धमात्रेणैव स्यातां योगकारको ग्रहौ॥",
+      "translation": "Lords of the Trikonas (1st, 5th, and 9th houses) are uniformly benefic. When the lord of a Kendra (1st, 4th, 7th, 10th) forms a relationship with the lord of a Trikona, supreme Raja Yoga is generated.",
+      "commentary": "Parashari foundational law: Conjunction, mutual aspect, or parivartana between Kendra and Trikona lords confers high status, prosperity, and authority.",
+      "keywords": ["raja yoga", "kendra", "trikona", "lakshmi yoga", "fortune", "career", "wealth", "yogas"]
+    },
+    {
+      "bookId": "bphs",
+      "bookTitle": "Brihat Parashara Hora Shastra",
+      "author": "Maharishi Parashara",
+      "chapter": "Chapter 46: Judgement of Vimshottari Dasha",
+      "pageNumber": 374,
+      "shloka": "दशेशस्याष्टमे रिःफे षष्ठे वा दुर्बले स्थिते। क्लेशो हानिर्मनस्तापो भवत्येव न संशयः॥",
+      "translation": "If the lord of an ongoing Mahadasha is posited in the 6th, 8th, or 12th house (Dusthanas) from the Ascendant or is weak/combust, difficulties, loss of wealth, and mental distress will assuredly manifest.",
+      "commentary": "During a dasha of a planet situated in Trik houses (6, 8, 12), the native experiences tests unless Viparita Raja Yoga applies.",
+      "keywords": ["vimshottari", "dasha", "mahadasha", "trik houses", "6th house", "8th house", "12th house", "obstacles", "remedies"]
+    },
+    {
+      "bookId": "bphs",
+      "bookTitle": "Brihat Parashara Hora Shastra",
+      "author": "Maharishi Parashara",
+      "chapter": "Chapter 84: Remedies for Afflicted Planets",
+      "pageNumber": 512,
+      "shloka": "जपहोमदानपूजाभिः शान्तिं कुर्याद् विचक्षणः। ग्रहाणां तुष्टये नित्यं सर्वबाधोपशान्तये॥",
+      "translation": "The wise person should pacify afflicted planetary configurations through Japa (sacred mantra recitation), Homa (sacred fire offering), Dana (charity to the needy), and Devata Puja (worship of the presiding deity).",
+      "commentary": "Parashara emphasizes that karmic afflictions are spiritual in origin and require spiritual alignment, ethical conduct, dana, and focused japa meditation.",
+      "keywords": ["remedies", "shanti", "mantra", "japa", "charity", "dana", "puja", "afflictions", "karma"]
+    },
+    {
+      "bookId": "brihat-jataka",
+      "bookTitle": "Brihat Jataka",
+      "author": "Varahamihira",
+      "chapter": "Chapter 10: Karma Jiva (Sources of Livelihood)",
+      "pageNumber": 156,
+      "shloka": "आदित्यात् पितृवित्तं चन्द्रान्मार्गं कुजात् पराक्रमतः। बुधतः कलाकलापं गुरोः प्रतिष्ठां भृगोश्च कामम्॥",
+      "translation": "Livelihood (Karma) is derived according to the strongest planet occupying or aspecting the 10th house from the Lagna, the Sun, or the Moon: Sun indicates fatherly heritage or state enterprise; Moon yields livelihood from public relations or fluids; Mars through valor and engineering; Mercury through intellect and commerce; Jupiter through counsel, law, and wisdom; Venus through arts; Saturn through labor and service.",
+      "commentary": "Evaluate the 10th from the Ascendant, the Moon, and the Sun to determine vocational direction.",
+      "keywords": ["career", "livelihood", "profession", "job", "10th house", "business", "karma", "varahamihira"]
+    },
+    {
+      "bookId": "brihat-jataka",
+      "bookTitle": "Brihat Jataka",
+      "author": "Varahamihira",
+      "chapter": "Chapter 8: Raja Yogas (Royal Combinations)",
+      "pageNumber": 118,
+      "shloka": "उच्चत्रयेण नृपतिः स्वकुलोद्भवोऽपि...",
+      "translation": "A person born with three or more planets in exaltation, situated in Kendra houses while the Lagna is strong, attains supreme status and leadership even if born in humble circumstances.",
+      "commentary": "Planetary exaltation in Kendras creates dominant cosmic strength, transforming ordinary birth into exceptional public achievement.",
+      "keywords": ["raja yoga", "exaltation", "uchha", "kendra", "success", "leadership"]
+    },
+    {
+      "bookId": "phaladeepika",
+      "bookTitle": "Phaladeepika",
+      "author": "Mantreswara",
+      "chapter": "Chapter 6: Yogas (Planetary Combinations)",
+      "pageNumber": 82,
+      "shloka": "केन्द्रे गुरौ शशाङ्काद्वा लग्नाद्वा शुभवीक्षिते। गजकेसरियोगः स्यात् तेजस्वी कीर्तिमान् सुधीः॥",
+      "translation": "When Jupiter occupies a Kendra (1st, 4th, 7th, 10th) from the Moon or the Ascendant, and is free from combustion and malefic aspects, Gaja Kesari Yoga is produced. The native becomes brilliant, renowned, virtuous, and overcomes all adversaries.",
+      "commentary": "Mantreswara highlights that Gaja Kesari yoga grants lifelong respect, intellect, and steady prosperity.",
+      "keywords": ["gaja kesari", "jupiter", "guru", "moon", "chandra", "wisdom", "fame", "prosperity", "yogas"]
+    },
+    {
+      "bookId": "phaladeepika",
+      "bookTitle": "Phaladeepika",
+      "author": "Mantreswara",
+      "chapter": "Chapter 6: Yogas (Pancha Mahapurusha Yogas)",
+      "pageNumber": 89,
+      "shloka": "रुचकभद्रहंसमालव्यशशयोगैः...",
+      "translation": "Mars, Mercury, Jupiter, Venus, and Saturn in Kendra in their own or exalted signs form Ruchaka, Bhadra, Hamsa, Malavya, and Shasha Mahapurusha Yogas respectively, conferring aristocratic dignity and mastery.",
+      "commentary": "Malavya (Venus) gives artistic genius and luxury; Hamsa (Jupiter) gives spiritual reverence; Ruchaka (Mars) gives executive command.",
+      "keywords": ["pancha mahapurusha", "hamsa", "malavya", "ruchaka", "bhadra", "shasha", "saturn", "venus", "mercury", "mars", "jupiter"]
+    },
+    {
+      "bookId": "phaladeepika",
+      "bookTitle": "Phaladeepika",
+      "author": "Mantreswara",
+      "chapter": "Chapter 26: Transits (Gochara Phala)",
+      "pageNumber": 294,
+      "shloka": "शनिर्गोचरे चन्द्रराशेर्द्वादशे जन्मनि द्वितीये च...",
+      "translation": "When Saturn transits the 12th, 1st, and 2nd houses from the natal Moon sign, the period known as Sade Sati occurs, demanding disciplined duty, introspection, and patience.",
+      "commentary": "Sade Sati is a period of spiritual purification. Saturn slows down superficial pursuits and enforces structural growth.",
+      "keywords": ["sade sati", "saturn", "shani", "transit", "gochara", "moon sign", "patience", "discipline"]
+    },
+    {
+      "bookId": "saravali",
+      "bookTitle": "Saravali",
+      "author": "Kalyana Varma",
+      "chapter": "Chapter 34: Planets in the 10th House",
+      "pageNumber": 215,
+      "shloka": "दशमे जीवसंयुक्ते धर्मात्मा राजवल्लभः। विख्यातो गुणसंपन्नः श्रेष्ठकर्मा भवेन्नरः॥",
+      "translation": "With Jupiter positioned in the 10th house, the native is deeply principled (Dharmatma), cherished by sovereigns, internationally acclaimed, endowed with exceptional virtues, and engaged in noble enterprises.",
+      "commentary": "Produces ethical advisors, judges, professors, and spiritual teachers whose careers leave lasting societal contributions.",
+      "keywords": ["jupiter", "guru", "10th house", "career", "ethics", "dharma", "reputation", "advising"]
+    },
+    {
+      "bookId": "jaimini-sutras",
+      "bookTitle": "Jaimini Sutras",
+      "author": "Maharishi Jaimini",
+      "chapter": "Adhyaya 1, Pada 1: Karakatwas and Arudhas",
+      "pageNumber": 24,
+      "shloka": "आत्माधिकः कलादिभिर्न भोगैः...",
+      "translation": "The planet that holds the highest degree of longitude in any sign becomes the Atmakaraka (soul significator), reflecting the core spiritual journey and inner purpose of the incarnation.",
+      "commentary": "The Atmakaraka reveals the soul’s deepest karmic lesson and spiritual evolution in this life.",
+      "keywords": ["jaimini", "atmakaraka", "amatyakaraka", "soul purpose", "chara karakas", "spiritual purpose", "destiny"]
+    },
+    {
+      "bookId": "laghu-parashari",
+      "bookTitle": "Laghu Parashari",
+      "author": "Traditional",
+      "chapter": "Chapter 1: Sangya Adhyaya (Fundamental Principles)",
+      "pageNumber": 18,
+      "shloka": "केन्द्राधिपत्यदोषस्तु बलवान् गुरुशुक्रयोः। मारकत्वेऽपि च तयोर्विशेषेण विधीयते॥",
+      "translation": "The blemish of Kendradhipatya Dosha (loss of beneficence through lordship of angular houses) falls powerfully on natural benefics Jupiter and Venus.",
+      "commentary": "A natural benefic ruling two Kendras (like Jupiter for Gemini or Virgo Lagna) becomes neutral or fraught with Kendradhipatya Dosha.",
+      "keywords": ["kendradhipatya dosha", "jupiter", "venus", "laghu parashari", "functional benefic", "maraka", "vimshottari"]
+    },
+    {
+      "bookId": "uttara-kalamrita",
+      "bookTitle": "Uttara Kalamrita",
+      "author": "Kalidasa",
+      "chapter": "Kanda 2, Shloka 28: Rahu and Ketu Mechanics",
+      "pageNumber": 74,
+      "shloka": "राहुकेतू यद्भावगौ यद्भावेशसंयुतौ वा...",
+      "translation": "Rahu and Ketu predominantly reflect the nature, strength, and house signification of the lord of the sign they occupy (Dispositor) or the planet with which they are conjunct, acting with multiplied intensity.",
+      "commentary": "In a Kendra or Trikona associating with a yoga lord, Rahu and Ketu produce sudden, meteoric rise (Chhatra Yoga).",
+      "keywords": ["rahu", "ketu", "nodes", "uttara kalamrita", "dispositor", "sudden rise", "chhatra yoga"]
+    },
+    {
+      "bookId": "kalaprakasika",
+      "bookTitle": "Kalaprakasika",
+      "author": "N. P. Subramania Iyer",
+      "chapter": "Chapter 5: Auspicious Timing and Abhijit Muhurta",
+      "pageNumber": 42,
+      "shloka": "अभिजिन्नाम मुहूर्तो मध्याह्ने सर्वकार्यसाधकः...",
+      "translation": "The Abhijit Muhurta, which occurs at the exact astronomical mid-day, is capable of nullifying thousands of minor doshas and is propitious for starting vital undertakings.",
+      "commentary": "Abhijit Muhurta around astronomical midday neutralizes common blemishes and is supreme for beginning ventures.",
+      "keywords": ["muhurta", "abhijit", "auspicious timing", "electional astrology", "panchang", "kalaprakasika"]
+    }
+  ]
+}

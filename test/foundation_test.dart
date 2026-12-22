@@ -123,7 +123,7 @@ void main() {
 
         expect(result.isSuccess, isTrue);
         final kundli = result.dataOrNull!;
-        expect(kundli.ascendantSign, equals('Leo'));
+        expect(kundli.ascendantSign, equals('Pisces'));
         expect(kundli.planets.length, equals(9));
         expect(kundli.houses.length, equals(12));
         expect(kundli.dashas.isNotEmpty, isTrue);

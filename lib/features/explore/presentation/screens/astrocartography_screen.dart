@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/astro_components.dart';
 import '../../../../core/widgets/glass_card.dart';
 
 class AstrocartographyScreen extends StatefulWidget {
@@ -117,21 +118,15 @@ class _AstrocartographyScreenState extends State<AstrocartographyScreen> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: AppColors.getBackground(context),
-      appBar: AppBar(
-        backgroundColor: AppColors.getSurface(context),
-        elevation: 0,
-        title: Text(
-          'Astrocartography & Relocation',
-          style: GoogleFonts.outfit(
-            color: primaryTextColor,
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-          ),
-        ),
+      backgroundColor: AppColors.backgroundLight,
+      appBar: AstroAppBar(
+        title: 'Astrocartography',
+        onBack: () => Navigator.maybePop(context),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -170,7 +165,7 @@ class _AstrocartographyScreenState extends State<AstrocartographyScreen> {
                 children: [
                   Text(
                     '✦ THE 4 CARDINAL ASTROCARTOGRAPHY ANGLES',
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.inter(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 0.8,
@@ -243,7 +238,7 @@ class _AstrocartographyScreenState extends State<AstrocartographyScreen> {
                     child: ChoiceChip(
                       label: Text(
                         cat,
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           fontSize: 11.5,
                           fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                           color: isSelected ? Colors.black : primaryTextColor,
@@ -271,7 +266,7 @@ class _AstrocartographyScreenState extends State<AstrocartographyScreen> {
               children: [
                 Text(
                   '✦ City Relocation Archetypes (${filteredCities.length})',
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     color: primaryTextColor,
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
@@ -286,7 +281,7 @@ class _AstrocartographyScreenState extends State<AstrocartographyScreen> {
                         _searchQuery = '';
                       });
                     },
-                    child: Text('Reset', style: GoogleFonts.outfit(fontSize: 12, color: AppColors.primary)),
+                    child: Text('Reset', style: GoogleFonts.inter(fontSize: 12, color: AppColors.primary)),
                   ),
               ],
             ),
@@ -322,7 +317,7 @@ class _AstrocartographyScreenState extends State<AstrocartographyScreen> {
                       children: [
                         Text(
                           c['city'] as String,
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                             color: primaryTextColor,
@@ -336,7 +331,7 @@ class _AstrocartographyScreenState extends State<AstrocartographyScreen> {
                           ),
                           child: Text(
                             c['vibe'] as String,
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
                               color: col,
@@ -348,7 +343,7 @@ class _AstrocartographyScreenState extends State<AstrocartographyScreen> {
                     const SizedBox(height: 4),
                     Text(
                       'Dominant Meridian: ${c['line']}',
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.inter(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: col,
@@ -367,7 +362,8 @@ class _AstrocartographyScreenState extends State<AstrocartographyScreen> {
           ],
         ),
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildAngleRow(String angle, String desc, BuildContext context) {
@@ -380,7 +376,7 @@ class _AstrocartographyScreenState extends State<AstrocartographyScreen> {
             width: 110,
             child: Text(
               angle,
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.inter(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
                 color: AppColors.getTextPrimary(context),
@@ -391,7 +387,7 @@ class _AstrocartographyScreenState extends State<AstrocartographyScreen> {
             child: Text(
               desc,
               style: GoogleFonts.inter(
-                fontSize: 10.5,
+                fontSize: 11,
                 color: AppColors.getTextSecondary(context),
               ),
             ),
@@ -409,7 +405,7 @@ class _AstrocartographyScreenState extends State<AstrocartographyScreen> {
           width: 115,
           child: Text(
             label,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.inter(
               fontSize: 11,
               fontWeight: FontWeight.w600,
               color: AppColors.getTextMuted(context),
@@ -419,7 +415,7 @@ class _AstrocartographyScreenState extends State<AstrocartographyScreen> {
         Expanded(
           child: Text(
             val,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.inter(
               fontSize: 11.5,
               fontWeight: FontWeight.w500,
               color: AppColors.getTextPrimary(context),

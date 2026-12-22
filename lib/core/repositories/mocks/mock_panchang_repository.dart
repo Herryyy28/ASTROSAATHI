@@ -1,3 +1,4 @@
+import '../../astro/vedic_engine.dart';
 import '../../models/panchang_models.dart';
 import '../../network/api_result.dart';
 import '../../utils/vedic_astronomy_utils.dart';
@@ -19,6 +20,7 @@ class MockPanchangRepository implements IPanchangRepository {
       date: date,
       latitude: latitude,
       longitude: longitude,
+      timezoneHours: parseTimezone(timezone),
     );
 
     final rahu = calc['rahuKaal'] as Map<String, String>;
@@ -37,7 +39,7 @@ class MockPanchangRepository implements IPanchangRepository {
       ),
       nakshatra: Nakshatra(
         name: calc['nakshatraName'] as String,
-        number: 8,
+        number: calc['nakshatraNumber'] as int,
         lord: calc['nakshatraLord'] as String,
         endTime: '06:40 PM',
       ),

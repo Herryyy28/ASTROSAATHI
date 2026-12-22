@@ -245,7 +245,7 @@ class AstrosageClassicGridView extends ConsumerWidget {
                   const SizedBox(height: 6),
                   Text(
                     item['title'] as String,
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.inter(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: AppColors.getTextPrimary(context),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/astro_components.dart';
 import '../../../kundli/presentation/widgets/biwheel_chart_painter.dart';
 
 class SkyNowScreen extends StatefulWidget {
@@ -55,28 +56,10 @@ class _SkyNowScreenState extends State<SkyNowScreen> {
     final accentGold = isLight ? const Color(0xFFB87308) : AppColors.secondary;
 
     return Scaffold(
-      backgroundColor: AppColors.getBackground(context),
-      appBar: AppBar(
-        backgroundColor: AppColors.getSurface(context),
-        elevation: 0,
-        title: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.radar_rounded, color: isLight ? const Color(0xFF00796B) : AppColors.primaryLightMode, size: 20),
-              const SizedBox(width: 6),
-              Text(
-                'Sky Now & Live Transits',
-                style: GoogleFonts.outfit(
-                  color: primaryTextColor,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 17,
-                ),
-              ),
-            ],
-          ),
-        ),
+      backgroundColor: AppColors.backgroundLight,
+      appBar: AstroAppBar(
+        title: 'Sky Now & Transits',
+        onBack: () => Navigator.maybePop(context),
         actions: [
           IconButton(
             icon: Icon(_showInspector ? Icons.analytics : Icons.info_outline, color: accentGold),
@@ -85,8 +68,10 @@ class _SkyNowScreenState extends State<SkyNowScreen> {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -125,7 +110,7 @@ class _SkyNowScreenState extends State<SkyNowScreen> {
             // Active Aspect Patterns Section
             Text(
               '✦ Detected Geometric Aspect Patterns',
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.inter(
                 color: primaryTextColor,
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
@@ -148,7 +133,8 @@ class _SkyNowScreenState extends State<SkyNowScreen> {
           ],
         ),
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildStatusBadge(String title, String subtitle, Color color) {
@@ -168,12 +154,12 @@ class _SkyNowScreenState extends State<SkyNowScreen> {
         children: [
           Text(
             title,
-            style: GoogleFonts.outfit(color: color, fontSize: 11, fontWeight: FontWeight.bold),
+            style: GoogleFonts.inter(color: color, fontSize: 11, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 2),
           Text(
             subtitle,
-            style: GoogleFonts.outfit(color: AppColors.getTextSecondary(context), fontSize: 10, fontWeight: FontWeight.w500),
+            style: GoogleFonts.inter(color: AppColors.getTextSecondary(context), fontSize: 10, fontWeight: FontWeight.w500),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -203,7 +189,7 @@ class _SkyNowScreenState extends State<SkyNowScreen> {
               Expanded(
                 child: Text(
                   'Calculation Inspector & Provenance Metadata',
-                  style: GoogleFonts.outfit(color: goldAccent, fontWeight: FontWeight.bold, fontSize: 13),
+                  style: GoogleFonts.inter(color: goldAccent, fontWeight: FontWeight.bold, fontSize: 13),
                 ),
               ),
             ],
@@ -228,12 +214,12 @@ class _SkyNowScreenState extends State<SkyNowScreen> {
         children: [
           Text(
             label,
-            style: GoogleFonts.outfit(color: AppColors.getTextMuted(context), fontSize: 11),
+            style: GoogleFonts.inter(color: AppColors.getTextMuted(context), fontSize: 11),
           ),
           Flexible(
             child: Text(
               val,
-              style: GoogleFonts.outfit(color: AppColors.getTextPrimary(context), fontSize: 11, fontWeight: FontWeight.bold),
+              style: GoogleFonts.inter(color: AppColors.getTextPrimary(context), fontSize: 11, fontWeight: FontWeight.bold),
               textAlign: TextAlign.end,
             ),
           ),
@@ -262,12 +248,12 @@ class _SkyNowScreenState extends State<SkyNowScreen> {
               children: [
                 Text(
                   title,
-                  style: GoogleFonts.outfit(color: cardColor, fontWeight: FontWeight.bold, fontSize: 13),
+                  style: GoogleFonts.inter(color: cardColor, fontWeight: FontWeight.bold, fontSize: 13),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   desc,
-                  style: GoogleFonts.outfit(color: AppColors.getTextSecondary(context), fontSize: 12, height: 1.35),
+                  style: GoogleFonts.inter(color: AppColors.getTextSecondary(context), fontSize: 12, height: 1.35),
                 ),
               ],
             ),

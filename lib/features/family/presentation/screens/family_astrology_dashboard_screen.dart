@@ -166,7 +166,7 @@ class FamilyAstrologyDashboardScreen extends ConsumerWidget {
                               Flexible(
                                 child: Text(
                                   'Family Astrology Dashboard',
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 18,
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.getTextPrimary(context),
@@ -187,7 +187,7 @@ class FamilyAstrologyDashboardScreen extends ConsumerWidget {
                                 ),
                                 child: Text(
                                   'FAMILY',
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 9,
                                     fontWeight: FontWeight.w900,
                                     color: Colors.white,
@@ -229,7 +229,7 @@ class FamilyAstrologyDashboardScreen extends ConsumerWidget {
                               Expanded(
                                 child: Text(
                                   'FAMILY SYNERGY TODAY',
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.primary,
@@ -257,7 +257,7 @@ class FamilyAstrologyDashboardScreen extends ConsumerWidget {
                                 ),
                                 child: Text(
                                   'HIGH SYNERGY ($avgSynergy/10)',
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 10,
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.secondary,
@@ -288,7 +288,7 @@ class FamilyAstrologyDashboardScreen extends ConsumerWidget {
                       children: [
                         Text(
                           'FAMILY PROFILES (${profiles.length})',
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                             letterSpacing: 0.8,
@@ -304,7 +304,7 @@ class FamilyAstrologyDashboardScreen extends ConsumerWidget {
                           ),
                           label: Text(
                             'Add Profile',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 11,
                               color: AppColors.primary,
                               fontWeight: FontWeight.bold,
@@ -334,7 +334,7 @@ class FamilyAstrologyDashboardScreen extends ConsumerWidget {
                               const SizedBox(height: 12),
                               Text(
                                 'No Family Profiles Saved Yet',
-                                style: GoogleFonts.outfit(
+                                style: GoogleFonts.inter(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
                                   color: AppColors.getTextPrimary(context),
@@ -370,7 +370,7 @@ class FamilyAstrologyDashboardScreen extends ConsumerWidget {
                                 ),
                                 label: Text(
                                   'Add First Member',
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 13,
                                     fontWeight: FontWeight.bold,
                                     color: Colors.white,
@@ -426,7 +426,7 @@ class FamilyAstrologyDashboardScreen extends ConsumerWidget {
                                           Flexible(
                                             child: Text(
                                               titleText,
-                                              style: GoogleFonts.outfit(
+                                              style: GoogleFonts.inter(
                                                 fontSize: 13.5,
                                                 fontWeight: FontWeight.bold,
                                                 color: AppColors.getTextPrimary(
@@ -552,7 +552,7 @@ class FamilyAstrologyDashboardScreen extends ConsumerWidget {
                           ),
                           label: Text(
                             'Add Another Family Profile',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
                               color: AppColors.primary,

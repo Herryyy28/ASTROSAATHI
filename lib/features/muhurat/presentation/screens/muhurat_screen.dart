@@ -37,7 +37,7 @@ class MuhuratScreen extends ConsumerWidget {
       body: Container(
         color: AppColors.backgroundLight,
         child: SafeArea(
-          bottom: false,
+          bottom: true,
           child: ResponsiveLayout(
             child: Padding(
               padding: EdgeInsets.fromLTRB(
@@ -243,7 +243,7 @@ class MuhuratScreen extends ConsumerWidget {
                 fit: BoxFit.scaleDown,
                 child: Text(
                   '${result.bestWindow.start} — ${result.bestWindow.end}',
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 30,
                     fontWeight: FontWeight.w700,
                     color: AppColors.primary,
@@ -316,7 +316,7 @@ class MuhuratScreen extends ConsumerWidget {
                       const SizedBox(height: 4),
                       Text(
                         '${result.avoidWindow!.start} — ${result.avoidWindow!.end}',
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
                           color: AppColors.getTextPrimary(context),

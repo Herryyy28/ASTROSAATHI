@@ -13,7 +13,6 @@ import '../../../../core/utils/zodiac_sign_utils.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../services/pdf_report_generator.dart';
 import 'vedic_chart_painter.dart';
-import 'dasha_timeline_widget.dart';
 
 class BirthChartCard extends ConsumerStatefulWidget {
   const BirthChartCard({super.key});
@@ -242,7 +241,7 @@ class _BirthChartCardState extends ConsumerState<BirthChartCard> {
                               children: [
                                 Text(
                                   planetName,
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 20,
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.getTextPrimary(ctx),
@@ -327,7 +326,7 @@ class _BirthChartCardState extends ConsumerState<BirthChartCard> {
                             const SizedBox(width: 4),
                             Text(
                               l10n.retrograde,
-                              style: GoogleFonts.outfit(
+                              style: GoogleFonts.inter(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.warning,
@@ -360,7 +359,7 @@ class _BirthChartCardState extends ConsumerState<BirthChartCard> {
                             const SizedBox(width: 4),
                             Text(
                               l10n.combust,
-                              style: GoogleFonts.outfit(
+                              style: GoogleFonts.inter(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.error,
@@ -384,7 +383,7 @@ class _BirthChartCardState extends ConsumerState<BirthChartCard> {
                         ),
                         child: Text(
                           dignity,
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             fontSize: 11.5,
                             fontWeight: FontWeight.bold,
                             color: AppColors.primary,
@@ -399,7 +398,7 @@ class _BirthChartCardState extends ConsumerState<BirthChartCard> {
                 if (lordship != null) ...[
                   Text(
                     'Vedic Lordship',
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.inter(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
                       color: AppColors.primary,
@@ -435,7 +434,7 @@ class _BirthChartCardState extends ConsumerState<BirthChartCard> {
                 // Astrological Signification
                 Text(
                   l10n.whatThisMeans,
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
                     color: AppColors.primary,
@@ -553,7 +552,7 @@ class _BirthChartCardState extends ConsumerState<BirthChartCard> {
                         children: [
                           Text(
                             houseTitle,
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 19,
                               fontWeight: FontWeight.bold,
                               color: AppColors.primary,
@@ -585,7 +584,7 @@ class _BirthChartCardState extends ConsumerState<BirthChartCard> {
                 // House Signification Description
                 Text(
                   l10n.houseSignifications,
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
                     color: AppColors.getTextPrimary(ctx),
@@ -615,7 +614,7 @@ class _BirthChartCardState extends ConsumerState<BirthChartCard> {
                 // Residing Planetary Energies or Clear Empty State
                 Text(
                   '${l10n.planetaryPositions} (${planets.length}):',
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
                     color: AppColors.getTextPrimary(ctx),
@@ -642,7 +641,7 @@ class _BirthChartCardState extends ConsumerState<BirthChartCard> {
                         ),
                         label: Text(
                           p,
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             color: AppColors.primary,
                             fontWeight: FontWeight.bold,
                             fontSize: 13,
@@ -761,7 +760,7 @@ class _BirthChartCardState extends ConsumerState<BirthChartCard> {
                 Text(
                   l10n.unableToLoadChart,
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     color: AppColors.getTextPrimary(context),
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
@@ -791,7 +790,7 @@ class _BirthChartCardState extends ConsumerState<BirthChartCard> {
                   icon: const Icon(Icons.refresh_rounded, size: 16),
                   label: Text(
                     l10n.retry,
-                    style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+                    style: GoogleFonts.inter(fontWeight: FontWeight.bold),
                   ),
                 ),
               ],
@@ -964,7 +963,7 @@ class _BirthChartCardState extends ConsumerState<BirthChartCard> {
                                     isExploring
                                         ? 'Lagna Explorer'
                                         : l10n.birthChart,
-                                    style: GoogleFonts.outfit(
+                                    style: GoogleFonts.inter(
                                       fontSize: 18,
                                       fontWeight: FontWeight.w800,
                                       color: isExploring
@@ -1103,7 +1102,7 @@ class _BirthChartCardState extends ConsumerState<BirthChartCard> {
                           ),
                           label: Text(
                             l10n.generatePdfReport,
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 12.5,
                               fontWeight: FontWeight.bold,
                             ),
@@ -1310,7 +1309,6 @@ class _BirthChartCardState extends ConsumerState<BirthChartCard> {
                     curve: Curves.easeOutCubic,
                   ),
               const SizedBox(height: 16),
-              const DashaTimelineWidget(),
             ],
           );
         },

@@ -63,7 +63,7 @@ class LocationPermissionDialog extends StatelessWidget {
                   Expanded(
                     child: Text(
                       'Location Disclosure',
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.inter(
                         color: AppColors.textPrimaryDark,
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
@@ -140,7 +140,7 @@ class LocationPermissionDialog extends StatelessWidget {
                     ),
                     child: Text(
                       'Continue',
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.inter(
                         fontWeight: FontWeight.bold,
                         fontSize: 15,
                       ),

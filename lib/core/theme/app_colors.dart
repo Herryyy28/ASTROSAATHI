@@ -19,12 +19,18 @@ abstract final class AppColors {
   static const Color borderLight = softLavender;
   static const Color dividerLight = softLavender;
   static const Color textMutedLight = textSecondaryLight;
+  static const Color textSecondaryOnTint = Color(0xFF525770);
+  static const Color shadowSoft = Color(0x0D25283A);
   static const Color primaryDarkLightMode = primaryLightMode;
   static const Color primarySoftLight = highlightSurface;
-  static const Color successLight = secondary;
-  static const Color warningLight = pink;
-  static const Color errorLight = pink;
-  static const Color infoLight = secondary;
+  static const Color successLight = Color(0xFF16A34A);
+  static const Color successSoft = Color(0xFFDCFCE7);
+  static const Color warningLight = Color(0xFFD97706);
+  static const Color warningSoft = Color(0xFFFEF3C7);
+  static const Color errorLight = Color(0xFFDC2626);
+  static const Color errorSoft = Color(0xFFFEE2E2);
+  static const Color infoLight = Color(0xFF2563EB);
+  static const Color infoSoft = Color(0xFFDBEAFE);
 
   // Compatibility aliases keep older feature widgets on the same palette.
   static const Color backgroundDark = backgroundLight;

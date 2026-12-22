@@ -1,18 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../../core/config/app_flags.dart';
 import '../../../../core/engine/models/game_plan_data.dart';
 import '../../../../core/providers/astrology_provider.dart';
 import '../../../../core/providers/profile_provider.dart';
+import '../../../../core/services/app_config_service.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/astro_ad_banner.dart';
 import '../../../../core/widgets/astro_components.dart';
 import '../../../astrology/presentation/screens/numerology_screen.dart';
 import '../../../astrology/presentation/screens/transit_center_screen.dart';
 import '../../../kundli/presentation/screens/kundli_screen.dart';
 import '../../../matching/presentation/screens/chart_comparison_screen.dart';
 import '../../../profile/presentation/widgets/profile_switcher_modal.dart';
+import '../../../reminders/presentation/screens/astro_reminders_screen.dart';
 import '../widgets/daily_guidance_hero.dart';
+import '../widgets/live_choghadiya_card.dart';
 import 'main_screen.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -33,6 +39,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     final profile = ref.watch(activeProfileProvider);
     final plan = ref.watch(dailyGamePlanProvider);
+    final remoteConfig = ref.watch(remoteAppConfigProvider).valueOrNull;
+    final trimmedName = profile.name.trim();
     final hour = DateTime.now().hour;
     final greeting = hour < 12
         ? 'Good Morning'
@@ -45,105 +53,84 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         bottom: false,
         child: RefreshIndicator(
           color: AppColors.secondary,
-          onRefresh: () async => ref.refresh(dailyGamePlanProvider.future),
+          onRefresh: () async {
+            HapticFeedback.lightImpact();
+            return ref.refresh(dailyGamePlanProvider.future);
+          },
           child: CustomScrollView(
             slivers: [
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
                 sliver: SliverList(
                   delegate: SliverChildListDelegate([
-                    Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 21,
-                          backgroundColor: AppColors.softLavender,
-                          child: Text(
-                            profile.name.isEmpty
-                                ? 'A'
-                                : profile.name[0].toUpperCase(),
-                            style: GoogleFonts.playfairDisplay(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.primaryLightMode,
+                    AstroPrimaryHeader(
+                      padding: EdgeInsets.zero,
+                      eyebrow:
+                          '$greeting · ${trimmedName.isEmpty ? 'AstroSaathi' : trimmedName}',
+                      title: 'Today',
+                      subtitle: '',
+                      titleTrailing: AstroProfileSwitcher(
+                        name: profile.relationship,
+                        onTap: () => ProfileSwitcherModal.show(context),
+                      ),
+                      trailing: IconButton(
+                        tooltip: 'Reminders',
+                        onPressed: () {
+                          HapticFeedback.selectionClick();
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const AstroRemindersScreen(),
                             ),
-                          ),
+                          );
+                        },
+                        icon: const Icon(
+                          Icons.notifications_none_rounded,
+                          color: AppColors.primaryLightMode,
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                greeting,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.textSecondaryLight,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Row(
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      profile.name.isEmpty
-                                          ? 'AstroSaathi'
-                                          : profile.name,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.textPrimaryLight,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  AstroProfileSwitcher(
-                                    name: profile.relationship,
-                                    onTap: () =>
-                                        ProfileSwitcherModal.show(context),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () {},
-                          icon: const Icon(
-                            Icons.notifications_none_rounded,
-                            color: AppColors.primaryLightMode,
-                          ),
-                          style: IconButton.styleFrom(
-                            backgroundColor: AppColors.surfaceLight,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 22),
-                    Text(
-                      'Personalized for You',
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.playfairDisplay(
-                        fontSize: 28,
-                        height: 1.1,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primaryLightMode,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 20),
-                      child: Text(
-                        'Birth-chart guidance, today’s priorities and the cosmic patterns shaping your day.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          height: 1.4,
-                          color: AppColors.textSecondaryLight,
+                        style: IconButton.styleFrom(
+                          backgroundColor: AppColors.surfaceLight,
+                          side: const BorderSide(color: AppColors.borderLight),
+                          minimumSize: const Size(48, 48),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 14),
+                    if (remoteConfig != null &&
+                        _isVersionLower('1.0.0', remoteConfig.minAppVersion)) ...[
+                      _remoteBanner(
+                        title: 'Update Available (${remoteConfig.minAppVersion})',
+                        body:
+                            'Please update AstroSaathi from Google Play Store to get the latest Vedic accuracy and fixes.',
+                        bg: AppColors.errorSoft,
+                        fg: AppColors.errorLight,
+                        icon: Icons.system_update_rounded,
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    if (remoteConfig != null && remoteConfig.maintenanceEnabled) ...[
+                      _remoteBanner(
+                        title: 'Scheduled Maintenance',
+                        body: remoteConfig.maintenanceMessage.isNotEmpty
+                            ? remoteConfig.maintenanceMessage
+                            : 'Some online features may be briefly unavailable.',
+                        bg: AppColors.warningSoft,
+                        fg: AppColors.warningLight,
+                        icon: Icons.construction_rounded,
+                      ),
+                      const SizedBox(height: 12),
+                    ] else if (remoteConfig != null &&
+                        remoteConfig.bannerEnabled &&
+                        remoteConfig.bannerTitle.isNotEmpty) ...[
+                      _remoteBanner(
+                        title: remoteConfig.bannerTitle,
+                        body: remoteConfig.bannerBody,
+                        bg: AppColors.highlightSurface,
+                        fg: AppColors.primaryLightMode,
+                        icon: Icons.celebration_outlined,
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     plan.when(
                       loading: () => const DailyGuidanceHeroSkeleton(),
                       error: (e, _) => SizedBox(
@@ -156,25 +143,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       data: _dailyHero,
                     ),
                     const SizedBox(height: 16),
+                    LiveChoghadiyaCard(cityName: profile.birthPlace),
+                    const SizedBox(height: 12),
+                    const AstroAdBanner(slotId: 'home_mid'),
+                    const SizedBox(height: 16),
                     plan.when(
                       loading: () => const SizedBox.shrink(),
                       error: (_, _) => const SizedBox.shrink(),
                       data: _focusAvoid,
                     ),
                     const SizedBox(height: 24),
-                    const AstroSectionHeader(
+                    AstroSectionHeader(
                       title: 'Daily recommendation',
                       action: 'Details',
+                      onAction: () =>
+                          ref.read(mainNavIndexProvider.notifier).state = 1,
                     ),
                     const SizedBox(height: 10),
-                    SizedBox(
-                      height: 82,
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 84),
                       child: plan.when(
                         loading: () => Row(
                           children: List.generate(
                             2,
                             (index) => Expanded(
                               child: Container(
+                                height: 84,
                                 margin: EdgeInsets.only(
                                   right: index == 0 ? 9 : 0,
                                 ),
@@ -187,72 +181,80 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                         ),
                         error: (_, _) => const SizedBox.shrink(),
-                        data: (p) => ListView(
+                        data: (p) => SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
-                          children: [
-                            _recommendation(
-                              'Clarity',
-                              '${p.dayScore.round()}%',
+                          child: IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _recommendation(
+                                  'Clarity',
+                                  '${p.dayScore.round()}%',
+                                ),
+                                _recommendation(
+                                  'Best Time',
+                                  '${p.bestWindow.start}–${p.bestWindow.end}',
+                                ),
+                                if (p.doList.isNotEmpty)
+                                  _recommendation('Focus', p.doList.first),
+                                if (p.practicalAction?.trim().isNotEmpty ??
+                                    false)
+                                  _recommendation(
+                                    'Action',
+                                    p.practicalAction!.trim(),
+                                  ),
+                              ],
                             ),
-                            _recommendation(
-                              'Best Time',
-                              '${p.bestWindow.start}–${p.bestWindow.end}',
-                            ),
-                            if (p.doList.isNotEmpty)
-                              _recommendation('Focus', p.doList.first),
-                            if (p.practicalAction?.trim().isNotEmpty ?? false)
-                              _recommendation(
-                                'Action',
-                                p.practicalAction!.trim(),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 26),
-                    const AstroSectionHeader(title: 'Ask AstroSaathi'),
-                    const SizedBox(height: 10),
-                    AstroInput(
-                      controller: _askController,
-                      hintText: 'Ask AstroSaathi anything…',
-                      suffixIcon: Padding(
-                        padding: const EdgeInsets.all(5),
-                        child: IconButton(
-                          onPressed: _openAsk,
-                          icon: const Icon(
-                            Icons.arrow_upward_rounded,
-                            color: Colors.white,
-                          ),
-                          style: IconButton.styleFrom(
-                            backgroundColor: AppColors.actionPurple,
                           ),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: _homePrompts(profile.focusAreas)
-                          .map(
-                            (q) => ActionChip(
-                              label: Text(q),
-                              onPressed: () {
-                                _askController.text = q;
-                                _openAsk();
-                              },
-                              backgroundColor: AppColors.surfaceLight,
-                              side: const BorderSide(
-                                color: AppColors.borderLight,
-                              ),
-                              labelStyle: const TextStyle(
-                                fontSize: 11.5,
-                                color: AppColors.textSecondaryLight,
-                              ),
+                    if (!kV1FreeLaunch) ...[
+                      const SizedBox(height: 26),
+                      const AstroSectionHeader(title: 'Ask AstroSaathi'),
+                      const SizedBox(height: 10),
+                      AstroInput(
+                        controller: _askController,
+                        hintText: 'Ask AstroSaathi anything…',
+                        suffixIcon: Padding(
+                          padding: const EdgeInsets.all(5),
+                          child: IconButton(
+                            onPressed: _openAsk,
+                            icon: const Icon(
+                              Icons.arrow_upward_rounded,
+                              color: Colors.white,
                             ),
-                          )
-                          .toList(),
-                    ),
+                            style: IconButton.styleFrom(
+                              backgroundColor: AppColors.actionPurple,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: _homePrompts(profile.focusAreas)
+                            .map(
+                              (q) => ActionChip(
+                                label: Text(q),
+                                onPressed: () {
+                                  _askController.text = q;
+                                  _openAsk();
+                                },
+                                backgroundColor: AppColors.surfaceLight,
+                                side: const BorderSide(
+                                  color: AppColors.borderLight,
+                                ),
+                                labelStyle: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: AppColors.textSecondaryLight,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                      ),
+                    ],
                     const SizedBox(height: 26),
                     const AstroSectionHeader(title: 'Planetary detail'),
                     const SizedBox(height: 10),
@@ -326,6 +328,70 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   void _openAsk() => ref.read(mainNavIndexProvider.notifier).state = 2;
 
+  bool _isVersionLower(String current, String minimum) {
+    List<int> parse(String v) => v
+        .split('.')
+        .map((p) => int.tryParse(p.replaceAll(RegExp(r'[^\d]'), '')) ?? 0)
+        .toList();
+    final c = parse(current);
+    final m = parse(minimum);
+    for (var i = 0; i < 3; i++) {
+      final cv = i < c.length ? c[i] : 0;
+      final mv = i < m.length ? m[i] : 0;
+      if (cv < mv) return true;
+      if (cv > mv) return false;
+    }
+    return false;
+  }
+
+  Widget _remoteBanner({
+    required String title,
+    required String body,
+    required Color bg,
+    required Color fg,
+    required IconData icon,
+  }) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: fg.withValues(alpha: 0.25)),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 20, color: fg),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: GoogleFonts.inter(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimaryLight,
+                ),
+              ),
+              if (body.trim().isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  body.trim(),
+                  style: GoogleFonts.inter(
+                    fontSize: 12.5,
+                    height: 1.38,
+                    color: AppColors.textSecondaryOnTint,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+
   List<String> _homePrompts(List<String> focusAreas) {
     const prompts = <String, String>{
       'Love & Relationships': 'How can I strengthen relationships?',
@@ -384,13 +450,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         : plan.avoidList.take(3).toList();
     return AstroCard(
       padding: EdgeInsets.zero,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: _miniList('FOCUS', focus, AppColors.successLight)),
-          Container(width: 1, height: 138, color: AppColors.softLavender),
-          Expanded(child: _miniList('AVOID', avoid, AppColors.pink)),
-        ],
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: _miniList('FOCUS', focus, AppColors.successLight)),
+            Container(width: 1, color: AppColors.softLavender),
+            Expanded(child: _miniList('AVOID', avoid, AppColors.warningLight)),
+          ],
+        ),
       ),
     );
   }
@@ -491,31 +559,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ),
   );
   Widget _recommendation(String label, String value) => Container(
-    width: 112,
-    margin: const EdgeInsets.only(right: 9),
+    constraints: const BoxConstraints(minWidth: 124, maxWidth: 176),
+    margin: const EdgeInsets.only(right: 10),
     child: AstroCard(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
-            label,
+            label.toUpperCase(),
             maxLines: 1,
-            style: const TextStyle(
-              fontSize: 9.5,
+            style: GoogleFonts.inter(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.4,
               color: AppColors.textSecondaryLight,
             ),
           ),
-          const SizedBox(height: 7),
+          const SizedBox(height: 6),
           Text(
             value,
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: GoogleFonts.inter(
               fontSize: 14,
               fontWeight: FontWeight.w600,
               color: AppColors.primaryLightMode,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],
@@ -576,7 +647,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         crossAxisCount: 3,
         mainAxisSpacing: 10,
         crossAxisSpacing: 10,
-        childAspectRatio: 1.25,
+        mainAxisExtent: 92,
       ),
       itemBuilder: (_, i) {
         final item = tools[i];

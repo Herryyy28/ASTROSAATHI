@@ -94,7 +94,7 @@ class BiWheelChartWidget extends StatelessWidget {
                     const SizedBox(width: 5),
                     Text(
                       'Calculated Provenance',
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.inter(
                         color: AppColors.getTextSecondary(context),
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -143,7 +143,7 @@ class BiWheelChartWidget extends StatelessWidget {
         const SizedBox(width: 6),
         Text(
           title,
-          style: GoogleFonts.outfit(
+          style: GoogleFonts.inter(
             color: color,
             fontWeight: FontWeight.bold,
             fontSize: 13,
@@ -174,7 +174,7 @@ class BiWheelChartWidget extends StatelessWidget {
         const SizedBox(width: 4),
         Text(
           label,
-          style: GoogleFonts.outfit(
+          style: GoogleFonts.inter(
             color: AppColors.getTextMuted(context),
             fontSize: 11,
             fontWeight: FontWeight.w500,
@@ -228,7 +228,7 @@ class BiWheelChartPainter extends CustomPainter {
 
     // Inner Ring Planets (Natal: Gold/Amber)
     final natalColor = isLight ? const Color(0xFFB87308) : AppColors.secondary;
-    final textStyleInner = GoogleFonts.outfit(color: natalColor, fontSize: 10, fontWeight: FontWeight.bold);
+    final textStyleInner = GoogleFonts.inter(color: natalColor, fontSize: 10, fontWeight: FontWeight.bold);
     for (var p in innerPlanets) {
       final rad = (p.longitude - 90) * (math.pi / 180);
       final r = (innerRadius + middleRadius) / 2;
@@ -241,7 +241,7 @@ class BiWheelChartPainter extends CustomPainter {
 
     // Outer Ring Planets (Transits: Cyan/Teal)
     final transitColor = isLight ? const Color(0xFF00796B) : AppColors.primaryLightMode;
-    final textStyleOuter = GoogleFonts.outfit(color: transitColor, fontSize: 10, fontWeight: FontWeight.bold);
+    final textStyleOuter = GoogleFonts.inter(color: transitColor, fontSize: 10, fontWeight: FontWeight.bold);
     for (var p in outerPlanets) {
       final rad = (p.longitude - 90) * (math.pi / 180);
       final r = (middleRadius + outerRadius) / 2;

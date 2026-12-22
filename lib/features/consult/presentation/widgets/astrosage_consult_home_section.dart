@@ -94,7 +94,7 @@ class AstrosageConsultHomeSection extends StatelessWidget {
                     children: [
                       Text(
                         'First Chat ',
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           fontSize: 17,
                           fontWeight: FontWeight.w900,
                           color: Colors.white,
@@ -111,7 +111,7 @@ class AstrosageConsultHomeSection extends StatelessWidget {
                         ),
                         child: Text(
                           'FREE',
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.inter(
                             fontSize: 12,
                             fontWeight: FontWeight.w900,
                             color: const Color(0xFFB71C1C),
@@ -179,7 +179,7 @@ class AstrosageConsultHomeSection extends StatelessWidget {
               children: [
                 Text(
                   'Live Astrologers',
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                     color: AppColors.getTextPrimary(context),
@@ -278,7 +278,7 @@ class AstrosageConsultHomeSection extends StatelessWidget {
                             child: Center(
                               child: Text(
                                 a.name.substring(0, 1),
-                                style: GoogleFonts.outfit(
+                                style: GoogleFonts.inter(
                                   fontSize: 22,
                                   fontWeight: FontWeight.bold,
                                   color: AppColors.actionPurple,
@@ -343,7 +343,7 @@ class AstrosageConsultHomeSection extends StatelessWidget {
             Expanded(
               child: Text(
                 'Chat/Call with Astrologer',
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.inter(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
                   color: AppColors.getTextPrimary(context),
@@ -447,7 +447,7 @@ class AstrosageConsultHomeSection extends StatelessWidget {
                           child: Center(
                             child: Text(
                               a.name.substring(0, 1),
-                              style: GoogleFonts.outfit(
+                              style: GoogleFonts.inter(
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
                                 color: Colors.white,
@@ -477,7 +477,7 @@ class AstrosageConsultHomeSection extends StatelessWidget {
 
                     Text(
                       a.name,
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.inter(
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
                         color: AppColors.getTextPrimary(context),
@@ -669,7 +669,7 @@ class AstrosagePrimaryActionCards extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               title,
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.inter(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w800,
                 color: AppColors.getTextPrimary(context),

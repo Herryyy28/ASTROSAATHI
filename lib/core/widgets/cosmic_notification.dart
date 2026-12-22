@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -156,7 +156,7 @@ class _TopAnimatedCosmicToastState extends State<_TopAnimatedCosmicToast>
     final isLight = Theme.of(context).brightness == Brightness.light;
 
     return Positioned(
-      top: topInset + 10,
+      top: topInset + 20,
       left: 16,
       right: 16,
       child: Material(
@@ -232,7 +232,7 @@ class _TopAnimatedCosmicToastState extends State<_TopAnimatedCosmicToast>
                             children: [
                               Text(
                                 widget.title,
-                                style: GoogleFonts.outfit(
+                                style: GoogleFonts.inter(
                                   fontSize: 14,
                                   fontWeight: FontWeight.bold,
                                   color: AppColors.getTextPrimary(context),

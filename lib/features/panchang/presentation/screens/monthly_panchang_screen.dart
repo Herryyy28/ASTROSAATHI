@@ -284,7 +284,7 @@ class _MonthlyPanchangScreenState extends ConsumerState<MonthlyPanchangScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
                   child: Text(
                     'Hindu Calendar Festivals & Vrats',
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.inter(
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
                       color: AppColors.getTextPrimary(context),
@@ -327,7 +327,7 @@ class _MonthlyPanchangScreenState extends ConsumerState<MonthlyPanchangScreen> {
                               children: [
                                 Text(
                                   fest['day'],
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 18,
                                     fontWeight: FontWeight.w900,
                                     color: Colors.white,
@@ -353,7 +353,7 @@ class _MonthlyPanchangScreenState extends ConsumerState<MonthlyPanchangScreen> {
                               children: [
                                 Text(
                                   fest['title'],
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w800,
                                     color: AppColors.getTextPrimary(context),
@@ -421,7 +421,7 @@ class _MonthlyPanchangScreenState extends ConsumerState<MonthlyPanchangScreen> {
           Expanded(
             child: Text(
               'Monthly Calendar',
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.inter(
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
                 color: AppColors.textPrimaryLight,
@@ -505,7 +505,7 @@ class _MonthlyPanchangScreenState extends ConsumerState<MonthlyPanchangScreen> {
               children: [
                 Text(
                   'Phalguna (Purnimant) • Magha (Amanta)',
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: AppColors.primaryLightMode,

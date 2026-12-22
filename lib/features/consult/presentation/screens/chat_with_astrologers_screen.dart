@@ -171,7 +171,7 @@ class _ChatWithAstrologersScreenState
                 Expanded(
                   child: Text(
                     'AstroSaathi Consult',
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.inter(
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
                       color: AppColors.actionPurple,
@@ -293,7 +293,7 @@ class _ChatWithAstrologersScreenState
                   child: Center(
                     child: Text(
                       a.name.substring(0, 1),
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.inter(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,

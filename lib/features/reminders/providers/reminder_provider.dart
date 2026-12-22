@@ -213,6 +213,13 @@ class ReminderNotifier extends StateNotifier<ReminderState> {
       if (streakProtector != null) await prefs.setBool(_keyStreak, streakProtector);
       if (morningTime != null) await prefs.setString(_keyMorningTime, morningTime);
     } catch (_) {}
+
+    await NotificationService.instance.syncDailyVedicAlerts(
+      morningPanchang: state.morningScoreNotification,
+      rahuKaal: state.rahuKaalNotification,
+      shubhMuhurat: state.shubhMuhuratNotification,
+      dailyCheckIn: state.dailyCheckInNotification,
+    );
   }
 
   double _calculateLocalAstroScore(EventCategory cat, DateTime dt) {

@@ -101,7 +101,7 @@ class ExplainChartModal extends StatelessWidget {
                           const SizedBox(width: 4),
                           Text(
                             'EXPLAIN MY CHART',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
                               color: AppColors.getPrimary(context),
@@ -122,7 +122,7 @@ class ExplainChartModal extends StatelessWidget {
                 // Title
                 Text(
                   title,
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
                     color: AppColors.getTextPrimary(context),
@@ -152,7 +152,7 @@ class ExplainChartModal extends StatelessWidget {
                           const SizedBox(width: 8),
                           Text(
                             'IN PLAIN LANGUAGE (BEGINNER)',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
                               letterSpacing: 0.8,
@@ -187,7 +187,7 @@ class ExplainChartModal extends StatelessWidget {
                           const SizedBox(width: 8),
                           Text(
                             'ASTROLOGICAL DEPTH (EXPERT)',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
                               letterSpacing: 0.8,
@@ -277,7 +277,7 @@ class ExplainChartModal extends StatelessWidget {
                     onPressed: () => Navigator.pop(context),
                     child: Text(
                       'GOT IT',
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.inter(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
                         color: AppColors.getTextPrimary(context),

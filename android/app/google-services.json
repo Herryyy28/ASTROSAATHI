@@ -1,26 +1,44 @@
 {
   "project_info": {
-    "project_number": "109823471092",
+    "project_number": "328322974994",
     "project_id": "astrosaathi-5eeba",
-    "storage_bucket": "astrosaathi-5eeba.appspot.com"
+    "storage_bucket": "astrosaathi-5eeba.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:109823471092:android:a1b2c3d4e5f6g7h8",
+        "mobilesdk_app_id": "1:328322974994:android:8bff4e4fcc4849b86b9fcb",
         "android_client_info": {
           "package_name": "com.astrosaathi.app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "328322974994-7g7c0lijhp67d0v8dfvc2lkbdobrff20.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.astrosaathi.app",
+            "certificate_hash": "9c272427093c6d72a8d51a637b4c6fedcbeb975a"
+          }
+        },
+        {
+          "client_id": "328322974994-mda4dgkrc5i3vjr7hdr4ucuje1g7a51v.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
-          "current_key": "AIzaSyAstroSaathiProdApiKeyPlaceholder"
+          "current_key": "AIzaSyCgNQvnpMoYJYngDTmIqC8DVFo5gj0gYCg"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "328322974994-mda4dgkrc5i3vjr7hdr4ucuje1g7a51v.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

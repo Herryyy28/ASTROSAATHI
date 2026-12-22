@@ -103,7 +103,7 @@ class _SecurityCenterScreenState extends State<SecurityCenterScreen> {
                             children: [
                               Text(
                                 'Security Center',
-                                style: GoogleFonts.outfit(
+                                style: GoogleFonts.inter(
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
                                   color: AppColors.getTextPrimary(context),
@@ -118,7 +118,7 @@ class _SecurityCenterScreenState extends State<SecurityCenterScreen> {
                                 ),
                                 child: Text(
                                   'PROTECTED',
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 9,
                                     fontWeight: FontWeight.w900,
                                     color: AppColors.secondary,
@@ -174,7 +174,7 @@ class _SecurityCenterScreenState extends State<SecurityCenterScreen> {
                                     children: [
                                       Text(
                                         'Account Security Rating: 94%',
-                                        style: GoogleFonts.outfit(
+                                        style: GoogleFonts.inter(
                                           fontSize: 15,
                                           fontWeight: FontWeight.bold,
                                           color: AppColors.getTextPrimary(context),
@@ -202,7 +202,7 @@ class _SecurityCenterScreenState extends State<SecurityCenterScreen> {
                               Expanded(
                                 child: Text(
                                   'ACTIVE SESSIONS (${_sessions.length})',
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 12,
                                     fontWeight: FontWeight.bold,
                                     letterSpacing: 0.8,
@@ -224,7 +224,7 @@ class _SecurityCenterScreenState extends State<SecurityCenterScreen> {
                                     onPressed: _signOutOtherDevices,
                                     child: Text(
                                       'Sign Out Others',
-                                      style: GoogleFonts.outfit(
+                                      style: GoogleFonts.inter(
                                         fontSize: 11,
                                         fontWeight: FontWeight.bold,
                                         color: AppColors.pink,
@@ -259,7 +259,7 @@ class _SecurityCenterScreenState extends State<SecurityCenterScreen> {
                                               Flexible(
                                                 child: Text(
                                                   sess.deviceName,
-                                                  style: GoogleFonts.outfit(
+                                                  style: GoogleFonts.inter(
                                                     fontSize: 13,
                                                     fontWeight: FontWeight.bold,
                                                     color: AppColors.getTextPrimary(context),
@@ -310,7 +310,7 @@ class _SecurityCenterScreenState extends State<SecurityCenterScreen> {
                           // 3. Multi-Factor & Authentication Methods
                           Text(
                             'AUTHENTICATION & PASSKEYS',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
                               letterSpacing: 0.8,
@@ -329,7 +329,7 @@ class _SecurityCenterScreenState extends State<SecurityCenterScreen> {
                                     contentPadding: EdgeInsets.zero,
                                     title: Text(
                                       'Biometric / Passkey Unlock',
-                                      style: GoogleFonts.outfit(
+                                      style: GoogleFonts.inter(
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.w600,
                                         color: AppColors.getTextPrimary(context),
@@ -354,7 +354,7 @@ class _SecurityCenterScreenState extends State<SecurityCenterScreen> {
                                     contentPadding: EdgeInsets.zero,
                                     title: Text(
                                       'Multi-Factor Verification (MFA)',
-                                      style: GoogleFonts.outfit(
+                                      style: GoogleFonts.inter(
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.w600,
                                         color: AppColors.getTextPrimary(context),
@@ -380,7 +380,7 @@ class _SecurityCenterScreenState extends State<SecurityCenterScreen> {
                           // 4. Security Audit Log
                           Text(
                             'RECENT SECURITY AUDIT LOG',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
                               letterSpacing: 0.8,
@@ -405,7 +405,7 @@ class _SecurityCenterScreenState extends State<SecurityCenterScreen> {
                                           children: [
                                             Text(
                                               log.eventType,
-                                              style: GoogleFonts.outfit(
+                                              style: GoogleFonts.inter(
                                                 fontSize: 12.5,
                                                 fontWeight: FontWeight.w600,
                                                 color: AppColors.getTextPrimary(context),
@@ -423,7 +423,7 @@ class _SecurityCenterScreenState extends State<SecurityCenterScreen> {
                                       ),
                                       Text(
                                         log.status,
-                                        style: GoogleFonts.outfit(
+                                        style: GoogleFonts.inter(
                                           fontSize: 10,
                                           fontWeight: FontWeight.bold,
                                           color: AppColors.secondary,

@@ -65,7 +65,7 @@ class AstroWorkspaceScreen extends ConsumerWidget {
                               Flexible(
                                 child: Text(
                                   'AstroSaathi Workspace',
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 18,
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.getTextPrimary(context),
@@ -86,7 +86,7 @@ class AstroWorkspaceScreen extends ConsumerWidget {
                                 ),
                                 child: Text(
                                   'FLAGSHIP',
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 9,
                                     fontWeight: FontWeight.w900,
                                     color: Colors.white,
@@ -147,7 +147,7 @@ class AstroWorkspaceScreen extends ConsumerWidget {
                               children: [
                                 Text(
                                   'TODAY SCORE',
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 10,
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.primary,
@@ -156,7 +156,7 @@ class AstroWorkspaceScreen extends ConsumerWidget {
                                 const SizedBox(height: 6),
                                 Text(
                                   '${plan?.dayScore.toStringAsFixed(1) ?? "8.2"} / 10',
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 22,
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.getTextPrimary(context),
@@ -187,7 +187,7 @@ class AstroWorkspaceScreen extends ConsumerWidget {
                               children: [
                                 Text(
                                   'CURRENT CHAPTER',
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 10,
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.secondary,
@@ -196,7 +196,7 @@ class AstroWorkspaceScreen extends ConsumerWidget {
                                 const SizedBox(height: 6),
                                 Text(
                                   'Jupiter Dasha',
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 18,
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.getTextPrimary(context),
@@ -226,7 +226,7 @@ class AstroWorkspaceScreen extends ConsumerWidget {
                         children: [
                           Text(
                             'FLAGSHIP COMMAND SUITE',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
                               color: AppColors.primary,
@@ -310,7 +310,7 @@ class AstroWorkspaceScreen extends ConsumerWidget {
                             children: [
                               Text(
                                 'MY ASTRO GOALS (ACTIVE)',
-                                style: GoogleFonts.outfit(
+                                style: GoogleFonts.inter(
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
                                   color: AppColors.primary,
@@ -370,7 +370,7 @@ class AstroWorkspaceScreen extends ConsumerWidget {
                               children: [
                                 Text(
                                   'Astro Baba AI Co-Pilot',
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.inter(
                                     fontSize: 13,
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.getTextPrimary(context),
@@ -445,7 +445,7 @@ class AstroWorkspaceScreen extends ConsumerWidget {
                   children: [
                     Text(
                       title,
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.inter(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: AppColors.getTextPrimary(context),
@@ -494,7 +494,7 @@ class AstroWorkspaceScreen extends ConsumerWidget {
               Expanded(
                 child: Text(
                   goal,
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.inter(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
                     color: AppColors.getTextPrimary(context),
@@ -506,7 +506,7 @@ class AstroWorkspaceScreen extends ConsumerWidget {
               const SizedBox(width: 8),
               Text(
                 '${(progress * 100).toInt()}% Aligned',
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.inter(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
                   color: color,

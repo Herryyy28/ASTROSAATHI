@@ -7,6 +7,7 @@ import '../../../../core/widgets/astro_components.dart';
 import '../../../../core/widgets/glass_card.dart';
 import '../../../../core/providers/astrology_provider.dart';
 import '../../../../core/providers/profile_provider.dart';
+import '../../../../core/services/share_card_service.dart';
 import '../../../../core/utils/zodiac_sign_utils.dart';
 import '../../../kundli/presentation/widgets/biwheel_chart_painter.dart';
 import '../../../profile/presentation/widgets/add_family_member_modal.dart';
@@ -91,6 +92,7 @@ class _ChartComparisonScreenState extends ConsumerState<ChartComparisonScreen> {
                     ),
                     style: IconButton.styleFrom(
                       backgroundColor: AppColors.surfaceLight,
+                      minimumSize: const Size(48, 48),
                     ),
                     onPressed: () => Navigator.pop(context),
                   ),
@@ -99,20 +101,20 @@ class _ChartComparisonScreenState extends ConsumerState<ChartComparisonScreen> {
                       children: [
                         const SizedBox(height: 3),
                         Text(
-                          'Synastry',
+                          'Kundli Matching',
                           textAlign: TextAlign.center,
                           style: GoogleFonts.playfairDisplay(
-                            fontSize: 28,
-                            height: 1.1,
+                            fontSize: 26,
+                            height: 1.15,
                             fontWeight: FontWeight.w700,
                             color: AppColors.primaryLightMode,
                           ),
                         ),
                         const SizedBox(height: 5),
-                        const Text(
-                          'Explore the potential and dynamics\nof your relationship.',
+                        Text(
+                          'Compare birth charts, Ashtakoota scores\nand relationship dynamics.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: GoogleFonts.inter(
                             fontSize: 12.5,
                             height: 1.35,
                             color: AppColors.textSecondaryLight,
@@ -121,7 +123,48 @@ class _ChartComparisonScreenState extends ConsumerState<ChartComparisonScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 48),
+                  IconButton(
+                    tooltip: 'Share match summary',
+                    icon: const Icon(
+                      Icons.share_outlined,
+                      size: 20,
+                      color: AppColors.primaryLightMode,
+                    ),
+                    style: IconButton.styleFrom(
+                      backgroundColor: AppColors.surfaceLight,
+                      minimumSize: const Size(48, 48),
+                    ),
+                    onPressed: (_profile1 == null || _profile2 == null)
+                        ? null
+                        : () {
+                            final aspects =
+                                providerSynastry?.valueOrNull?.aspects ??
+                                const [];
+                            final harmonious = aspects.where((a) {
+                              final t = (a['type'] ?? a['nature'] ?? '')
+                                  .toString()
+                                  .toLowerCase();
+                              return t.contains('trine') ||
+                                  t.contains('sextile') ||
+                                  t.contains('harmon') ||
+                                  t.contains('conjunct');
+                            }).length;
+                            final total = aspects.isEmpty ? 1 : aspects.length;
+                            final score = ((harmonious / total) * 18 + 15)
+                                .clamp(12.0, 34.0);
+                            final verdict = score >= 25
+                                ? 'Strong Compatibility'
+                                : score >= 18
+                                ? 'Good Compatibility'
+                                : 'Needs Mindful Effort';
+                            ShareCardService.shareMatchSummary(
+                              nameA: _profile1!.name,
+                              nameB: _profile2!.name,
+                              scoreOutOf36: score,
+                              verdict: verdict,
+                            );
+                          },
+                  ),
                 ],
               ),
             ),
@@ -140,7 +183,7 @@ class _ChartComparisonScreenState extends ConsumerState<ChartComparisonScreen> {
                         const Text(
                           'PROFILE COMPARISON',
                           style: TextStyle(
-                            fontSize: 10.5,
+                            fontSize: 11,
                             fontWeight: FontWeight.w700,
                             letterSpacing: .9,
                             color: AppColors.secondary,
@@ -511,11 +554,17 @@ class _ChartComparisonScreenState extends ConsumerState<ChartComparisonScreen> {
       name: _profile1!.name,
       dob: _profile1!.dob,
       birthTime: _profile1!.birthTime,
+      latitude: _profile1!.latitude,
+      longitude: _profile1!.longitude,
+      timezone: _profile1!.timezone,
     );
     final p2 = ZodiacSignUtils.calculateAstroProfile(
       name: _profile2!.name,
       dob: _profile2!.dob,
       birthTime: _profile2!.birthTime,
+      latitude: _profile2!.latitude,
+      longitude: _profile2!.longitude,
+      timezone: _profile2!.timezone,
     );
 
     String getElement(String rashi) {
@@ -664,7 +713,7 @@ class _ChartComparisonScreenState extends ConsumerState<ChartComparisonScreen> {
           Text(
             label,
             style: TextStyle(
-              fontSize: 9,
+              fontSize: 11,
               color: AppColors.getTextMuted(context),
             ),
           ),
@@ -673,7 +722,7 @@ class _ChartComparisonScreenState extends ConsumerState<ChartComparisonScreen> {
               value: selected,
               isExpanded: true,
               dropdownColor: AppColors.getSurfaceElevated(context),
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.inter(
                 fontSize: 13,
                 fontWeight: FontWeight.bold,
                 color: AppColors.getTextPrimary(context),
@@ -716,7 +765,7 @@ class _ChartComparisonScreenState extends ConsumerState<ChartComparisonScreen> {
             child: Center(
               child: Text(
                 '$overallScore',
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.inter(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
                   color: Colors.white,
@@ -740,7 +789,7 @@ class _ChartComparisonScreenState extends ConsumerState<ChartComparisonScreen> {
                     Expanded(
                       child: Text(
                         '${_selectedType.label} Compatibility',
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
                           color: _selectedType.color,
@@ -791,7 +840,7 @@ class _ChartComparisonScreenState extends ConsumerState<ChartComparisonScreen> {
                     Expanded(
                       child: Text(
                         title,
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.inter(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
                           color: AppColors.getTextPrimary(context),
@@ -806,7 +855,7 @@ class _ChartComparisonScreenState extends ConsumerState<ChartComparisonScreen> {
               const SizedBox(width: 8),
               Text(
                 '${(score * 10).toInt()}%',
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.inter(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
                   color: AppColors.primary,

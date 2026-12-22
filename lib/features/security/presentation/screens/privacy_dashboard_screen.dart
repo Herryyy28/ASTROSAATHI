@@ -1,13 +1,16 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/glass_card.dart';
 import '../../../../core/providers/profile_provider.dart';
 import '../../../../core/services/secure_storage_service.dart';
 import '../../../../core/widgets/cosmic_notification.dart';
+import '../../../auth/data/auth_repository.dart';
 
 class PrivacyDashboardScreen extends ConsumerStatefulWidget {
   const PrivacyDashboardScreen({super.key});
@@ -57,7 +60,7 @@ class _PrivacyDashboardScreenState
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           'Personal Data Export Ready',
-          style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+          style: GoogleFonts.inter(fontWeight: FontWeight.bold),
         ),
         content: SingleChildScrollView(
           child: Column(
@@ -77,7 +80,7 @@ class _PrivacyDashboardScreenState
                 ),
                 child: Text(
                   jsonStr,
-                  style: GoogleFonts.firaCode(
+                  style: GoogleFonts.inter(
                     fontSize: 10,
                     color: AppColors.secondary,
                   ),
@@ -105,7 +108,7 @@ class _PrivacyDashboardScreenState
             icon: const Icon(Icons.copy_rounded, color: Colors.white, size: 16),
             label: Text(
               'Copy Data',
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.inter(
                 fontWeight: FontWeight.bold,
                 color: Colors.white,
               ),
@@ -114,6 +117,56 @@ class _PrivacyDashboardScreenState
         ],
       ),
     );
+  }
+
+  Future<void> _confirmDeleteAccount() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surfaceLight,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          'Delete Account & Data?',
+          style: GoogleFonts.inter(
+            fontWeight: FontWeight.w700,
+            color: AppColors.errorLight,
+          ),
+        ),
+        content: Text(
+          'This permanently deletes your AstroSaathi account, saved birth profiles, and personal data from our servers and this device. This cannot be undone.',
+          style: GoogleFonts.inter(
+            fontSize: 13.5,
+            height: 1.45,
+            color: AppColors.textPrimaryLight,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.errorLight),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete Forever'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isLoading = true);
+    final error = await ref.read(userSessionProvider.notifier).deleteAccount();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await ref.read(profilesListProvider.notifier).loadProfiles();
+    if (!mounted) return;
+    if (error != null) {
+      setState(() => _isLoading = false);
+      CosmicNotification.showError(context, title: 'Deletion issue', message: error);
+      return;
+    }
+    context.go('/auth');
   }
 
   @override
@@ -165,7 +218,7 @@ class _PrivacyDashboardScreenState
                         children: [
                           Text(
                             'Privacy & Data Dashboard',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
                               color: AppColors.getTextPrimary(context),
@@ -212,7 +265,7 @@ class _PrivacyDashboardScreenState
                                     const SizedBox(width: 8),
                                     Text(
                                       'DATA PRIVACY COMPLIANCE',
-                                      style: GoogleFonts.outfit(
+                                      style: GoogleFonts.inter(
                                         fontSize: 11,
                                         fontWeight: FontWeight.bold,
                                         color: AppColors.primary,
@@ -238,7 +291,7 @@ class _PrivacyDashboardScreenState
                           // 2. AI Data Isolation Controls
                           Text(
                             'AI DATA ISOLATION',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
                               letterSpacing: 0.8,
@@ -253,7 +306,7 @@ class _PrivacyDashboardScreenState
                               contentPadding: EdgeInsets.zero,
                               title: Text(
                                 'Isolate Family Data from AI Context',
-                                style: GoogleFonts.outfit(
+                                style: GoogleFonts.inter(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w600,
                                   color: AppColors.getTextPrimary(context),
@@ -281,7 +334,7 @@ class _PrivacyDashboardScreenState
                           // 3. Data Export & Takeaway
                           Text(
                             'DATA EXPORT & PORTABILITY',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.inter(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
                               letterSpacing: 0.8,
@@ -306,7 +359,7 @@ class _PrivacyDashboardScreenState
                                         children: [
                                           Text(
                                             'Export Saved Astrological Data',
-                                            style: GoogleFonts.outfit(
+                                            style: GoogleFonts.inter(
                                               fontSize: 14,
                                               fontWeight: FontWeight.bold,
                                               color: AppColors.getTextPrimary(
@@ -349,7 +402,7 @@ class _PrivacyDashboardScreenState
                                       ),
                                       label: Text(
                                         'Export',
-                                        style: GoogleFonts.outfit(
+                                        style: GoogleFonts.inter(
                                           fontSize: 12,
                                           fontWeight: FontWeight.bold,
                                           color: Colors.white,
@@ -357,6 +410,71 @@ class _PrivacyDashboardScreenState
                                       ),
                                     ),
                                   ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+
+                          // 4. Play Store Account & Data Deletion
+                          Text(
+                            'ACCOUNT DELETION',
+                            style: GoogleFonts.inter(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.8,
+                              color: AppColors.errorLight,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          GlassCard(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Delete Account & All Saved Data',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.textPrimaryLight,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Permanently removes your email/phone login and birth profiles from AstroSaathi servers.',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 12,
+                                    height: 1.4,
+                                    color: AppColors.textSecondaryLight,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: OutlinedButton.icon(
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: AppColors.errorLight,
+                                      side: const BorderSide(
+                                        color: AppColors.errorLight,
+                                      ),
+                                      minimumSize: const Size(0, 48),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                    ),
+                                    onPressed: _confirmDeleteAccount,
+                                    icon: const Icon(
+                                      Icons.delete_forever_outlined,
+                                      size: 19,
+                                    ),
+                                    label: const Text(
+                                      'Delete Account & Data',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
