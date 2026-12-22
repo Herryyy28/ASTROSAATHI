@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import '../../../../core/engine/models/ai_data.dart';
+import '../../../../core/providers/locale_provider.dart';
 import '../../../../core/providers/profile_provider.dart';
 import '../../../../core/providers/subscription_provider.dart';
 import '../../../../core/services/admob_service.dart';
+import '../../../../core/services/content_report_service.dart';
 import '../../../../core/services/telemetry_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/astro_components.dart';
+import '../../../auth/data/auth_repository.dart';
 import '../../../subscription/presentation/widgets/subscription_paywall_sheet.dart';
 import '../providers/astro_baba_provider.dart';
 import '../widgets/ai_memory_modal.dart';
@@ -22,10 +27,17 @@ class AstroBabaScreen extends ConsumerStatefulWidget {
 class _AstroBabaScreenState extends ConsumerState<AstroBabaScreen> {
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
+  final FlutterTts _tts = FlutterTts();
+  final stt.SpeechToText _speech = stt.SpeechToText();
+  bool _isListening = false;
+  String? _speakingText;
 
   @override
   void initState() {
     super.initState();
+    _tts.setCompletionHandler(() {
+      if (mounted) setState(() => _speakingText = null);
+    });
     if (widget.initialMessage?.isNotEmpty == true) {
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => _send(widget.initialMessage!),
@@ -35,9 +47,112 @@ class _AstroBabaScreenState extends ConsumerState<AstroBabaScreen> {
 
   @override
   void dispose() {
+    _tts.stop();
+    _speech.stop();
     _controller.dispose();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  String _ttsLocale() {
+    final code = ref.read(localeProvider).code;
+    return switch (code) {
+      'hi' => 'hi-IN',
+      'gu' => 'gu-IN',
+      _ => 'en-IN',
+    };
+  }
+
+  String _sttLocale() {
+    final code = ref.read(localeProvider).code;
+    return switch (code) {
+      'hi' => 'hi_IN',
+      'gu' => 'gu_IN',
+      _ => 'en_IN',
+    };
+  }
+
+  Future<void> _toggleSpeak(String text) async {
+    try {
+      if (_speakingText == text) {
+        await _tts.stop();
+        if (mounted) setState(() => _speakingText = null);
+        return;
+      }
+      await _tts.stop();
+      await _tts.setLanguage(_ttsLocale());
+      await _tts.setSpeechRate(0.48);
+      if (mounted) setState(() => _speakingText = text);
+      await _tts.speak(text);
+    } catch (e) {
+      debugPrint('TTS unavailable: $e');
+      if (mounted) setState(() => _speakingText = null);
+    }
+  }
+
+  Future<void> _toggleVoiceInput() async {
+    try {
+      if (_isListening) {
+        await _speech.stop();
+        if (mounted) setState(() => _isListening = false);
+        return;
+      }
+      final available = await _speech.initialize(
+        onStatus: (s) {
+          if ((s == 'done' || s == 'notListening') && mounted) {
+            setState(() => _isListening = false);
+          }
+        },
+        onError: (_) {
+          if (mounted) setState(() => _isListening = false);
+        },
+      );
+      if (!available) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Microphone speech recognition unavailable.'),
+            ),
+          );
+        }
+        return;
+      }
+      setState(() => _isListening = true);
+      await _speech.listen(
+        listenOptions: stt.SpeechListenOptions(localeId: _sttLocale()),
+        onResult: (result) {
+          if (!mounted) return;
+          setState(() {
+            _controller.text = result.recognizedWords;
+            _controller.selection = TextSelection.fromPosition(
+              TextPosition(offset: _controller.text.length),
+            );
+          });
+        },
+      );
+    } catch (e) {
+      debugPrint('Speech input error: $e');
+      if (mounted) setState(() => _isListening = false);
+    }
+  }
+
+  Future<void> _reportMessage(String text) async {
+    final token = await ref.read(authRepositoryProvider).getAuthToken();
+    final ok = await ContentReportService.instance.submitAiReport(
+      authToken: token,
+      messageText: text,
+      reason: 'inappropriate_or_inaccurate',
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? 'Reported to AstroSaathi moderation team. Thank you!'
+              : 'Sign in first to submit a moderation report.',
+        ),
+      ),
+    );
   }
 
   Future<void> _send(String text) async {
@@ -226,6 +341,34 @@ class _AstroBabaScreenState extends ConsumerState<AstroBabaScreen> {
                 ],
               ),
             ),
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppColors.softLavender.withValues(alpha: 0.7),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Row(
+                children: [
+                  Icon(
+                    Icons.verified_user_outlined,
+                    size: 13.5,
+                    color: AppColors.primaryLightMode,
+                  ),
+                  SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'AI guidance for reflection — not medical, legal, or financial advice.',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: AppColors.textSecondaryLight,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
             Expanded(
               child: ListView(
                 controller: _scrollController,
@@ -298,21 +441,42 @@ class _AstroBabaScreenState extends ConsumerState<AstroBabaScreen> {
               ),
               child: AstroInput(
                 controller: _controller,
-                hintText: 'Ask AstroSaathi anything…',
+                hintText: _isListening
+                    ? 'Listening… speak now'
+                    : 'Ask AstroSaathi anything…',
                 onSubmitted: loading ? null : _send,
-                suffixIcon: Padding(
-                  padding: const EdgeInsets.all(5),
-                  child: IconButton(
-                    onPressed: loading ? null : () => _send(_controller.text),
-                    icon: const Icon(
-                      Icons.arrow_upward_rounded,
-                      color: Colors.white,
+                suffixIcon: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: _isListening ? 'Stop listening' : 'Voice input',
+                      onPressed: loading ? null : _toggleVoiceInput,
+                      icon: Icon(
+                        _isListening
+                            ? Icons.mic_rounded
+                            : Icons.mic_none_rounded,
+                        color: _isListening
+                            ? AppColors.errorLight
+                            : AppColors.primaryLightMode,
+                      ),
                     ),
-                    style: IconButton.styleFrom(
-                      backgroundColor: AppColors.actionPurple,
-                      disabledBackgroundColor: AppColors.highlightSurface,
+                    Padding(
+                      padding: const EdgeInsets.only(right: 5),
+                      child: IconButton(
+                        onPressed: loading
+                            ? null
+                            : () => _send(_controller.text),
+                        icon: const Icon(
+                          Icons.arrow_upward_rounded,
+                          color: Colors.white,
+                        ),
+                        style: IconButton.styleFrom(
+                          backgroundColor: AppColors.actionPurple,
+                          disabledBackgroundColor: AppColors.highlightSurface,
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ),
             ),
@@ -561,6 +725,71 @@ class _AstroBabaScreenState extends ConsumerState<AstroBabaScreen> {
                     ),
                   ),
                 )).toList(),
+              ),
+            ],
+            if (!message.isUser && !message.isError) ...[
+              const SizedBox(height: 6),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => _toggleSpeak(message.text),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 3,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            _speakingText == message.text
+                                ? Icons.stop_circle_outlined
+                                : Icons.volume_up_outlined,
+                            size: 13.5,
+                            color: AppColors.primaryLightMode,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            _speakingText == message.text ? 'Stop' : 'Listen',
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.primaryLightMode,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => _reportMessage(message.text),
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.flag_outlined,
+                            size: 13,
+                            color: AppColors.textMutedLight,
+                          ),
+                          SizedBox(width: 4),
+                          Text(
+                            'Report',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              color: AppColors.textMutedLight,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ],

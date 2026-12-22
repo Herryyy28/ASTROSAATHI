@@ -6,6 +6,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/providers/astrology_provider.dart';
 import '../../../../core/providers/profile_provider.dart';
 import '../../../../core/services/share_card_service.dart';
+import '../../../ai/presentation/widgets/ask_ai_sheet.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_decorations.dart';
 import '../../../../core/theme/app_animations.dart';
@@ -133,6 +134,26 @@ class PanchangScreen extends ConsumerWidget {
                         ],
                       ),
                     ),
+                    IconButton(
+                      tooltip: 'Explain today’s Tithi & Vrat with AI',
+                      onPressed: () {
+                        AskAiSheet.show(
+                          context,
+                          initialMessage:
+                              "Explain today's Tithi (${panchang.tithi}), Nakshatra (${panchang.nakshatra}), any vrat/puja significance, and the best simple ritual to do today.",
+                        );
+                      },
+                      icon: const Icon(
+                        Icons.auto_awesome_rounded,
+                        color: AppColors.actionPurple,
+                        size: 20,
+                      ),
+                      style: IconButton.styleFrom(
+                        backgroundColor: AppColors.softLavender,
+                        minimumSize: const Size(44, 44),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     IconButton(
                       tooltip: 'Share today’s Panchang',
                       onPressed: () {

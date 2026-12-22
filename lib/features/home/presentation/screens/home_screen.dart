@@ -18,6 +18,7 @@ import '../../../matching/presentation/screens/chart_comparison_screen.dart';
 import '../../../profile/presentation/widgets/profile_switcher_modal.dart';
 import '../../../reminders/presentation/screens/astro_reminders_screen.dart';
 import '../widgets/daily_guidance_hero.dart';
+import '../widgets/daily_ai_reading_card.dart';
 import '../widgets/live_choghadiya_card.dart';
 import 'main_screen.dart';
 
@@ -144,6 +145,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                     const SizedBox(height: 16),
                     LiveChoghadiyaCard(cityName: profile.birthPlace),
+                    const SizedBox(height: 12),
+                    const DailyAiReadingCard(),
                     const SizedBox(height: 12),
                     const AstroAdBanner(slotId: 'home_mid'),
                     const SizedBox(height: 16),

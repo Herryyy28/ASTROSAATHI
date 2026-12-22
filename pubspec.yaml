@@ -60,6 +60,8 @@ dependencies:
   firebase_analytics: ^13.2.0
   firebase_crashlytics: ^6.2.0
   geolocator: ^14.0.1
+  flutter_tts: ^4.2.5
+  speech_to_text: ^7.5.0
 
 dev_dependencies:
   flutter_test:

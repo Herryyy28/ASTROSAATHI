@@ -12,7 +12,7 @@ export class GeminiProvider implements AiProvider {
 
   constructor(private configService: ConfigService) {
     const rawKey = this.configService.get<string>('GEMINI_API_KEY') || this.configService.get<string>('GOOGLE_API_KEY');
-    this.defaultModel = this.configService.get<string>('GEMINI_MODEL') || 'gemini-1.5-flash';
+    this.defaultModel = this.configService.get<string>('GEMINI_MODEL') || 'gemini-2.5-flash';
 
     if (this.isValidApiKey(rawKey)) {
       this.apiKey = rawKey!.trim();

@@ -11,6 +11,7 @@ import '../../../../core/providers/profile_provider.dart';
 import '../../../../core/providers/locale_provider.dart';
 import '../../../../core/utils/zodiac_sign_utils.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../ai/presentation/widgets/ask_ai_sheet.dart';
 import '../../services/pdf_report_generator.dart';
 import 'vedic_chart_painter.dart';
 
@@ -458,6 +459,28 @@ class _BirthChartCardState extends ConsumerState<BirthChartCard> {
                       height: 1.45,
                       color: AppColors.getTextPrimary(ctx),
                     ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    icon: const Icon(Icons.auto_awesome_rounded, size: 17),
+                    label: Text(
+                      'Ask AI about $planetName${house != null ? ' in House $house' : ''}',
+                    ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.actionPurple,
+                      foregroundColor: Colors.white,
+                    ),
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      AskAiSheet.show(
+                        context,
+                        initialMessage:
+                            'Explain $planetName${sign != null ? ' in $sign' : ''}${house != null ? ' (House $house)' : ''}${degree != null ? ' at $degree' : ''} in my birth chart — strengths, cautions, and practical remedies.',
+                      );
+                    },
                   ),
                 ),
                 const SizedBox(height: 16),

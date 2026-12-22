@@ -10,6 +10,7 @@ import '../../../../core/providers/astrology_provider.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../../../core/services/telemetry_service.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../ai/presentation/widgets/ask_ai_sheet.dart';
 import '../../../../core/theme/app_decorations.dart';
 import '../../../../core/theme/app_animations.dart';
 import '../../../../core/widgets/glass_card.dart';
@@ -424,6 +425,22 @@ class MuhuratScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
+                ),
+                IconButton(
+                  tooltip: 'Check this date against my chart with AI',
+                  icon: const Icon(
+                    Icons.auto_awesome_rounded,
+                    color: AppColors.actionPurple,
+                    size: 20,
+                  ),
+                  onPressed: () {
+                    HapticFeedback.selectionClick();
+                    AskAiSheet.show(
+                      context,
+                      initialMessage:
+                          'Check if ${DateFormat('dd MMM yyyy').format(u.date)} (${u.slotName}, ${u.windowText}) is favorable for $category according to my birth chart, and what to keep in mind.',
+                    );
+                  },
                 ),
                 IconButton(
                   tooltip: 'Add Reminder',

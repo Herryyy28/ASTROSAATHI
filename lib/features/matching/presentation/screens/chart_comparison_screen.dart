@@ -7,6 +7,7 @@ import '../../../../core/widgets/astro_components.dart';
 import '../../../../core/widgets/glass_card.dart';
 import '../../../../core/providers/astrology_provider.dart';
 import '../../../../core/providers/profile_provider.dart';
+import '../../../ai/presentation/widgets/ask_ai_sheet.dart';
 import '../../../../core/services/share_card_service.dart';
 import '../../../../core/utils/zodiac_sign_utils.dart';
 import '../../../kundli/presentation/widgets/biwheel_chart_painter.dart';
@@ -219,6 +220,23 @@ class _ChartComparisonScreenState extends ConsumerState<ChartComparisonScreen> {
                               ),
                             ),
                           ],
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.tonalIcon(
+                            icon: const Icon(Icons.auto_awesome_rounded, size: 17),
+                            label: const Text('AI Compatibility Summary'),
+                            onPressed: (_profile1 == null || _profile2 == null)
+                                ? null
+                                : () {
+                                    AskAiSheet.show(
+                                      context,
+                                      initialMessage:
+                                          'Give a warm, practical Vedic marriage compatibility summary for ${_profile1!.name} and ${_profile2!.name}: key strengths, potential cautions, and one simple harmony remedy.',
+                                    );
+                                  },
+                          ),
                         ),
                       ],
                     ),
