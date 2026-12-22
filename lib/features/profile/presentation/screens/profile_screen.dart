@@ -21,6 +21,7 @@ import '../../../subscription/presentation/screens/premium_upgrade_modal.dart';
 import '../../../subscription/presentation/widgets/subscription_paywall_sheet.dart';
 import '../../../support/presentation/screens/trust_center_screen.dart';
 import '../../../support/presentation/widgets/feedback_modal.dart';
+import '../widgets/referral_card.dart';
 import '../widgets/add_family_member_modal.dart';
 import '../widgets/profile_switcher_modal.dart';
 import 'edit_profile_screens.dart';
@@ -236,7 +237,8 @@ class ProfileScreen extends ConsumerWidget {
                         : '${(3 - subscription.aiQueriesToday).clamp(0, 3)} of 3 free left today',
                     () => SubscriptionPaywallSheet.show(
                       context,
-                      reason: 'Free users get 3 AI chats/day. Subscribe for unlimited chats & zero ads.',
+                      reason:
+                          'Free users get 3 AI chats/day. Subscribe for unlimited chats & zero ads.',
                     ),
                   ),
                   _divider(),
@@ -285,6 +287,14 @@ class ProfileScreen extends ConsumerWidget {
                         builder: (_) => const PrivacyDashboardScreen(),
                       ),
                     ),
+                  ),
+                  _divider(),
+                  _row(
+                    context,
+                    Icons.card_giftcard_rounded,
+                    'Invite Family & Promo Codes',
+                    'Earn 3 free ad-free days or redeem a coupon',
+                    () => showReferralAndPromoModal(context),
                   ),
                   _divider(),
                   _row(

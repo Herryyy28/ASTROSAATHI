@@ -185,6 +185,7 @@ class PdfReportGenerator {
     required String birthPlace,
     required AppLanguage language,
     Map<String, bool>? selectedSections,
+    String? aiSummary,
   }) async {
     final report = generateLocalizedReport(
       userName: userName,
@@ -414,6 +415,40 @@ class PdfReportGenerator {
                   ),
                 ),
                 pw.SizedBox(height: 6),
+                if (aiSummary != null && aiSummary.trim().isNotEmpty) ...[
+                  pw.Container(
+                    width: double.infinity,
+                    margin: const pw.EdgeInsets.only(bottom: 10),
+                    padding: const pw.EdgeInsets.all(10),
+                    decoration: pw.BoxDecoration(
+                      color: cardBg,
+                      border: pw.Border.all(color: primaryGold, width: 0.8),
+                      borderRadius: pw.BorderRadius.circular(6),
+                    ),
+                    child: pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        pw.Text(
+                          'AI EXECUTIVE SUMMARY',
+                          style: pw.TextStyle(
+                            color: primaryGold,
+                            fontSize: 9.5,
+                            fontWeight: pw.FontWeight.bold,
+                          ),
+                        ),
+                        pw.SizedBox(height: 4),
+                        pw.Text(
+                          aiSummary.trim(),
+                          style: const pw.TextStyle(
+                            color: PdfColors.white,
+                            fontSize: 9.5,
+                            lineSpacing: 2.2,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 ...report.keyInterpretations.asMap().entries.map(
                   (entry) => pw.Padding(
                     padding: const pw.EdgeInsets.only(bottom: 5),
@@ -544,6 +579,7 @@ class PdfReportGenerator {
       birthPlace: args.birthPlace,
       language: args.language,
       selectedSections: args.selectedSections,
+      aiSummary: args.aiSummary,
     );
   }
 
@@ -555,11 +591,20 @@ class PdfReportGenerator {
     required String birthPlace,
     required AppLanguage language,
     Map<String, bool>? selectedSections,
+    String? aiSummary,
   }) async {
     // Run PDF generation in a background Isolate for buttery smooth UI 60 FPS
     final pdfBytes = await compute(
       _buildPdfInIsolate,
-      _PdfArgs(userName, dob, birthTime, birthPlace, language, selectedSections),
+      _PdfArgs(
+        userName,
+        dob,
+        birthTime,
+        birthPlace,
+        language,
+        selectedSections,
+        aiSummary,
+      ),
     );
 
     final titleName = userName.isEmpty ? 'User' : userName.replaceAll(' ', '_');
@@ -577,6 +622,7 @@ class _PdfArgs {
   final String birthPlace;
   final AppLanguage language;
   final Map<String, bool>? selectedSections;
+  final String? aiSummary;
 
   _PdfArgs(
     this.userName,
@@ -585,6 +631,7 @@ class _PdfArgs {
     this.birthPlace,
     this.language, [
     this.selectedSections,
+    this.aiSummary,
   ]);
 }
 

@@ -3,8 +3,10 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AdminController } from './admin.controller';
 import { PublicAppController } from './public_app.controller';
 import { AiOpsController } from './ai_ops.controller';
+import { GrowthOpsController } from './growth_ops.controller';
 import { AdminService } from './admin.service';
 import { AiOpsService } from './ai_ops.service';
+import { GrowthOpsService } from './growth_ops.service';
 import { User } from '../database/entities/user.entity';
 import { UserProfile } from '../database/entities/profile.entity';
 import { AuditBlock } from '../database/entities/audit_block.entity';
@@ -15,6 +17,10 @@ import { SubscriptionOrder } from '../database/entities/subscription_order.entit
 import { ContentReport } from '../database/entities/content_report.entity';
 import { AstroMessage } from '../database/entities/astro_message.entity';
 import { KnowledgeChunk } from '../database/entities/knowledge_chunk.entity';
+import { BirthProfile } from '../database/entities/birth_profile.entity';
+import { PromoCode } from '../database/entities/promo_code.entity';
+import { ScheduledBanner } from '../database/entities/scheduled_banner.entity';
+import { NotificationCampaign } from '../database/entities/notification_campaign.entity';
 import { DatabaseModule } from '../database/database.module';
 
 @Module({
@@ -30,11 +36,15 @@ import { DatabaseModule } from '../database/database.module';
       ContentReport,
       AstroMessage,
       KnowledgeChunk,
+      BirthProfile,
+      PromoCode,
+      ScheduledBanner,
+      NotificationCampaign,
     ]),
     DatabaseModule,
   ],
-  controllers: [AdminController, PublicAppController, AiOpsController],
-  providers: [AdminService, AiOpsService],
-  exports: [AdminService, AiOpsService],
+  controllers: [AdminController, PublicAppController, AiOpsController, GrowthOpsController],
+  providers: [AdminService, AiOpsService, GrowthOpsService],
+  exports: [AdminService, AiOpsService, GrowthOpsService],
 })
 export class AdminModule {}

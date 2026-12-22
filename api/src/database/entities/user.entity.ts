@@ -31,6 +31,18 @@ export class User {
   @Column({ type: 'timestamp', nullable: true })
   lastLoginAt!: Date | null;
 
+  @Column({ type: 'text', nullable: true })
+  adminNotes!: string | null;
+
+  @Column({ type: 'varchar', length: 240, default: '' })
+  adminTags!: string;
+
+  @Column({ type: 'varchar', length: 24, nullable: true })
+  referralCode!: string | null;
+
+  @Column({ type: 'varchar', length: 24, nullable: true })
+  referredBy!: string | null;
+
   @CreateDateColumn()
   createdAt!: Date;
 

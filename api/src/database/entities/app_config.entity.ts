@@ -41,6 +41,15 @@ export class AppConfigEntity {
   @Column({ type: 'varchar', length: 400, default: 'medical diagnosis, legal guarantees, death predictions, lottery numbers' })
   aiBlockedTopics!: string;
 
+  @Column({ type: 'int', default: 49 })
+  plan1mInr!: number;
+
+  @Column({ type: 'int', default: 129 })
+  plan3mInr!: number;
+
+  @Column({ type: 'int', default: 499 })
+  plan1yInr!: number;
+
   @Column({ type: 'varchar', length: 255, nullable: true })
   updatedBy!: string | null;
 

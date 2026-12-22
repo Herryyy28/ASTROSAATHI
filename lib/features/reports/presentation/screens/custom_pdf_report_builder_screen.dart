@@ -1,7 +1,11 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
 
+import '../../../../core/config/app_config.dart';
+import '../../../../core/providers/astrology_provider.dart';
 import '../../../../core/providers/profile_provider.dart';
 import '../../../../core/services/review_service.dart';
 import '../../../../core/services/telemetry_service.dart';
@@ -9,6 +13,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/astro_components.dart';
 import '../../../../core/widgets/cosmic_notification.dart';
 import '../../../../l10n/app_language.dart';
+import '../../../auth/data/auth_repository.dart';
 import '../../../astrology/services/pdf_report_generator.dart';
 
 class CustomPdfReportBuilderScreen extends ConsumerStatefulWidget {
@@ -100,6 +105,36 @@ class _CustomPdfReportBuilderScreenState
 
     setState(() => _isGenerating = true);
     final activeProfile = ref.read(activeProfileProvider);
+    String? aiSummary;
+    if (_selectedSections['Astro Baba AI Custom Summary'] == true) {
+      try {
+        final token = await ref.read(authRepositoryProvider).getAuthToken();
+        final chart = ref.read(birthChartProvider).valueOrNull;
+        const envUrl = String.fromEnvironment('API_BASE_URL');
+        final base = (envUrl.isNotEmpty ? envUrl : AppConfig.apiBaseUrl)
+            .replaceAll(RegExp(r'/+$'), '');
+        if (token != null && token.isNotEmpty) {
+          final res = await http
+              .post(
+                Uri.parse('$base/ai/pdf-summary'),
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': 'Bearer $token',
+                },
+                body: jsonEncode({
+                  'userName': activeProfile.name,
+                  'moonSign': (chart?['rashi'] as Map?)?['name']?.toString(),
+                  'ascendant': chart?['ascendant']?.toString(),
+                }),
+              )
+              .timeout(const Duration(seconds: 10));
+          if (res.statusCode >= 200 && res.statusCode < 300) {
+            final data = jsonDecode(res.body) as Map<String, dynamic>;
+            aiSummary = data['summary']?.toString();
+          }
+        }
+      } catch (_) {}
+    }
     try {
       await PdfReportGenerator.downloadAndPrintPdf(
         userName: activeProfile.name.isEmpty
@@ -110,6 +145,7 @@ class _CustomPdfReportBuilderScreenState
         birthPlace: activeProfile.birthPlace,
         language: AppLanguage.english,
         selectedSections: _selectedSections,
+        aiSummary: aiSummary,
       );
       if (!mounted) return;
       TelemetryService.instance.logEvent('pdf_report_generated');

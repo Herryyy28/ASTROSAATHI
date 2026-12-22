@@ -22,6 +22,9 @@ import { AppConfigEntity } from './entities/app_config.entity';
 import { FestivalItem } from './entities/festival_item.entity';
 import { SubscriptionOrder } from './entities/subscription_order.entity';
 import { ContentReport } from './entities/content_report.entity';
+import { PromoCode } from './entities/promo_code.entity';
+import { ScheduledBanner } from './entities/scheduled_banner.entity';
+import { NotificationCampaign } from './entities/notification_campaign.entity';
 
 const ALL_ENTITIES = [
   User,
@@ -42,6 +45,9 @@ const ALL_ENTITIES = [
   FestivalItem,
   SubscriptionOrder,
   ContentReport,
+  PromoCode,
+  ScheduledBanner,
+  NotificationCampaign,
 ];
 
 @Module({
