@@ -304,6 +304,7 @@
         <button class="tab" data-tab="subscriptions" type="button">Subscriptions</button>
         <button class="tab" data-tab="feedback" type="button">Feedback Inbox</button>
         <button class="tab" data-tab="moderation" type="button">Moderation</button>
+        <button class="tab" data-tab="ai" type="button">AI Command</button>
         <button class="tab" data-tab="festivals" type="button">Festivals</button>
         <button class="tab" data-tab="controls" type="button">App Controls</button>
         <button class="tab" data-tab="activity" type="button">Activity Log</button>
@@ -450,6 +451,10 @@
             <option value="IN_PROGRESS">In Progress</option>
             <option value="RESOLVED">Resolved</option>
           </select>
+          <button id="fbSummarizeBtn" class="btn btn-sm" type="button">✨ Summarize Inbox</button>
+        </div>
+        <div id="fbSummaryBox" class="card hidden" style="margin-bottom:14px;">
+          <div class="card-body" id="fbSummaryText" style="white-space:pre-line;font-size:13.5px;line-height:1.5;"></div>
         </div>
         <div class="card">
           <div class="card-hdr">
@@ -481,12 +486,84 @@
         </div>
       </section>
 
+      <!-- TAB: AI Command Center -->
+      <section id="tab-ai" class="hidden">
+        <div class="kpis" id="aiKpis">
+          <div class="kpi"><div class="label">AI Requests (24h)</div><div class="val" id="aiMsg24h">—</div></div>
+          <div class="kpi"><div class="label">AI Requests (7d)</div><div class="val" id="aiMsg7d">—</div></div>
+          <div class="kpi"><div class="label">Est. Cost (Recent)</div><div class="val" id="aiCostInr">—</div></div>
+          <div class="kpi"><div class="label">Open / High-Risk Reports</div><div class="val" id="aiReportsCount">—</div></div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <div class="card-hdr">
+            <h2>Weekly Founder Digest</h2>
+            <button id="aiDigestBtn" class="btn btn-sm btn-primary" type="button">✨ Generate Digest</button>
+          </div>
+          <div class="card-body">
+            <div id="aiDigestBox" class="meta" style="white-space:pre-line;font-size:13.5px;line-height:1.55;">Click "Generate Digest" for a concise snapshot of sign-ups, Pro revenue, AI usage, and your next festival banner opportunity.</div>
+          </div>
+        </div>
+
+        <div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));margin-bottom:16px;">
+          <div class="card">
+            <div class="card-hdr">
+              <h2>Live AI Prompt &amp; Guardrails</h2>
+              <span id="aiGeminiBadge" class="badge">Checking…</span>
+            </div>
+            <form id="aiConfigForm" class="card-body" style="display:grid;gap:12px;">
+              <label style="display:flex;align-items:center;gap:10px;font-weight:600;font-size:13.5px;cursor:pointer;">
+                <input id="aiEnabledChk" type="checkbox" style="width:18px;height:18px;" />
+                Enable Live AI Chat (Kill Switch)
+              </label>
+              <div style="display:grid;gap:10px;grid-template-columns:repeat(3,1fr);">
+                <div><label for="aiFreeLimit">Free Chats/Day</label><input id="aiFreeLimit" type="number" min="0" max="50" /></div>
+                <div><label for="aiDailyCap">Daily Req Cap</label><input id="aiDailyCap" type="number" min="10" max="100000" /></div>
+                <div><label for="aiTemp">Temperature</label><input id="aiTemp" type="number" step="0.05" min="0" max="1.5" /></div>
+              </div>
+              <div>
+                <label for="aiBlockedTopics">Blocked Topics (comma separated)</label>
+                <input id="aiBlockedTopics" type="text" placeholder="medical diagnosis, legal guarantees, death predictions" />
+              </div>
+              <div>
+                <label for="aiSystemPrompt">System Prompt (zero redeploy)</label>
+                <textarea id="aiSystemPrompt" rows="4" style="width:100%;padding:10px;border:1px solid #d7daf0;border-radius:10px;font:inherit;"></textarea>
+              </div>
+              <div><button class="btn btn-primary" type="submit">Save AI Controls</button></div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-hdr"><h2>Top AI Question Topics</h2><span class="meta">Last 500 messages</span></div>
+            <div class="card-body" id="aiTopicsContainer"><div class="empty">Loading topics…</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <h2>Verified Vedic Knowledge Base (RAG)</h2>
+            <span class="meta" id="ragCount">0 notes</span>
+          </div>
+          <form id="ragForm" class="card-body" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:end;border-bottom:1px solid #eceefa;">
+            <div><label for="ragBook">Source / Book</label><input id="ragBook" type="text" placeholder="e.g. BPHS" /></div>
+            <div><label for="ragChapter">Chapter / Topic</label><input id="ragChapter" type="text" placeholder="e.g. 10th House Saturn" /></div>
+            <div><label for="ragKeywords">Keywords</label><input id="ragKeywords" type="text" placeholder="saturn, career, karma" /></div>
+            <div style="grid-column:1 / -1;"><label for="ragText">Verified Teaching / Translation</label><input id="ragText" type="text" placeholder="Short authentic Jyotish note Gemini can cite..." required /></div>
+            <div><button class="btn btn-primary" type="submit">Add Verified Note</button></div>
+          </form>
+          <div class="table-wrap"><div id="ragContainer" class="empty">Loading knowledge notes…</div></div>
+        </div>
+      </section>
+
       <!-- TAB: Festivals Manager -->
       <section id="tab-festivals" class="hidden">
         <div class="card" style="margin-bottom:16px;">
           <div class="card-hdr">
             <h2>Add Festival / Vrat / Ekadashi</h2>
-            <button id="seed2027Btn" class="btn btn-sm" type="button">Seed 2027 Hindu Festivals</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="festTranslateBtn" class="btn btn-sm" type="button">✨ Translate EN → HI/GU</button>
+              <button id="seed2027Btn" class="btn btn-sm" type="button">Seed 2027 Hindu Festivals</button>
+            </div>
           </div>
           <form id="festivalForm" class="card-body" style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));align-items:end;">
             <div>
@@ -919,12 +996,19 @@
       }
       $('modContainer').innerHTML = `
         <table>
-          <thead><tr><th>Source</th><th>Reason &amp; Excerpt</th><th>From</th><th>Status</th><th>Actions</th></tr></thead>
+          <thead><tr><th>Source &amp; Risk</th><th>Reason &amp; Excerpt</th><th>From</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody>
             ${items.map((r) => `
               <tr>
-                <td><span class="badge">${esc(r.source)}</span></td>
-                <td><strong>${esc(r.reason)}</strong><br/><span class="meta">${esc((r.excerpt || '').slice(0, 180))}</span></td>
+                <td>
+                  <span class="badge">${esc(r.source)}</span><br/>
+                  <span class="badge ${r.aiRiskLevel === 'HIGH' ? 'b-blocked' : r.aiRiskLevel === 'MEDIUM' ? 'b-email' : 'b-active'}" style="margin-top:4px;">${esc(r.aiRiskLevel || 'LOW')} RISK</span>
+                </td>
+                <td>
+                  <strong>${esc(r.reason)}</strong><br/>
+                  <span class="meta">${esc((r.excerpt || '').slice(0, 180))}</span>
+                  ${r.aiTriageNote ? `<br/><span style="font-size:11px;color:#4f46e5;">AI Triage: ${esc(r.aiTriageNote)}</span>` : ''}
+                </td>
                 <td class="meta">${esc(r.userEmail || r.userId || 'Anon')}</td>
                 <td><span class="badge ${r.status === 'REVIEWED' ? 'b-active' : r.status === 'DISMISSED' ? 'b-google' : 'b-email'}">${esc(r.status)}</span></td>
                 <td style="white-space:nowrap;">
@@ -1323,6 +1407,8 @@
           await loadFeedback();
         } else if (currentTab === 'moderation') {
           await loadModeration();
+        } else if (currentTab === 'ai') {
+          await loadAiCommand();
         } else if (currentTab === 'festivals') {
           await loadFestivals();
         } else if (currentTab === 'controls') {
@@ -1351,7 +1437,7 @@
       document.querySelectorAll('.tab').forEach((t) =>
         t.classList.toggle('active', t.getAttribute('data-tab') === name),
       );
-      ['overview', 'users', 'subscriptions', 'feedback', 'moderation', 'festivals', 'controls', 'activity'].forEach((t) =>
+      ['overview', 'users', 'subscriptions', 'feedback', 'moderation', 'ai', 'festivals', 'controls', 'activity'].forEach((t) =>
         $(`tab-${t}`).classList.toggle('hidden', t !== name),
       );
       refreshActiveTab();
@@ -1451,6 +1537,118 @@
       } catch (err) { toast(err.message); }
     });
     $('modStatusSelect').addEventListener('change', () => loadModeration().catch((err) => toast(err.message)));
+    async function loadAiCommand() {
+      const [mRes, cRes, kRes] = await Promise.all([
+        apiFetch('/admin/ai/metrics'),
+        apiFetch('/admin/ai/config'),
+        apiFetch('/admin/knowledge'),
+      ]);
+      const m = await mRes.json();
+      const c = await cRes.json();
+      const k = await kRes.json();
+      $('aiMsg24h').textContent = `${m.messages24h ?? 0} / ${m.dailyRequestCap ?? 500}`;
+      $('aiMsg7d').textContent = `${m.messages7d ?? 0}`;
+      $('aiCostInr').textContent = `₹${m.estimatedCostInrRecent ?? 0}`;
+      $('aiReportsCount').textContent = `${m.openReports ?? 0} / ${m.highRiskReports ?? 0} high`;
+      $('aiGeminiBadge').textContent = c.geminiConfigured ? `Gemini Live (${c.geminiModel})` : 'Fallback Mode (Add GEMINI_API_KEY)';
+      $('aiGeminiBadge').className = `badge ${c.geminiConfigured ? 'b-active' : 'b-email'}`;
+      $('aiEnabledChk').checked = Boolean(c.aiChatEnabled);
+      $('aiFreeLimit').value = c.aiFreeDailyLimit ?? 3;
+      $('aiDailyCap').value = c.aiDailyRequestCap ?? 500;
+      $('aiTemp').value = c.aiTemperature ?? 0.35;
+      $('aiBlockedTopics').value = c.aiBlockedTopics || '';
+      $('aiSystemPrompt').value = c.aiSystemPrompt || '';
+
+      const topics = m.topTopics || [];
+      const maxT = Math.max(1, ...topics.map((x) => x.count || 0));
+      $('aiTopicsContainer').innerHTML = topics.length
+        ? topics.map((t) => `<div style="margin-bottom:10px;"><div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;"><span>${esc(t.topic)}</span><span>${t.count}</span></div><div style="height:8px;background:#eceefa;border-radius:99px;margin-top:4px;overflow:hidden;"><div style="height:100%;width:${Math.round(((t.count || 0) / maxT) * 100)}%;background:#4f46e5;"></div></div></div>`).join('')
+        : '<div class="empty">No AI chat messages yet.</div>';
+
+      const notes = k.items || [];
+      $('ragCount').textContent = `${k.total ?? notes.length} note(s)`;
+      $('ragContainer').innerHTML = notes.length
+        ? `<table><thead><tr><th>Source</th><th>Chapter</th><th>Teaching</th><th>Action</th></tr></thead><tbody>${notes.map((n) => `<tr><td><strong>${esc(n.bookTitle)}</strong></td><td class="meta">${esc(n.chapter)}</td><td class="meta">${esc((n.translation || '').slice(0, 140))}</td><td><button class="btn btn-sm btn-ghost rag-del" data-id="${esc(n.id)}" type="button">Delete</button></td></tr>`).join('')}</tbody></table>`
+        : '<div class="empty">No custom verified Vedic notes yet. Add one above to ground AI answers!</div>';
+      $('ragContainer').querySelectorAll('.rag-del').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          try {
+            await apiFetch(`/admin/knowledge/${encodeURIComponent(btn.dataset.id)}`, { method: 'DELETE' });
+            toast('Note deleted');
+            await loadAiCommand();
+          } catch (err) { toast(err.message); }
+        });
+      });
+    }
+
+    $('aiConfigForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await apiFetch('/admin/ai/config', {
+          method: 'PATCH',
+          body: JSON.stringify({
+            aiChatEnabled: $('aiEnabledChk').checked,
+            aiFreeDailyLimit: Number($('aiFreeLimit').value),
+            aiDailyRequestCap: Number($('aiDailyCap').value),
+            aiTemperature: Number($('aiTemp').value),
+            aiBlockedTopics: $('aiBlockedTopics').value.trim(),
+            aiSystemPrompt: $('aiSystemPrompt').value.trim(),
+          }),
+        });
+        toast('AI controls saved live!');
+        await loadAiCommand();
+      } catch (err) { toast(err.message); }
+    });
+    $('aiDigestBtn').addEventListener('click', async () => {
+      try {
+        $('aiDigestBox').textContent = 'Generating weekly founder digest…';
+        const res = await apiFetch('/admin/ai/founder-digest', { method: 'POST' });
+        const d = await res.json();
+        $('aiDigestBox').textContent = `${d.digest || 'Done.'}\n\n(${d.mode === 'gemini' ? 'Powered by Gemini' : 'Local summary — add GEMINI_API_KEY for AI prose'})`;
+      } catch (err) { toast(err.message); }
+    });
+    $('ragForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await apiFetch('/admin/knowledge', {
+          method: 'POST',
+          body: JSON.stringify({
+            bookTitle: $('ragBook').value.trim(),
+            chapter: $('ragChapter').value.trim(),
+            keywords: $('ragKeywords').value.trim(),
+            translation: $('ragText').value.trim(),
+          }),
+        });
+        $('ragForm').reset();
+        toast('Verified Vedic note added!');
+        await loadAiCommand();
+      } catch (err) { toast(err.message); }
+    });
+    $('fbSummarizeBtn').addEventListener('click', async () => {
+      try {
+        $('fbSummaryBox').classList.remove('hidden');
+        $('fbSummaryText').textContent = 'Summarizing feedback inbox…';
+        const res = await apiFetch('/admin/ai/summarize-feedback', { method: 'POST' });
+        const d = await res.json();
+        $('fbSummaryText').textContent = d.summary || 'No summary available.';
+      } catch (err) { toast(err.message); }
+    });
+    $('festTranslateBtn').addEventListener('click', async () => {
+      const title = $('festEn').value.trim();
+      const body = $('festDesc').value.trim();
+      if (!title) { toast('Type an English title first.'); return; }
+      try {
+        const res = await apiFetch('/admin/ai/translate', {
+          method: 'POST',
+          body: JSON.stringify({ title, body }),
+        });
+        const d = await res.json();
+        if (d.titleHi) $('festHi').value = d.titleHi;
+        if (d.titleGu) $('festGu').value = d.titleGu;
+        toast(d.mode === 'gemini' ? 'Translated to Hindi & Gujarati!' : (d.note || 'Fallback copied.'));
+      } catch (err) { toast(err.message); }
+    });
+
     $('seed2027Btn').addEventListener('click', async () => {
       try {
         const res = await apiFetch('/admin/festivals/seed-2027', { method: 'POST' });

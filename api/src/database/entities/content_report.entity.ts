@@ -29,6 +29,12 @@ export class ContentReport {
   @Column({ type: 'varchar', length: 24, default: 'OPEN' })
   status!: string; // OPEN | REVIEWED | DISMISSED
 
+  @Column({ type: 'varchar', length: 16, default: 'LOW' })
+  aiRiskLevel!: string; // LOW | MEDIUM | HIGH
+
+  @Column({ type: 'varchar', length: 240, default: '' })
+  aiTriageNote!: string;
+
   @CreateDateColumn()
   createdAt!: Date;
 

@@ -867,6 +867,21 @@ export class AdminService {
     if (!excerpt) {
       throw new BadRequestException('Report excerpt is required.');
     }
+    const lower = excerpt.toLowerCase();
+    const highRiskWords = ['suicide', 'self-harm', 'die', 'death', 'cancer', 'cure', 'lawsuit', 'kill'];
+    const medRiskWords = ['guarantee', 'lottery', 'invest all', 'divorce', 'curse', 'black magic', 'medicine'];
+    const aiRiskLevel = highRiskWords.some((w) => lower.includes(w))
+      ? 'HIGH'
+      : medRiskWords.some((w) => lower.includes(w))
+        ? 'MEDIUM'
+        : 'LOW';
+    const aiTriageNote =
+      aiRiskLevel === 'HIGH'
+        ? 'Potential safety/health/death wording — review promptly and tighten guardrails.'
+        : aiRiskLevel === 'MEDIUM'
+          ? 'Possible absolute claim or sensitive advice — verify prompt tone.'
+          : 'Routine quality or accuracy feedback — safe to review in batch.';
+
     const item = this.reportRepo.create({
       userId: input.userId || null,
       userEmail: input.userEmail?.trim() || null,
@@ -874,6 +889,8 @@ export class AdminService {
       reason: String(input.reason || 'Inaccurate or unsafe').slice(0, 120),
       excerpt,
       status: 'OPEN',
+      aiRiskLevel,
+      aiTriageNote,
     });
     await this.reportRepo.save(item);
     return { success: true, id: item.id };

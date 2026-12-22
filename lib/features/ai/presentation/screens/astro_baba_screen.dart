@@ -221,9 +221,7 @@ class _AstroBabaScreenState extends ConsumerState<AstroBabaScreen> {
             TelemetryService.instance.logEvent('ai_rewarded_ad_earned');
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('+1 free AI chat unlocked!'),
-                ),
+                const SnackBar(content: Text('+1 free AI chat unlocked!')),
               );
             }
           } else {
@@ -324,7 +322,10 @@ class _AstroBabaScreenState extends ConsumerState<AstroBabaScreen> {
                       borderRadius: BorderRadius.circular(18),
                       onTap: () => AiMemoryModal.show(context),
                       child: Container(
-                        constraints: const BoxConstraints(minHeight: 34, minWidth: 34),
+                        constraints: const BoxConstraints(
+                          minHeight: 34,
+                          minWidth: 34,
+                        ),
                         padding: const EdgeInsets.all(7),
                         decoration: BoxDecoration(
                           color: AppColors.softLavender,
@@ -376,6 +377,81 @@ class _AstroBabaScreenState extends ConsumerState<AstroBabaScreen> {
                 children: [
                   if (showSuggestions) ...[
                     const SizedBox(height: 12),
+                    const Text(
+                      'YOUR GOALS (MEMORY)',
+                      style: TextStyle(
+                        fontSize: 11,
+                        letterSpacing: .7,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primaryLightMode,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final g in const [
+                          'Job Switch',
+                          'Marriage Timing',
+                          'Business Growth',
+                          'Family Peace',
+                        ])
+                          ActionChip(
+                            avatar: const Icon(
+                              Icons.bookmark_outline_rounded,
+                              size: 13,
+                              color: AppColors.primaryLightMode,
+                            ),
+                            backgroundColor: AppColors.softLavender,
+                            label: Text(
+                              g,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            onPressed: () =>
+                                _send('Guide me on my goal: $g based on my chart.'),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    const Text(
+                      'FAMILY & PARENT PACKS',
+                      style: TextStyle(
+                        fontSize: 11,
+                        letterSpacing: .7,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.secondary,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final pack in const [
+                          ('Child Education', 'What supports my child’s education and focus this year?'),
+                          ('Griha Pravesh', 'What should our family check before planning a Griha Pravesh?'),
+                          ('Partnership', 'What strengths and cautions matter in a business partnership?'),
+                          ('Senior Wellbeing', 'What simple daily routine supports calm senior wellbeing?'),
+                        ])
+                          ActionChip(
+                            avatar: const Icon(
+                              Icons.family_restroom_rounded,
+                              size: 13,
+                              color: AppColors.actionPurple,
+                            ),
+                            label: Text(
+                              pack.$1,
+                              style: const TextStyle(fontSize: 11.5),
+                            ),
+                            onPressed: () => _send(pack.$2),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
                     const Text(
                       'SUGGESTED FOR YOU',
                       style: TextStyle(
@@ -526,15 +602,17 @@ class _AstroBabaScreenState extends ConsumerState<AstroBabaScreen> {
           color: message.isUser
               ? AppColors.secondary
               : message.isError
-                  ? AppColors.softLavender
-                  : AppColors.surfaceLight,
+              ? AppColors.softLavender
+              : AppColors.surfaceLight,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(20),
             topRight: const Radius.circular(20),
             bottomLeft: Radius.circular(message.isUser ? 20 : 5),
             bottomRight: Radius.circular(message.isUser ? 5 : 20),
           ),
-          border: message.isUser ? null : Border.all(color: AppColors.borderLight),
+          border: message.isUser
+              ? null
+              : Border.all(color: AppColors.borderLight),
           boxShadow: message.isUser
               ? null
               : [
@@ -566,7 +644,8 @@ class _AstroBabaScreenState extends ConsumerState<AstroBabaScreen> {
                           ? Icons.cloud_outlined
                           : Icons.verified_user_rounded,
                       size: 11,
-                      color: (aiData.uncertaintyFlags?['isChartMissing'] == true)
+                      color:
+                          (aiData.uncertaintyFlags?['isChartMissing'] == true)
                           ? const Color(0xFFB78103)
                           : const Color(0xFF2E7D32),
                     ),
@@ -578,7 +657,8 @@ class _AstroBabaScreenState extends ConsumerState<AstroBabaScreen> {
                       style: TextStyle(
                         fontSize: 9.5,
                         fontWeight: FontWeight.w600,
-                        color: (aiData.uncertaintyFlags?['isChartMissing'] == true)
+                        color:
+                            (aiData.uncertaintyFlags?['isChartMissing'] == true)
                             ? const Color(0xFFB78103)
                             : const Color(0xFF2E7D32),
                       ),
@@ -592,7 +672,9 @@ class _AstroBabaScreenState extends ConsumerState<AstroBabaScreen> {
               style: TextStyle(
                 height: 1.45,
                 fontSize: 14,
-                color: message.isUser ? Colors.white : AppColors.textPrimaryLight,
+                color: message.isUser
+                    ? Colors.white
+                    : AppColors.textPrimaryLight,
               ),
             ),
             if (message.isError)
@@ -613,7 +695,10 @@ class _AstroBabaScreenState extends ConsumerState<AstroBabaScreen> {
             if (isNoEvidence) ...[
               const SizedBox(height: 10),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFFF3CD),
                   borderRadius: BorderRadius.circular(8),
@@ -622,7 +707,11 @@ class _AstroBabaScreenState extends ConsumerState<AstroBabaScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: const [
-                    Icon(Icons.info_outline, size: 14, color: Color(0xFF856404)),
+                    Icon(
+                      Icons.info_outline,
+                      size: 14,
+                      color: Color(0xFF856404),
+                    ),
                     SizedBox(width: 6),
                     Expanded(
                       child: Text(
@@ -647,32 +736,44 @@ class _AstroBabaScreenState extends ConsumerState<AstroBabaScreen> {
               Wrap(
                 spacing: 6,
                 runSpacing: 4,
-                children: aiData.actions.take(2).map((act) => Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.softLavender.withValues(alpha: 0.6),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.check_circle_outline, size: 12, color: AppColors.primaryLightMode),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          act,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.primaryLightMode,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
+                children: aiData.actions
+                    .take(2)
+                    .map(
+                      (act) => Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.softLavender.withValues(alpha: 0.6),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.check_circle_outline,
+                              size: 12,
+                              color: AppColors.primaryLightMode,
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                act,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.primaryLightMode,
+                                ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
-                )).toList(),
+                    )
+                    .toList(),
               ),
             ],
             if (aiData != null && aiData.followUpQuestions.isNotEmpty) ...[
@@ -690,41 +791,50 @@ class _AstroBabaScreenState extends ConsumerState<AstroBabaScreen> {
               Wrap(
                 spacing: 6,
                 runSpacing: 5,
-                children: aiData.followUpQuestions.map((q) => InkWell(
-                  borderRadius: BorderRadius.circular(14),
-                  onTap: () => _send(q),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: AppColors.softLavender,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: AppColors.primaryLightMode.withValues(alpha: 0.25),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.chat_bubble_outline_rounded,
-                          size: 11,
-                          color: AppColors.primaryLightMode,
-                        ),
-                        const SizedBox(width: 5),
-                        Flexible(
-                          child: Text(
-                            q,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.textPrimaryLight,
+                children: aiData.followUpQuestions
+                    .map(
+                      (q) => InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () => _send(q),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.softLavender,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: AppColors.primaryLightMode.withValues(
+                                alpha: 0.25,
+                              ),
                             ),
                           ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.chat_bubble_outline_rounded,
+                                size: 11,
+                                color: AppColors.primaryLightMode,
+                              ),
+                              const SizedBox(width: 5),
+                              Flexible(
+                                child: Text(
+                                  q,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColors.textPrimaryLight,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ],
-                    ),
-                  ),
-                )).toList(),
+                      ),
+                    )
+                    .toList(),
               ),
             ],
             if (!message.isUser && !message.isError) ...[
@@ -851,7 +961,11 @@ class _AstroBabaScreenState extends ConsumerState<AstroBabaScreen> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.compare_arrows_rounded, size: 14, color: Colors.deepOrange),
+                const Icon(
+                  Icons.compare_arrows_rounded,
+                  size: 14,
+                  color: Colors.deepOrange,
+                ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(

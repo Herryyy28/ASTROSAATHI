@@ -28,6 +28,15 @@ export class FestivalItem {
   @Column({ type: 'varchar', length: 32, default: 'FESTIVAL' })
   kind!: string; // FESTIVAL | VRAT | EKADASHI | ECLIPSE
 
+  @Column({ type: 'text', default: '' })
+  aiGuideEn!: string;
+
+  @Column({ type: 'text', default: '' })
+  aiGuideHi!: string;
+
+  @Column({ type: 'text', default: '' })
+  aiGuideGu!: string;
+
   @CreateDateColumn()
   createdAt!: Date;
 }

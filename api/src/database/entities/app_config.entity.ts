@@ -26,6 +26,21 @@ export class AppConfigEntity {
   @Column({ type: 'boolean', default: false })
   aiChatEnabled!: boolean;
 
+  @Column({ type: 'int', default: 3 })
+  aiFreeDailyLimit!: number;
+
+  @Column({ type: 'int', default: 500 })
+  aiDailyRequestCap!: number;
+
+  @Column({ type: 'float', default: 0.35 })
+  aiTemperature!: number;
+
+  @Column({ type: 'text', default: '' })
+  aiSystemPrompt!: string;
+
+  @Column({ type: 'varchar', length: 400, default: 'medical diagnosis, legal guarantees, death predictions, lottery numbers' })
+  aiBlockedTopics!: string;
+
   @Column({ type: 'varchar', length: 255, nullable: true })
   updatedBy!: string | null;
 

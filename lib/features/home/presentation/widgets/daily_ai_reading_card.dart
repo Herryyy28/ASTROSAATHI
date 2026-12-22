@@ -1,24 +1,99 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/engine/choghadiya_calculator.dart';
 import '../../../../core/providers/astrology_provider.dart';
+import '../../../../core/providers/locale_provider.dart';
 import '../../../../core/providers/profile_provider.dart';
+import '../../../../core/services/ai_features_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/widgets/astro_components.dart';
+import '../../../ai/presentation/widgets/ai_insights_sheets.dart';
 import '../../../ai/presentation/widgets/ask_ai_sheet.dart';
+import '../../../auth/data/auth_repository.dart';
 
 /// Compact "Today's AI Reading" card placed on Home right below Choghadiya.
-/// Generates a zero-cost personalized summary from local chart + Choghadiya,
-/// with 3 instant prompt chips that open the live Gemini-powered Ask AI sheet.
-class DailyAiReadingCard extends ConsumerWidget {
+/// Includes: 30-second Morning Audio Brief (cached once/day + TTS),
+/// 3 instant question chips, and quick launchers for 12-Month Heatmap &
+/// 7-Day Remedy Coach.
+class DailyAiReadingCard extends ConsumerStatefulWidget {
   const DailyAiReadingCard({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DailyAiReadingCard> createState() => _DailyAiReadingCardState();
+}
+
+class _DailyAiReadingCardState extends ConsumerState<DailyAiReadingCard> {
+  final FlutterTts _tts = FlutterTts();
+  bool _isSpeaking = false;
+  bool _loadingBrief = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _tts.setCompletionHandler(() {
+      if (mounted) setState(() => _isSpeaking = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _tts.stop();
+    super.dispose();
+  }
+
+  Future<void> _playMorningBrief({
+    required String name,
+    String? rashi,
+    String? lagna,
+    required String choghadiya,
+  }) async {
+    try {
+      if (_isSpeaking) {
+        await _tts.stop();
+        if (mounted) setState(() => _isSpeaking = false);
+        return;
+      }
+      setState(() => _loadingBrief = true);
+      final lang = ref.read(localeProvider).code;
+      final token = await ref.read(authRepositoryProvider).getAuthToken();
+      final brief = await AiFeaturesService.instance.getDailyBrief(
+        authToken: token,
+        name: name,
+        rashi: rashi,
+        lagna: lagna,
+        choghadiya: choghadiya,
+        langCode: lang,
+      );
+      if (!mounted) return;
+      setState(() {
+        _loadingBrief = false;
+        _isSpeaking = true;
+      });
+      await _tts.setLanguage(switch (lang) {
+        'hi' => 'hi-IN',
+        'gu' => 'gu-IN',
+        _ => 'en-IN',
+      });
+      await _tts.setSpeechRate(0.47);
+      await _tts.speak(brief);
+    } catch (e) {
+      debugPrint('Morning brief TTS error: $e');
+      if (mounted) {
+        setState(() {
+          _loadingBrief = false;
+          _isSpeaking = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final profile = ref.watch(activeProfileProvider);
     final chart = ref.watch(birthChartProvider).valueOrNull;
     final status = ChoghadiyaCalculator.computeAt(DateTime.now());
@@ -82,7 +157,7 @@ class DailyAiReadingCard extends ConsumerWidget {
                 ),
               ),
               const Spacer(),
-              TextButton(
+              TextButton.icon(
                 style: TextButton.styleFrom(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
@@ -91,17 +166,32 @@ class DailyAiReadingCard extends ConsumerWidget {
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                onPressed: () {
-                  HapticFeedback.selectionClick();
-                  AskAiSheet.show(context);
-                },
-                child: const Text(
-                  'Open Chat →',
-                  style: TextStyle(
+                icon: _loadingBrief
+                    ? const SizedBox(
+                        width: 13,
+                        height: 13,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Icon(
+                        _isSpeaking
+                            ? Icons.stop_circle_outlined
+                            : Icons.play_circle_outline_rounded,
+                        size: 16,
+                        color: AppColors.actionPurple,
+                      ),
+                label: Text(
+                  _isSpeaking ? 'Stop' : '30s Brief',
+                  style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.primaryLightMode,
+                    color: AppColors.actionPurple,
                   ),
+                ),
+                onPressed: () => _playMorningBrief(
+                  name: profile.name,
+                  rashi: rashi,
+                  lagna: lagna,
+                  choghadiya: status.current.name,
                 ),
               ),
             ],
@@ -147,6 +237,40 @@ class DailyAiReadingCard extends ConsumerWidget {
                 )
                 .toList(),
           ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.calendar_view_month_rounded, size: 15),
+                  label: const Text(
+                    '12-Mo Heatmap',
+                    style: TextStyle(fontSize: 11.5),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    foregroundColor: AppColors.primaryLightMode,
+                  ),
+                  onPressed: () => showYearHeatmapSheet(context),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.self_improvement_rounded, size: 15),
+                  label: const Text(
+                    '7-Day Remedies',
+                    style: TextStyle(fontSize: 11.5),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    foregroundColor: AppColors.primaryLightMode,
+                  ),
+                  onPressed: () => showRemedyCoachSheet(context),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -177,6 +301,6 @@ class DailyAiReadingCard extends ConsumerWidget {
       ChoghadiyaQuality.avoid =>
         'pause major new commitments during ${choghadiya.name} and focus on review or reflection.',
     };
-    return '$greeting$chartTag, $advice Tap any question below for a personalized AI reading.';
+    return '$greeting$chartTag, $advice Tap any question below or listen to your 30s brief.';
   }
 }

@@ -29,8 +29,8 @@ class ContentReportService {
               'Authorization': 'Bearer $authToken',
             },
             body: jsonEncode({
-              'contentType': 'ai_reply',
-              'contentSnippet': messageText.length > 500
+              'source': 'AI_REPLY',
+              'excerpt': messageText.length > 500
                   ? messageText.substring(0, 500)
                   : messageText,
               'reason': reason,

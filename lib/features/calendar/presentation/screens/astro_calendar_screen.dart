@@ -9,6 +9,7 @@ import '../../../../core/engine/models/panchang_data.dart';
 import '../../../../core/providers/astrology_provider.dart';
 import '../../../../core/providers/locale_provider.dart';
 import '../../../../core/providers/profile_provider.dart';
+import '../../../ai/presentation/widgets/ai_insights_sheets.dart';
 import '../../../../core/services/festivals_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/design_tokens.dart';
@@ -137,55 +138,70 @@ class _AstroCalendarScreenState extends ConsumerState<AstroCalendarScreen> {
             ),
             const SizedBox(height: 8),
             ...upcoming.map(
-              (f) => Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.softLavender,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        f.date.substring(5),
-                        style: AppTypography.tabular(
-                          GoogleFonts.inter(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.primaryLightMode,
+              (f) => InkWell(
+                borderRadius: BorderRadius.circular(10),
+                onTap: () => showFestivalGuideSheet(
+                  context,
+                  festivalId: f.id,
+                  title: f.titleForLocale(lang),
+                  langCode: lang,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.softLavender,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          f.date.substring(5),
+                          style: AppTypography.tabular(
+                            GoogleFonts.inter(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primaryLightMode,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        f.titleForLocale(lang),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.forLocale(
-                          GoogleFonts.inter(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimaryLight,
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          f.titleForLocale(lang),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.forLocale(
+                            GoogleFonts.inter(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimaryLight,
+                            ),
+                            lang,
                           ),
-                          lang,
                         ),
                       ),
-                    ),
-                    Text(
-                      f.kind,
-                      style: GoogleFonts.inter(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondaryLight,
+                      const Icon(
+                        Icons.auto_awesome_rounded,
+                        size: 14,
+                        color: AppColors.actionPurple,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 4),
+                      Text(
+                        'Guide',
+                        style: GoogleFonts.inter(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.actionPurple,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
