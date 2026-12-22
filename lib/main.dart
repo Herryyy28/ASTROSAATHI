@@ -7,7 +7,9 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'core/routing/app_router.dart';
 import 'core/services/admob_service.dart';
+import 'core/services/biometric_lock_service.dart';
 import 'core/services/notification_service.dart';
+import 'core/services/telemetry_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/providers/locale_provider.dart';
 import 'firebase_options.dart';
@@ -38,6 +40,13 @@ void main() async {
     debugPrint('AdMob init skipped: $e');
   }
 
+  // Initialize Crashlytics & Funnel Analytics safely
+  try {
+    await TelemetryService.instance.initialize();
+  } catch (e) {
+    debugPrint('Telemetry init skipped: $e');
+  }
+
   // Enable edge-to-edge layout for Android 15/16 (API 35/36) compatibility
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(
@@ -51,14 +60,10 @@ void main() async {
     ),
   );
 
-  // Prevent unhandled error crashes in production
-  FlutterError.onError = (details) {
+  // Fallback error handlers (TelemetryService overrides on Android Crashlytics)
+  FlutterError.onError ??= (details) {
     FlutterError.presentError(details);
     debugPrint('Flutter Error: ${details.exception}');
-  };
-  WidgetsBinding.instance.platformDispatcher.onError = (error, stack) {
-    debugPrint('Platform Error: $error\n$stack');
-    return true;
   };
 
   // Keep runtime fetching enabled until TTF fonts are bundled in assets/fonts/
@@ -104,9 +109,83 @@ class AstroSaathiApp extends ConsumerWidget {
         );
         return MediaQuery(
           data: mediaQueryData.copyWith(textScaler: clampedTextScaler),
-          child: child ?? const SizedBox.shrink(),
+          child: _BiometricAppGate(child: child ?? const SizedBox.shrink()),
         );
       },
+    );
+  }
+}
+
+/// Optional biometric / device PIN gate shown only if the user explicitly
+/// enabled App Lock inside Security Center.
+class _BiometricAppGate extends StatefulWidget {
+  const _BiometricAppGate({required this.child});
+  final Widget child;
+
+  @override
+  State<_BiometricAppGate> createState() => _BiometricAppGateState();
+}
+
+class _BiometricAppGateState extends State<_BiometricAppGate> {
+  bool _checked = false;
+  bool _unlocked = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkLock();
+  }
+
+  Future<void> _checkLock() async {
+    if (!BiometricLockService.instance.isSupported) {
+      if (mounted) setState(() => _checked = true);
+      return;
+    }
+    final enabled = await BiometricLockService.instance.isLockEnabled();
+    if (!enabled) {
+      if (mounted) setState(() => _checked = true);
+      return;
+    }
+    final ok = await BiometricLockService.instance.authenticate();
+    if (mounted) {
+      setState(() {
+        _unlocked = ok;
+        _checked = true;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_checked || _unlocked) return widget.child;
+    return Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.lock_outline_rounded, size: 52),
+              const SizedBox(height: 16),
+              const Text(
+                'AstroSaathi is Locked',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Authenticate to view your saved Kundli and private chats.',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 20),
+              FilledButton.icon(
+                icon: const Icon(Icons.fingerprint_rounded),
+                label: const Text('Unlock'),
+                onPressed: _checkLock,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

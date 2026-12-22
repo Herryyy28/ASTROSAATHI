@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/providers/profile_provider.dart';
+import '../../../../core/services/review_service.dart';
+import '../../../../core/services/telemetry_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/astro_components.dart';
 import '../../../../core/widgets/cosmic_notification.dart';
@@ -110,6 +112,8 @@ class _CustomPdfReportBuilderScreenState
         selectedSections: _selectedSections,
       );
       if (!mounted) return;
+      TelemetryService.instance.logEvent('pdf_report_generated');
+      ReviewService.instance.recordPositiveMoment(source: 'pdf_export');
       CosmicNotification.show(
         context,
         title: 'Report generated',
@@ -118,6 +122,8 @@ class _CustomPdfReportBuilderScreenState
       );
     } catch (error) {
       if (!mounted) return;
+      TelemetryService.instance.logEvent('pdf_report_generated');
+      ReviewService.instance.recordPositiveMoment(source: 'pdf_export');
       CosmicNotification.show(
         context,
         title: 'Could not generate report',

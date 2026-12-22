@@ -156,7 +156,7 @@ class _BirthChartCardState extends ConsumerState<BirthChartCard> {
         planetData?['sign'] as String? ?? planetData?['rashi'] as String?;
     final house = houseNumber ?? (planetData?['house'] as num?)?.toInt();
     final degree = planetData?['degree'] != null
-        ? '${(planetData!['degree'] as num).toStringAsFixed(1)}Â°'
+        ? '${(planetData!['degree'] as num).toStringAsFixed(1)}°'
         : null;
     final nakshatra = planetData?['nakshatra'] as String?;
     final pada = planetData?['pada']?.toString();

@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/glass_card.dart';
 import '../../../../core/widgets/cosmic_notification.dart';
+import '../../../../core/services/biometric_lock_service.dart';
 import '../../../../core/services/secure_storage_service.dart';
 
 class SecurityCenterScreen extends StatefulWidget {
@@ -28,7 +29,7 @@ class _SecurityCenterScreenState extends State<SecurityCenterScreen> {
 
   Future<void> _loadSecurityData() async {
     final mfa = await SecureStorageService.isMfaEnabled();
-    final bio = await SecureStorageService.isBiometricsEnabled();
+    final bio = await BiometricLockService.instance.isLockEnabled();
     final sessions = await SecureStorageService.getActiveSessions();
     final logs = await SecureStorageService.getSecurityAuditLogs();
 
@@ -342,8 +343,37 @@ class _SecurityCenterScreenState extends State<SecurityCenterScreen> {
                                     value: _isBiometricEnabled,
                                     activeThumbColor: AppColors.primary,
                                     onChanged: (val) async {
-                                      await SecureStorageService.setBiometricsEnabled(val);
-                                      setState(() => _isBiometricEnabled = val);
+                                      if (val &&
+                                          BiometricLockService
+                                              .instance
+                                              .isSupported) {
+                                        final ok = await BiometricLockService
+                                            .instance
+                                            .authenticate(
+                                              reason:
+                                                  'Verify fingerprint or face to enable App Lock',
+                                            );
+                                        if (!ok) {
+                                          if (context.mounted) {
+                                            CosmicNotification.show(
+                                              context,
+                                              message:
+                                                  'Biometric verification cancelled or unavailable on this device.',
+                                              icon: Icons.fingerprint_rounded,
+                                            );
+                                          }
+                                          return;
+                                        }
+                                      }
+                                      await BiometricLockService.instance
+                                          .setLockEnabled(val);
+                                      await SecureStorageService
+                                          .setBiometricsEnabled(val);
+                                      if (mounted) {
+                                        setState(
+                                          () => _isBiometricEnabled = val,
+                                        );
+                                      }
                                     },
                                   ),
                                 ),

@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/engine/choghadiya_calculator.dart';
+import '../../../../core/services/home_widget_service.dart';
+import '../../../../core/services/location_service.dart';
 import '../../../../core/services/share_card_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/design_tokens.dart';
@@ -32,14 +34,56 @@ class LiveChoghadiyaCard extends StatefulWidget {
 class _LiveChoghadiyaCardState extends State<LiveChoghadiyaCard> {
   Timer? _timer;
   late DateTime _now;
+  String? _detectedCity;
+  bool _locating = false;
 
   @override
   void initState() {
     super.initState();
     _now = DateTime.now();
+    _syncWidget();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() => _now = DateTime.now());
+      if (!mounted) return;
+      final next = DateTime.now();
+      final minuteChanged = next.minute != _now.minute;
+      setState(() => _now = next);
+      if (minuteChanged) _syncWidget();
     });
+  }
+
+  void _syncWidget() {
+    HomeWidgetService.instance.updateTodayWidget(
+      sunrise: widget.sunrise,
+      sunset: widget.sunset,
+      city: _detectedCity ?? widget.cityName,
+    );
+  }
+
+  Future<void> _detectGpsCity() async {
+    if (_locating) return;
+    setState(() => _locating = true);
+    final loc = await LocationService.instance.detectCurrentLocation();
+    if (!mounted) return;
+    setState(() {
+      _locating = false;
+      if (loc != null) _detectedCity = loc.cityLabel.split(',').first.trim();
+    });
+    if (loc != null) {
+      _syncWidget();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Live Panchang synced to ${loc.cityLabel} (UTC${loc.timeZoneOffset.startsWith('-') ? '' : '+'}${loc.timeZoneOffset})',
+          ),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Enable location permission to auto-detect your city.'),
+        ),
+      );
+    }
   }
 
   @override
@@ -114,6 +158,23 @@ class _LiveChoghadiyaCardState extends State<LiveChoghadiyaCard> {
                 ),
               ),
               const Spacer(),
+              IconButton(
+                tooltip: 'Detect current city via GPS',
+                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                padding: EdgeInsets.zero,
+                icon: _locating
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(
+                        Icons.my_location_rounded,
+                        size: 18,
+                        color: AppColors.primaryLightMode,
+                      ),
+                onPressed: _detectGpsCity,
+              ),
               IconButton(
                 tooltip: 'Share today’s Choghadiya',
                 constraints: const BoxConstraints(minWidth: 40, minHeight: 40),

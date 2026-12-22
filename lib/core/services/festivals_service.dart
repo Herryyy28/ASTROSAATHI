@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/app_config.dart';
 
@@ -31,6 +32,16 @@ class FestivalEntry {
     return titleEn;
   }
 
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'date': date,
+    'titleEn': titleEn,
+    'titleHi': titleHi,
+    'titleGu': titleGu,
+    'description': description,
+    'kind': kind,
+  };
+
   factory FestivalEntry.fromJson(Map<String, dynamic> json) => FestivalEntry(
     id: (json['id'] ?? '').toString(),
     date: (json['date'] ?? '').toString(),
@@ -42,7 +53,29 @@ class FestivalEntry {
   );
 }
 
+const _festivalsCacheKey = 'cached_festivals_json_v1';
+
+/// Fetches upcoming Hindu festivals from Render API with instant
+/// SharedPreferences offline fallback (so cold starts feel snappy).
 final festivalsProvider = FutureProvider<List<FestivalEntry>>((ref) async {
+  SharedPreferences? prefs;
+  List<FestivalEntry> cached = const [];
+  try {
+    prefs = await SharedPreferences.getInstance();
+    final rawCache = prefs.getString(_festivalsCacheKey);
+    if (rawCache != null && rawCache.isNotEmpty) {
+      final list = jsonDecode(rawCache);
+      if (list is List) {
+        cached = list
+            .whereType<Map<String, dynamic>>()
+            .map(FestivalEntry.fromJson)
+            .toList();
+      }
+    }
+  } catch (e) {
+    debugPrint('Festivals cache read skipped: $e');
+  }
+
   try {
     const envUrl = String.fromEnvironment('API_BASE_URL');
     final base = (envUrl.isNotEmpty ? envUrl : AppConfig.apiBaseUrl).replaceAll(
@@ -56,14 +89,19 @@ final festivalsProvider = FutureProvider<List<FestivalEntry>>((ref) async {
       final decoded = jsonDecode(res.body);
       final items = (decoded is Map ? decoded['items'] : null) as List?;
       if (items != null) {
-        return items
+        final parsed = items
             .whereType<Map<String, dynamic>>()
             .map(FestivalEntry.fromJson)
             .toList();
+        await prefs?.setString(
+          _festivalsCacheKey,
+          jsonEncode(parsed.map((e) => e.toJson()).toList()),
+        );
+        return parsed;
       }
     }
   } catch (e) {
-    debugPrint('Festivals fetch skipped: $e');
+    debugPrint('Festivals fetch skipped (using cache=${cached.length}): $e');
   }
-  return const [];
+  return cached;
 });

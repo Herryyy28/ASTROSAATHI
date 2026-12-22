@@ -266,6 +266,20 @@ class SubscriptionNotifier extends StateNotifier<SubscriptionState> {
     state = state.copyWith(aiQueriesToday: newCount, lastQueryDate: today);
   }
 
+  /// Grants +1 free AI chat for today after user finishes a Rewarded Video Ad.
+  Future<void> grantBonusAiChat() async {
+    if (state.isPremium) return;
+    final today = _todayDateString;
+    final currentQueries = (state.lastQueryDate == today)
+        ? state.aiQueriesToday
+        : 0;
+    final nextCount = (currentQueries - 1).clamp(0, freeAiQueryLimit);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('ai_queries_today', nextCount);
+    await prefs.setString('ai_queries_last_date', today);
+    state = state.copyWith(aiQueriesToday: nextCount, lastQueryDate: today);
+  }
+
   void _checkDateReset() {
     final today = _todayDateString;
     if (state.lastQueryDate != today) {

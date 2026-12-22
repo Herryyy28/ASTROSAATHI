@@ -1,13 +1,15 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
-/// Centralized Google AdMob manager (Banner + cooldown-capped Interstitial).
+/// Centralized Google AdMob manager: Banner, cooldown-capped Interstitial,
+/// and Rewarded video ads (+1 free AI AstroBaba chat).
 ///
 /// Uses Google's OFFICIAL **test** Ad Unit IDs out of the box so development
-/// builds never violate AdMob policy. Before Play Store launch, replace with
-/// your real unit IDs (via `--dart-define` or directly below).
+/// builds never violate AdMob policy. Override via `--dart-define` or replace
+/// directly before Play Store release.
 class AdMobService {
   AdMobService._();
   static final AdMobService instance = AdMobService._();
@@ -19,7 +21,14 @@ class AdMobService {
 
   static const String androidInterstitialUnitId = String.fromEnvironment(
     'ADMOB_INTERSTITIAL_ID',
-    defaultValue: 'ca-app-pub-3940256099942544/1033173712', // Google Test Interstitial
+    defaultValue:
+        'ca-app-pub-3940256099942544/1033173712', // Google Test Interstitial
+  );
+
+  static const String androidRewardedUnitId = String.fromEnvironment(
+    'ADMOB_REWARDED_ID',
+    defaultValue:
+        'ca-app-pub-3940256099942544/5224354917', // Google Test Rewarded
   );
 
   bool _initialized = false;
@@ -68,5 +77,51 @@ class AdMobService {
         },
       ),
     );
+  }
+
+  /// Loads and plays a Rewarded Video Ad. Returns `true` only when the user
+  /// finishes watching and earns the reward (+1 free AI chat).
+  Future<bool> showRewardedForAiChat() async {
+    if (!isSupported || !_initialized) return false;
+    final completer = Completer<bool>();
+    bool earned = false;
+
+    try {
+      await RewardedAd.load(
+        adUnitId: androidRewardedUnitId,
+        request: const AdRequest(),
+        rewardedAdLoadCallback: RewardedAdLoadCallback(
+          onAdLoaded: (ad) {
+            ad.fullScreenContentCallback = FullScreenContentCallback(
+              onAdDismissedFullScreenContent: (a) {
+                a.dispose();
+                if (!completer.isCompleted) completer.complete(earned);
+              },
+              onAdFailedToShowFullScreenContent: (a, error) {
+                debugPrint('Rewarded show failed: ${error.message}');
+                a.dispose();
+                if (!completer.isCompleted) completer.complete(false);
+              },
+            );
+            ad.show(
+              onUserEarnedReward: (_, _) {
+                earned = true;
+              },
+            );
+          },
+          onAdFailedToLoad: (error) {
+            debugPrint('Rewarded failed to load: ${error.message}');
+            if (!completer.isCompleted) completer.complete(false);
+          },
+        ),
+      );
+      return await completer.future.timeout(
+        const Duration(seconds: 90),
+        onTimeout: () => earned,
+      );
+    } catch (e) {
+      debugPrint('Rewarded ad error: $e');
+      return false;
+    }
   }
 }

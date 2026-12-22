@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/engine/models/ai_data.dart';
 import '../../../../core/providers/profile_provider.dart';
 import '../../../../core/providers/subscription_provider.dart';
+import '../../../../core/services/admob_service.dart';
+import '../../../../core/services/telemetry_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/astro_components.dart';
 import '../../../subscription/presentation/widgets/subscription_paywall_sheet.dart';
@@ -43,17 +45,92 @@ class _AstroBabaScreenState extends ConsumerState<AstroBabaScreen> {
     if (query.isEmpty) return;
     final subscription = ref.read(subscriptionProvider.notifier);
     if (!subscription.canAskAiQuery()) {
+      TelemetryService.instance.logEvent('ai_chat_limit_hit');
       if (mounted) {
-        SubscriptionPaywallSheet.show(
-          context,
-          reason:
-              'You used your 3 free AI chats today. Subscribe to unlock unlimited chats & remove all ads.',
+        final action = await showModalBottomSheet<String>(
+          context: context,
+          backgroundColor: AppColors.surfaceLight,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          builder: (ctx) => SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Daily 3 Free AI Chats Used',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimaryLight,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Watch one short video to unlock +1 free chat now, or upgrade to Pro for unlimited chats & zero ads.',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      color: AppColors.textSecondaryLight,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  if (AdMobService.instance.isSupported) ...[
+                    FilledButton.tonalIcon(
+                      icon: const Icon(Icons.play_circle_outline_rounded),
+                      label: const Text('Watch 1 Short Video · +1 Free Chat'),
+                      onPressed: () => Navigator.pop(ctx, 'rewarded'),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  FilledButton.icon(
+                    icon: const Icon(Icons.workspace_premium_rounded),
+                    label: const Text('Upgrade · Remove Ads & Unlimited AI'),
+                    onPressed: () => Navigator.pop(ctx, 'upgrade'),
+                  ),
+                ],
+              ),
+            ),
+          ),
         );
+
+        if (!mounted) return;
+        if (action == 'rewarded') {
+          final earned = await AdMobService.instance.showRewardedForAiChat();
+          if (!mounted) return;
+          if (earned) {
+            await subscription.grantBonusAiChat();
+            TelemetryService.instance.logEvent('ai_rewarded_ad_earned');
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('+1 free AI chat unlocked!'),
+                ),
+              );
+            }
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Video unavailable right now. Please try again.'),
+              ),
+            );
+          }
+        } else if (action == 'upgrade') {
+          SubscriptionPaywallSheet.show(
+            context,
+            reason:
+                'You used your 3 free AI chats today. Subscribe to unlock unlimited chats & remove all ads.',
+          );
+        }
       }
       return;
     }
     _controller.clear();
     await subscription.recordAiQuery();
+    TelemetryService.instance.logEvent('ai_chat_sent');
     await ref.read(astroBabaProvider.notifier).sendMessage(query);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {

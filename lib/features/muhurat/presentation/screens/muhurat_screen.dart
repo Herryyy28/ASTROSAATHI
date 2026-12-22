@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:intl/intl.dart';
 
+import '../../../../core/engine/choghadiya_calculator.dart';
 import '../../../../core/providers/astrology_provider.dart';
+import '../../../../core/services/notification_service.dart';
+import '../../../../core/services/telemetry_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_decorations.dart';
 import '../../../../core/theme/app_animations.dart';
@@ -124,7 +129,11 @@ class MuhuratScreen extends ConsumerWidget {
                           ],
                         ),
                       ),
-                      data: (result) => _buildMuhuratResult(context, result),
+                      data: (result) => _buildMuhuratResult(
+                        context,
+                        selectedCategory,
+                        result,
+                      ),
                     ),
                   ),
                 ],
@@ -205,7 +214,12 @@ class MuhuratScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildMuhuratResult(BuildContext context, MuhuratResult result) {
+  Widget _buildMuhuratResult(
+    BuildContext context,
+    String category,
+    MuhuratResult result,
+  ) {
+    final upcoming = _scanUpcomingMuhurats(category);
     return ListView(
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 100),
@@ -329,8 +343,165 @@ class MuhuratScreen extends ConsumerWidget {
             ),
           ).fadeSlideUp(delay: 460.ms),
         ],
+
+        // ── Upcoming 30-Day Event Planner ─────────────────────
+        const SizedBox(height: 28),
+        Text(
+          'Upcoming Auspicious Dates (Next 30 Days)',
+          style: GoogleFonts.playfairDisplay(
+            fontSize: 19,
+            fontWeight: FontWeight.w700,
+            color: AppColors.primaryLightMode,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Best daytime windows for $category with 1-tap reminders.',
+          style: GoogleFonts.inter(
+            fontSize: 12.5,
+            color: AppColors.getTextSecondary(context),
+          ),
+        ),
+        const SizedBox(height: 12),
+        ...upcoming.map((u) => Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: GlassCard(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  decoration: BoxDecoration(
+                    color: AppColors.softLavender,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        DateFormat('dd').format(u.date),
+                        style: GoogleFonts.inter(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.primaryLightMode,
+                        ),
+                      ),
+                      Text(
+                        DateFormat('MMM').format(u.date).toUpperCase(),
+                        style: GoogleFonts.inter(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primaryLightMode,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${DateFormat('EEEE').format(u.date)} · ${u.slotName}',
+                        style: GoogleFonts.inter(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.getTextPrimary(context),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${u.windowText} · ${u.reason}',
+                        style: GoogleFonts.inter(
+                          fontSize: 11.5,
+                          color: AppColors.getTextSecondary(context),
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Add Reminder',
+                  icon: const Icon(
+                    Icons.notification_add_rounded,
+                    color: AppColors.primaryLightMode,
+                    size: 22,
+                  ),
+                  onPressed: () async {
+                    HapticFeedback.lightImpact();
+                    final notifyAt = DateTime(
+                      u.date.year,
+                      u.date.month,
+                      u.date.day,
+                      8,
+                      30,
+                    );
+                    await NotificationService.instance.scheduleNotification(
+                      id: 9200 + u.date.day + category.length,
+                      title: '$category Muhurat Today',
+                      body: '${u.slotName} (${u.windowText}) is auspicious today.',
+                      scheduledDate: notifyAt,
+                    );
+                    TelemetryService.instance.logEvent(
+                      'muhurat_reminder_set',
+                      parameters: {'category': category},
+                    );
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'Reminder set for ${DateFormat('dd MMM').format(u.date)} at 8:30 AM.',
+                          ),
+                        ),
+                      );
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+        )),
       ],
     );
+  }
+
+  List<({DateTime date, String slotName, String windowText, String reason})>
+  _scanUpcomingMuhurats(String category) {
+    final favorableDays = switch (category) {
+      'Marriage' => {DateTime.monday, DateTime.wednesday, DateTime.thursday, DateTime.friday},
+      'Property' => {DateTime.thursday, DateTime.friday, DateTime.monday},
+      'Travel' => {DateTime.monday, DateTime.wednesday, DateTime.thursday, DateTime.friday},
+      'Investment' => {DateTime.wednesday, DateTime.thursday, DateTime.friday},
+      'Contract' => {DateTime.monday, DateTime.wednesday, DateTime.thursday},
+      'Meeting' => {DateTime.monday, DateTime.wednesday, DateTime.thursday, DateTime.friday},
+      _ => {DateTime.monday, DateTime.wednesday, DateTime.thursday, DateTime.friday},
+    };
+    final results = <({DateTime date, String slotName, String windowText, String reason})>[];
+    final today = DateTime.now();
+    for (int i = 1; i <= 30 && results.length < 5; i++) {
+      final d = DateTime(today.year, today.month, today.day + i, 9, 30);
+      if (!favorableDays.contains(d.weekday)) continue;
+      final status = ChoghadiyaCalculator.computeAt(d);
+      final best = status.allSlots.firstWhere(
+        (s) => s.isDay && s.quality == ChoghadiyaQuality.best,
+        orElse: () => status.current,
+      );
+      final fmt = DateFormat('h:mm a');
+      results.add((
+        date: d,
+        slotName: '${best.name} Choghadiya',
+        windowText: '${fmt.format(best.start)} – ${fmt.format(best.end)}',
+        reason: best.quality == ChoghadiyaQuality.best
+            ? 'Highly auspicious slot'
+            : 'Favorable weekday alignment',
+      ));
+    }
+    return results;
   }
 
   Widget _buildDetailCard(
