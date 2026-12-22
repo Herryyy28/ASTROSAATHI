@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Put,
   Patch,
   Delete,
   Param,
@@ -114,6 +115,30 @@ export class AdminController {
   @UseGuards(AuthGuard, AdminGuard)
   async deleteUser(@Req() req: any, @Param('id') id: string) {
     return this.adminService.deleteUser(id, req.user.uid);
+  }
+
+  /// Feedback & Request-a-City inbox
+  @Get('feedback')
+  @UseGuards(AuthGuard, AdminGuard)
+  async listFeedback(@Query('status') status?: string) {
+    return this.adminService.listFeedback(status);
+  }
+
+  @Patch('feedback/:id')
+  @UseGuards(AuthGuard, AdminGuard)
+  async updateFeedbackStatus(
+    @Req() req: any,
+    @Param('id') id: string,
+    @Body() body: { status: string },
+  ) {
+    return this.adminService.updateFeedbackStatus(id, body?.status, req.user.uid);
+  }
+
+  /// Remote App Config & Festival/Maintenance Banner controls
+  @Put('app-config')
+  @UseGuards(AuthGuard, AdminGuard)
+  async updateAppConfig(@Req() req: any, @Body() body: any) {
+    return this.adminService.updateAppConfig(body || {}, req.user.uid);
   }
 
   /// Safe CSV export of registered users

@@ -1,0 +1,40 @@
+import { Controller, Get, Post, Body, Req, UseGuards } from '@nestjs/common';
+import { AdminService } from './admin.service';
+import { AuthGuard } from '../auth/auth.guard';
+
+@Controller()
+export class PublicAppController {
+  constructor(private readonly adminService: AdminService) {}
+
+  /// Public remote configuration read by the Flutter Home Screen.
+  @Get('app-config')
+  async getPublicAppConfig() {
+    const cfg = await this.adminService.getAppConfig();
+    return {
+      maintenanceEnabled: cfg.maintenanceEnabled,
+      maintenanceMessage: cfg.maintenanceMessage,
+      bannerEnabled: cfg.bannerEnabled,
+      bannerTitle: cfg.bannerTitle,
+      bannerBody: cfg.bannerBody,
+      minAppVersion: cfg.minAppVersion,
+      aiChatEnabled: cfg.aiChatEnabled,
+      updatedAt: cfg.updatedAt,
+    };
+  }
+
+  /// Authenticated user submission for Bugs, City Requests, and Festival Ideas.
+  @Post('feedback')
+  @UseGuards(AuthGuard)
+  async submitFeedback(
+    @Req() req: any,
+    @Body() body: { category?: string; cityName?: string; message?: string },
+  ) {
+    return this.adminService.submitFeedback({
+      userId: req.user.uid,
+      userEmail: req.user.email,
+      category: body?.category,
+      cityName: body?.cityName,
+      message: body?.message,
+    });
+  }
+}

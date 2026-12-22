@@ -81,6 +81,12 @@ export class UsersService {
       ...(profileData.birthTimeZone !== undefined
         ? { birthTimeZone: String(profileData.birthTimeZone) }
         : {}),
+      ...(profileData.birthCity !== undefined
+        ? { birthCity: String(profileData.birthCity).trim().slice(0, 200) }
+        : {}),
+      ...(profileData.language !== undefined
+        ? { language: String(profileData.language).trim().toLowerCase().slice(0, 10) }
+        : {}),
       ...(profileData.focusWeights !== undefined
         ? { focusWeights: profileData.focusWeights }
         : {}),

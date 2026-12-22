@@ -8,6 +8,8 @@ import { Repository } from 'typeorm';
 import { User } from '../database/entities/user.entity';
 import { UserProfile } from '../database/entities/profile.entity';
 import { AuditBlock } from '../database/entities/audit_block.entity';
+import { FeedbackItem } from '../database/entities/feedback_item.entity';
+import { AppConfigEntity } from '../database/entities/app_config.entity';
 import { BlockchainService } from '../database/services/blockchain.service';
 
 @Injectable()
@@ -18,6 +20,10 @@ export class AdminService {
     private readonly profileRepo: Repository<UserProfile>,
     @InjectRepository(AuditBlock)
     private readonly auditRepo: Repository<AuditBlock>,
+    @InjectRepository(FeedbackItem)
+    private readonly feedbackRepo: Repository<FeedbackItem>,
+    @InjectRepository(AppConfigEntity)
+    private readonly appConfigRepo: Repository<AppConfigEntity>,
     private readonly blockchainService: BlockchainService,
   ) {}
 
@@ -160,12 +166,20 @@ export class AdminService {
       bucket.total++;
     }
 
-    // Aggregate top birth places / time zones from saved profiles
+    // Aggregate top birth cities, languages, and time zones from saved profiles
     const placeCounts = new Map<string, number>();
+    const cityCounts = new Map<string, number>();
+    const langCounts = new Map<string, number>();
     const tzCounts = new Map<string, number>();
     for (const p of profiles) {
-      const tz = (p.birthTimeZone || 'IST (UTC+5:30)').trim();
+      const tz = (p.birthTimeZone || '5.5').trim();
       tzCounts.set(tz, (tzCounts.get(tz) || 0) + 1);
+      if (p.birthCity && p.birthCity.trim()) {
+        const shortCity = p.birthCity.split(',')[0].trim();
+        cityCounts.set(shortCity, (cityCounts.get(shortCity) || 0) + 1);
+      }
+      const langKey = (p.language || 'en').toLowerCase();
+      langCounts.set(langKey, (langCounts.get(langKey) || 0) + 1);
       const label =
         p.birthLatitude && p.birthLongitude
           ? `${Number(p.birthLatitude).toFixed(1)}°, ${Number(p.birthLongitude).toFixed(1)}°`
@@ -180,6 +194,20 @@ export class AdminService {
       .sort((a, b) => b.count - a.count)
       .slice(0, 6);
 
+    const topCities = Array.from(cityCounts.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 8);
+
+    const langNames: Record<string, string> = {
+      en: 'English',
+      hi: 'Hindi (हिन्दी)',
+      gu: 'Gujarati (ગુજરાતી)',
+    };
+    const languageSplit = Array.from(langCounts.entries())
+      .map(([code, count]) => ({ name: langNames[code] || code.toUpperCase(), count }))
+      .sort((a, b) => b.count - a.count);
+
     const topLocations = Array.from(placeCounts.entries())
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => b.count - a.count)
@@ -189,6 +217,8 @@ export class AdminService {
       days,
       dailySignups: Array.from(buckets.values()),
       topTimeZones,
+      topCities,
+      languageSplit,
       topLocations,
     };
   }
@@ -422,6 +452,117 @@ export class AdminService {
       sql += `INSERT INTO audit_blocks (blockIndex, actionType, dataPayload, previousHash, hash, nonce, timestamp) VALUES (${Number(b.blockIndex)}, '${this.escapeSql(b.actionType)}', '${this.escapeSql(b.dataPayload)}', '${this.escapeSql(b.previousHash)}', '${this.escapeSql(b.hash)}', ${Number(b.nonce)}, '${b.timestamp.toISOString()}');\n`;
     }
     return sql;
+  }
+
+  async getAppConfig(): Promise<AppConfigEntity> {
+    let cfg = await this.appConfigRepo.findOne({ where: { id: 'default' } });
+    if (!cfg) {
+      cfg = this.appConfigRepo.create({
+        id: 'default',
+        maintenanceEnabled: false,
+        maintenanceMessage: '',
+        bannerEnabled: false,
+        bannerTitle: '',
+        bannerBody: '',
+        minAppVersion: '1.0.0',
+        aiChatEnabled: false,
+      });
+      await this.appConfigRepo.save(cfg);
+    }
+    return cfg;
+  }
+
+  async updateAppConfig(
+    input: Partial<AppConfigEntity>,
+    adminUid: string,
+  ): Promise<AppConfigEntity> {
+    const cfg = await this.getAppConfig();
+    if (typeof input.maintenanceEnabled === 'boolean') {
+      cfg.maintenanceEnabled = input.maintenanceEnabled;
+    }
+    if (typeof input.maintenanceMessage === 'string') {
+      cfg.maintenanceMessage = input.maintenanceMessage.trim().slice(0, 300);
+    }
+    if (typeof input.bannerEnabled === 'boolean') {
+      cfg.bannerEnabled = input.bannerEnabled;
+    }
+    if (typeof input.bannerTitle === 'string') {
+      cfg.bannerTitle = input.bannerTitle.trim().slice(0, 120);
+    }
+    if (typeof input.bannerBody === 'string') {
+      cfg.bannerBody = input.bannerBody.trim().slice(0, 300);
+    }
+    if (typeof input.minAppVersion === 'string' && input.minAppVersion.trim()) {
+      cfg.minAppVersion = input.minAppVersion.trim().slice(0, 24);
+    }
+    if (typeof input.aiChatEnabled === 'boolean') {
+      cfg.aiChatEnabled = input.aiChatEnabled;
+    }
+    cfg.updatedBy = adminUid;
+    await this.appConfigRepo.save(cfg);
+    await this.blockchainService.recordBlock('ADMIN_APP_CONFIG', {
+      maintenanceEnabled: cfg.maintenanceEnabled,
+      bannerEnabled: cfg.bannerEnabled,
+      minAppVersion: cfg.minAppVersion,
+      byAdminUid: adminUid,
+    });
+    return cfg;
+  }
+
+  async submitFeedback(input: {
+    userId: string;
+    userEmail?: string;
+    category?: string;
+    cityName?: string;
+    message?: string;
+  }) {
+    const allowedCats = ['CITY_REQUEST', 'BUG', 'FESTIVAL', 'OTHER'];
+    const rawCat = String(input.category || 'OTHER').toUpperCase();
+    const category = allowedCats.includes(rawCat) ? rawCat : 'OTHER';
+    const message = String(input.message || '').trim().slice(0, 1200);
+    if (!message) {
+      throw new BadRequestException('Feedback message is required.');
+    }
+    const item = this.feedbackRepo.create({
+      userId: input.userId || null,
+      userEmail: input.userEmail?.trim() || null,
+      category,
+      cityName: input.cityName?.trim().slice(0, 200) || null,
+      message,
+      status: 'OPEN',
+    });
+    await this.feedbackRepo.save(item);
+    return { success: true, id: item.id };
+  }
+
+  async listFeedback(status?: string) {
+    const items = await this.feedbackRepo.find({
+      order: { createdAt: 'DESC' },
+      take: 100,
+    });
+    const norm = String(status || '').trim().toUpperCase();
+    const filtered =
+      norm && norm !== 'ALL'
+        ? items.filter((i) => (i.status || 'OPEN').toUpperCase() === norm)
+        : items;
+    return { total: filtered.length, items: filtered };
+  }
+
+  async updateFeedbackStatus(id: string, status: string, adminUid: string) {
+    const norm = String(status || '').trim().toUpperCase();
+    if (!['OPEN', 'IN_PROGRESS', 'RESOLVED'].includes(norm)) {
+      throw new BadRequestException('Status must be OPEN, IN_PROGRESS, or RESOLVED');
+    }
+    const item = await this.feedbackRepo.findOne({ where: { id } });
+    if (!item) throw new NotFoundException('Feedback item not found');
+    item.status = norm;
+    await this.feedbackRepo.save(item);
+    await this.blockchainService.recordBlock('ADMIN_FEEDBACK_STATUS', {
+      feedbackId: item.id,
+      status: norm,
+      byAdminUid: adminUid,
+    });
+    return { success: true, id: item.id, status: item.status };
   }
 
   async renderAdminDashboardHtml(filters?: {

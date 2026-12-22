@@ -301,6 +301,8 @@
       <nav class="tabs">
         <button class="tab active" data-tab="overview" type="button">Overview &amp; Analytics</button>
         <button class="tab" data-tab="users" type="button">Users</button>
+        <button class="tab" data-tab="feedback" type="button">Feedback Inbox</button>
+        <button class="tab" data-tab="controls" type="button">App Controls</button>
         <button class="tab" data-tab="activity" type="button">Activity Log</button>
       </nav>
     </header>
@@ -353,6 +355,17 @@
             </div>
           </div>
         </div>
+
+        <div class="grid-2" style="margin-top:16px;">
+          <div class="card">
+            <div class="card-hdr"><h2>Top Birth Cities</h2></div>
+            <div class="card-body"><div id="cityBars" class="meta">No city data yet.</div></div>
+          </div>
+          <div class="card">
+            <div class="card-hdr"><h2>Language Split (en / hi / gu)</h2></div>
+            <div class="card-body"><div id="langBars" class="meta">No language data yet.</div></div>
+          </div>
+        </div>
       </section>
 
       <!-- TAB: Users -->
@@ -381,6 +394,73 @@
           <div class="table-wrap">
             <div id="tableContainer" class="empty">Loading users…</div>
           </div>
+        </div>
+      </section>
+
+      <!-- TAB: Feedback Inbox -->
+      <section id="tab-feedback" class="hidden">
+        <div class="toolbar">
+          <select id="fbStatusSelect">
+            <option value="ALL">All Statuses</option>
+            <option value="OPEN">Open</option>
+            <option value="IN_PROGRESS">In Progress</option>
+            <option value="RESOLVED">Resolved</option>
+          </select>
+        </div>
+        <div class="card">
+          <div class="card-hdr">
+            <h2 id="feedbackHeading">Feedback &amp; City Requests (0)</h2>
+            <span class="meta">Submitted directly from inside the AstroSaathi app</span>
+          </div>
+          <div class="table-wrap">
+            <div id="feedbackContainer" class="empty">Loading feedback…</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: App Controls -->
+      <section id="tab-controls" class="hidden">
+        <div class="card">
+          <div class="card-hdr">
+            <h2>Remote App Config &amp; Live Banners</h2>
+            <span class="meta">Updates appear on the Home Screen immediately without a Play Store update</span>
+          </div>
+          <form id="configForm" class="card-body" style="display:grid;gap:14px;max-width:640px;">
+            <label style="display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;cursor:pointer;">
+              <input id="cfgBannerEnabled" type="checkbox" style="width:18px;height:18px;" />
+              Show Festival / Announcement Banner on Home Screen
+            </label>
+            <div>
+              <label for="cfgBannerTitle">Banner Title</label>
+              <input id="cfgBannerTitle" type="text" placeholder="e.g. Happy Maha Shivratri!" />
+            </div>
+            <div>
+              <label for="cfgBannerBody">Banner Message</label>
+              <input id="cfgBannerBody" type="text" placeholder="e.g. Check today’s Nishita Kaal & Vrat timings in Calendar." />
+            </div>
+            <hr style="border:none;border-top:1px solid #e6e7f5;margin:4px 0;" />
+            <label style="display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;cursor:pointer;">
+              <input id="cfgMaintEnabled" type="checkbox" style="width:18px;height:18px;" />
+              Enable Maintenance Warning Banner
+            </label>
+            <div>
+              <label for="cfgMaintMsg">Maintenance Message</label>
+              <input id="cfgMaintMsg" type="text" placeholder="e.g. Sync is briefly paused for server upgrades." />
+            </div>
+            <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap;">
+              <div style="flex:1;min-width:160px;">
+                <label for="cfgMinVer">Minimum App Version</label>
+                <input id="cfgMinVer" type="text" placeholder="1.0.0" />
+              </div>
+              <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;padding-bottom:10px;cursor:pointer;">
+                <input id="cfgAiChat" type="checkbox" style="width:16px;height:16px;" />
+                AI Chat Flag (v2)
+              </label>
+            </div>
+            <div>
+              <button class="btn btn-primary" type="submit" style="width:auto;padding:12px 24px;">Save Live Config</button>
+            </div>
+          </form>
         </div>
       </section>
 
@@ -667,6 +747,66 @@
         { name: 'Email', count: stats.emailUsers || 0, color: '#d97706' },
       ]);
       renderBarList('tzBars', ana.topTimeZones || [], '#7668d8');
+      renderBarList('cityBars', ana.topCities || [], '#2563eb');
+      renderBarList('langBars', ana.languageSplit || [], '#16a34a');
+    }
+
+    async function loadFeedback() {
+      const status = $('fbStatusSelect')?.value || 'ALL';
+      const qs = status !== 'ALL' ? `?status=${encodeURIComponent(status)}` : '';
+      const res = await apiFetch(`/admin/feedback${qs}`);
+      const data = await res.json();
+      $('feedbackHeading').textContent = `Feedback & City Requests (${data.total ?? 0})`;
+      const items = data.items || [];
+      if (items.length === 0) {
+        $('feedbackContainer').innerHTML = '<div class="empty">No feedback or city requests yet.</div>';
+        return;
+      }
+      $('feedbackContainer').innerHTML = `
+        <table>
+          <thead><tr><th>Category</th><th>City / Message</th><th>From</th><th>Status</th><th>Time</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${items.map((f) => `
+              <tr>
+                <td><span class="badge">${esc(f.category)}</span></td>
+                <td>${f.cityName ? `<strong>${esc(f.cityName)}</strong><br/>` : ''}${esc(f.message)}</td>
+                <td class="meta">${esc(f.userEmail || f.userId || 'Anon')}</td>
+                <td><span class="badge ${f.status === 'RESOLVED' ? 'b-active' : f.status === 'IN_PROGRESS' ? 'b-google' : 'b-email'}">${esc(f.status)}</span></td>
+                <td>${esc(fmtDate(f.createdAt))}</td>
+                <td style="white-space:nowrap;">
+                  <button class="btn btn-sm btn-ghost fb-act" data-id="${esc(f.id)}" data-st="IN_PROGRESS" type="button">Working</button>
+                  <button class="btn btn-sm btn-success fb-act" data-id="${esc(f.id)}" data-st="RESOLVED" type="button">Resolve</button>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+      $('feedbackContainer').querySelectorAll('.fb-act').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          try {
+            await apiFetch(`/admin/feedback/${encodeURIComponent(btn.dataset.id)}`, {
+              method: 'PATCH',
+              body: JSON.stringify({ status: btn.dataset.st }),
+            });
+            toast(`Marked ${btn.dataset.st}`);
+            await loadFeedback();
+          } catch (err) {
+            toast(err.message);
+          }
+        });
+      });
+    }
+
+    async function loadControls() {
+      const res = await fetch(`${getSession().apiUrl}/app-config`);
+      if (!res.ok) throw new Error('Could not load app config');
+      const cfg = await res.json();
+      $('cfgBannerEnabled').checked = Boolean(cfg.bannerEnabled);
+      $('cfgBannerTitle').value = cfg.bannerTitle || '';
+      $('cfgBannerBody').value = cfg.bannerBody || '';
+      $('cfgMaintEnabled').checked = Boolean(cfg.maintenanceEnabled);
+      $('cfgMaintMsg').value = cfg.maintenanceMessage || '';
+      $('cfgMinVer').value = cfg.minAppVersion || '1.0.0';
+      $('cfgAiChat').checked = Boolean(cfg.aiChatEnabled);
     }
 
     async function loadUsers() {
@@ -860,6 +1000,10 @@
           await loadOverview();
         } else if (currentTab === 'users') {
           await loadUsers();
+        } else if (currentTab === 'feedback') {
+          await loadFeedback();
+        } else if (currentTab === 'controls') {
+          await loadControls();
         } else if (currentTab === 'activity') {
           await loadActivity();
         }
@@ -884,7 +1028,7 @@
       document.querySelectorAll('.tab').forEach((t) =>
         t.classList.toggle('active', t.getAttribute('data-tab') === name),
       );
-      ['overview', 'users', 'activity'].forEach((t) =>
+      ['overview', 'users', 'feedback', 'controls', 'activity'].forEach((t) =>
         $(`tab-${t}`).classList.toggle('hidden', t !== name),
       );
       refreshActiveTab();
@@ -967,6 +1111,27 @@
     $('filterForm').addEventListener('submit', (e) => { e.preventDefault(); loadUsers().catch((err) => toast(err.message)); });
     $('providerSelect').addEventListener('change', () => loadUsers().catch((err) => toast(err.message)));
     $('statusSelect').addEventListener('change', () => loadUsers().catch((err) => toast(err.message)));
+    $('fbStatusSelect').addEventListener('change', () => loadFeedback().catch((err) => toast(err.message)));
+    $('configForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await apiFetch('/admin/app-config', {
+          method: 'PUT',
+          body: JSON.stringify({
+            bannerEnabled: $('cfgBannerEnabled').checked,
+            bannerTitle: $('cfgBannerTitle').value.trim(),
+            bannerBody: $('cfgBannerBody').value.trim(),
+            maintenanceEnabled: $('cfgMaintEnabled').checked,
+            maintenanceMessage: $('cfgMaintMsg').value.trim(),
+            minAppVersion: $('cfgMinVer').value.trim() || '1.0.0',
+            aiChatEnabled: $('cfgAiChat').checked,
+          }),
+        });
+        toast('Live app config saved!');
+      } catch (err) {
+        toast(err.message || 'Could not save config.');
+      }
+    });
     $('refreshBtn').addEventListener('click', refreshActiveTab);
     $('liveToggleBtn').addEventListener('click', () => {
       liveEnabled = !liveEnabled;

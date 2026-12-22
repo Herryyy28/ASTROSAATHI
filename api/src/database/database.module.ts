@@ -17,6 +17,8 @@ import { BlockchainService } from './services/blockchain.service';
 
 import { KnowledgeBook } from './entities/knowledge_book.entity';
 import { KnowledgeChunk } from './entities/knowledge_chunk.entity';
+import { FeedbackItem } from './entities/feedback_item.entity';
+import { AppConfigEntity } from './entities/app_config.entity';
 
 const ALL_ENTITIES = [
   User,
@@ -32,6 +34,8 @@ const ALL_ENTITIES = [
   Reminder,
   KnowledgeBook,
   KnowledgeChunk,
+  FeedbackItem,
+  AppConfigEntity,
 ];
 
 @Module({

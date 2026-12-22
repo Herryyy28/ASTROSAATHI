@@ -28,6 +28,12 @@ export class UserProfile {
   @Column({ type: 'varchar', length: 100 })
   birthTimeZone!: string;
 
+  @Column({ type: 'varchar', length: 200, nullable: true })
+  birthCity!: string | null;
+
+  @Column({ type: 'varchar', length: 10, nullable: true })
+  language!: string | null;
+
   // Current Location (for location-sensitive calculations)
   @Column({ type: 'float', nullable: true })
   currentLatitude!: number;
