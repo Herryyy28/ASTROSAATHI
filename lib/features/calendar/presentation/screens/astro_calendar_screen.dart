@@ -7,7 +7,9 @@ import 'package:intl/intl.dart';
 import '../../../../core/engine/demo_calendar_engine.dart';
 import '../../../../core/engine/models/panchang_data.dart';
 import '../../../../core/providers/astrology_provider.dart';
+import '../../../../core/providers/locale_provider.dart';
 import '../../../../core/providers/profile_provider.dart';
+import '../../../../core/services/festivals_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/widgets/astro_components.dart';
@@ -107,6 +109,92 @@ class _AstroCalendarScreenState extends ConsumerState<AstroCalendarScreen> {
     ),
   );
 
+  Widget _upcomingFestivalsStrip() {
+    final festivals = ref.watch(festivalsProvider).valueOrNull ?? const [];
+    if (festivals.isEmpty) return const SizedBox.shrink();
+    final lang = ref.watch(localeProvider).code;
+    final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    final upcoming = festivals
+        .where((f) => f.date.compareTo(today) >= 0)
+        .take(3)
+        .toList();
+    if (upcoming.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: AstroCard(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'UPCOMING FESTIVALS & VRATS',
+              style: GoogleFonts.inter(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.7,
+                color: AppColors.secondary,
+              ),
+            ),
+            const SizedBox(height: 8),
+            ...upcoming.map(
+              (f) => Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.softLavender,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        f.date.substring(5),
+                        style: AppTypography.tabular(
+                          GoogleFonts.inter(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primaryLightMode,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        f.titleForLocale(lang),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.forLocale(
+                          GoogleFonts.inter(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimaryLight,
+                          ),
+                          lang,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      f.kind,
+                      style: GoogleFonts.inter(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textSecondaryLight,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _heading(String title, [String? subtitle]) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -155,6 +243,7 @@ class _AstroCalendarScreenState extends ConsumerState<AstroCalendarScreen> {
               "Today's Astro",
               DateFormat('d MMMM yyyy').format(DateTime.now()),
             ),
+            _upcomingFestivalsStrip(),
             AstroInsightCard(
               child: Column(
                 children: [

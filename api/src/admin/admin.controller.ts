@@ -165,11 +165,73 @@ export class AdminController {
     return this.adminService.listSubscriptions(status);
   }
 
+  @Get('subscriptions/export-csv')
+  @UseGuards(AuthGuard, AdminGuard)
+  @Header('Content-Type', 'text/csv; charset=utf-8')
+  @Header('Content-Disposition', 'attachment; filename="astrosaathi-subscriptions.csv"')
+  async exportSubscriptionsCsv() {
+    return this.adminService.exportSubscriptionsCsv();
+  }
+
+  /// Manual Pro Pass grant/revoke for beta testers & support
+  @Post('users/:id/grant-pro')
+  @UseGuards(AuthGuard, AdminGuard)
+  async grantPro(
+    @Req() req: any,
+    @Param('id') id: string,
+    @Body() body: { days?: number },
+  ) {
+    return this.adminService.grantProPass(id, body?.days ?? 30, req.user.uid);
+  }
+
+  @Delete('users/:id/revoke-pro')
+  @UseGuards(AuthGuard, AdminGuard)
+  async revokePro(@Req() req: any, @Param('id') id: string) {
+    return this.adminService.revokeProPass(id, req.user.uid);
+  }
+
+  /// AI / Content Safety Moderation Queue (Play Store AI policy)
+  @Get('content-reports')
+  @UseGuards(AuthGuard, AdminGuard)
+  async listContentReports(@Query('status') status?: string) {
+    return this.adminService.listContentReports(status);
+  }
+
+  @Patch('content-reports/:id')
+  @UseGuards(AuthGuard, AdminGuard)
+  async updateContentReportStatus(
+    @Req() req: any,
+    @Param('id') id: string,
+    @Body() body: { status: string },
+  ) {
+    return this.adminService.updateContentReportStatus(
+      id,
+      body?.status,
+      req.user.uid,
+    );
+  }
+
   /// Festival & Vrat Calendar Manager CRUD
   @Post('festivals')
   @UseGuards(AuthGuard, AdminGuard)
   async createFestival(@Req() req: any, @Body() body: any) {
     return this.adminService.createFestival(body || {}, req.user.uid);
+  }
+
+  @Patch('festivals/:id')
+  @UseGuards(AuthGuard, AdminGuard)
+  async updateFestival(
+    @Req() req: any,
+    @Param('id') id: string,
+    @Body() body: any,
+  ) {
+    return this.adminService.updateFestival(id, body || {}, req.user.uid);
+  }
+
+  @Post('festivals/seed-2027')
+  @UseGuards(AuthGuard, AdminGuard)
+  async seedFestivals2027(@Req() req: any) {
+    return this.adminService.seedFestivals2027(req.user.uid);
   }
 
   @Delete('festivals/:id')

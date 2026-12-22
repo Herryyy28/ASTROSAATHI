@@ -43,4 +43,20 @@ export class PublicAppController {
       message: body?.message,
     });
   }
+
+  /// Play Store AI policy: report flagged AI / content response for moderation.
+  @Post('reports/content')
+  @UseGuards(AuthGuard)
+  async submitContentReport(
+    @Req() req: any,
+    @Body() body: { source?: string; reason?: string; excerpt?: string },
+  ) {
+    return this.adminService.submitContentReport({
+      userId: req.user.uid,
+      userEmail: req.user.email,
+      source: body?.source,
+      reason: body?.reason,
+      excerpt: body?.excerpt,
+    });
+  }
 }

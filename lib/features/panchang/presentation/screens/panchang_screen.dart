@@ -4,6 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 import '../../../../core/providers/astrology_provider.dart';
+import '../../../../core/providers/profile_provider.dart';
+import '../../../../core/services/share_card_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_decorations.dart';
 import '../../../../core/theme/app_animations.dart';
@@ -129,6 +131,26 @@ class PanchangScreen extends ConsumerWidget {
                             ),
                           ),
                         ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Share today’s Panchang',
+                      onPressed: () {
+                        final city = ref.read(activeProfileProvider).birthPlace;
+                        ShareCardService.sharePanchangSummary(
+                          panchang: panchang,
+                          cityName: city,
+                        );
+                      },
+                      icon: const Icon(
+                        Icons.share_outlined,
+                        color: AppColors.primaryLightMode,
+                        size: 21,
+                      ),
+                      style: IconButton.styleFrom(
+                        backgroundColor: AppColors.surfaceLight,
+                        side: const BorderSide(color: AppColors.borderLight),
+                        minimumSize: const Size(44, 44),
                       ),
                     ),
                   ],

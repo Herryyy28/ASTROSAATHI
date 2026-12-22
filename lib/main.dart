@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'core/routing/app_router.dart';
+import 'core/services/admob_service.dart';
 import 'core/services/notification_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/providers/locale_provider.dart';
@@ -28,6 +29,13 @@ void main() async {
     await NotificationService.instance.initialize();
   } catch (e) {
     debugPrint('NotificationService init skipped: $e');
+  }
+
+  // Initialize Google AdMob safely on Android (test IDs until live IDs are set)
+  try {
+    await AdMobService.instance.initialize();
+  } catch (e) {
+    debugPrint('AdMob init skipped: $e');
   }
 
   // Enable edge-to-edge layout for Android 15/16 (API 35/36) compatibility

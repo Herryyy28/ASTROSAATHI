@@ -303,6 +303,7 @@
         <button class="tab" data-tab="users" type="button">Users</button>
         <button class="tab" data-tab="subscriptions" type="button">Subscriptions</button>
         <button class="tab" data-tab="feedback" type="button">Feedback Inbox</button>
+        <button class="tab" data-tab="moderation" type="button">Moderation</button>
         <button class="tab" data-tab="festivals" type="button">Festivals</button>
         <button class="tab" data-tab="controls" type="button">App Controls</button>
         <button class="tab" data-tab="activity" type="button">Activity Log</button>
@@ -429,6 +430,7 @@
             <option value="CREATED">Pending (Created)</option>
             <option value="FAILED">Failed</option>
           </select>
+          <button id="exportSubsBtn" class="btn btn-sm" type="button">Export Subs CSV</button>
         </div>
         <div class="card">
           <div class="card-hdr">
@@ -460,12 +462,31 @@
         </div>
       </section>
 
+      <!-- TAB: AI Content Safety Moderation -->
+      <section id="tab-moderation" class="hidden">
+        <div class="toolbar">
+          <select id="modStatusSelect">
+            <option value="ALL">All Reports</option>
+            <option value="OPEN">Open</option>
+            <option value="REVIEWED">Reviewed</option>
+            <option value="DISMISSED">Dismissed</option>
+          </select>
+        </div>
+        <div class="card">
+          <div class="card-hdr">
+            <h2 id="modHeading">AI &amp; Content Safety Queue (0)</h2>
+            <span class="meta">Google Play AI policy compliance queue</span>
+          </div>
+          <div class="table-wrap"><div id="modContainer" class="empty">Loading moderation queue…</div></div>
+        </div>
+      </section>
+
       <!-- TAB: Festivals Manager -->
       <section id="tab-festivals" class="hidden">
         <div class="card" style="margin-bottom:16px;">
           <div class="card-hdr">
             <h2>Add Festival / Vrat / Ekadashi</h2>
-            <span class="meta">Served live at GET /api/v1/festivals</span>
+            <button id="seed2027Btn" class="btn btn-sm" type="button">Seed 2027 Hindu Festivals</button>
           </div>
           <form id="festivalForm" class="card-body" style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));align-items:end;">
             <div>
@@ -885,6 +906,48 @@
         </table>`;
     }
 
+    async function loadModeration() {
+      const status = $('modStatusSelect')?.value || 'ALL';
+      const qs = status !== 'ALL' ? `?status=${encodeURIComponent(status)}` : '';
+      const res = await apiFetch(`/admin/content-reports${qs}`);
+      const data = await res.json();
+      const items = data.items || [];
+      $('modHeading').textContent = `AI & Content Safety Queue (${data.total ?? items.length})`;
+      if (items.length === 0) {
+        $('modContainer').innerHTML = '<div class="empty">No flagged AI replies or content reports.</div>';
+        return;
+      }
+      $('modContainer').innerHTML = `
+        <table>
+          <thead><tr><th>Source</th><th>Reason &amp; Excerpt</th><th>From</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${items.map((r) => `
+              <tr>
+                <td><span class="badge">${esc(r.source)}</span></td>
+                <td><strong>${esc(r.reason)}</strong><br/><span class="meta">${esc((r.excerpt || '').slice(0, 180))}</span></td>
+                <td class="meta">${esc(r.userEmail || r.userId || 'Anon')}</td>
+                <td><span class="badge ${r.status === 'REVIEWED' ? 'b-active' : r.status === 'DISMISSED' ? 'b-google' : 'b-email'}">${esc(r.status)}</span></td>
+                <td style="white-space:nowrap;">
+                  <button class="btn btn-sm btn-success mod-act" data-id="${esc(r.id)}" data-st="REVIEWED" type="button">Reviewed</button>
+                  <button class="btn btn-sm btn-ghost mod-act" data-id="${esc(r.id)}" data-st="DISMISSED" type="button">Dismiss</button>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+      $('modContainer').querySelectorAll('.mod-act').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          try {
+            await apiFetch(`/admin/content-reports/${encodeURIComponent(btn.dataset.id)}`, {
+              method: 'PATCH',
+              body: JSON.stringify({ status: btn.dataset.st }),
+            });
+            toast(`Report marked ${btn.dataset.st}`);
+            await loadModeration();
+          } catch (err) { toast(err.message); }
+        });
+      });
+    }
+
     async function loadFeedback() {
       const status = $('fbStatusSelect')?.value || 'ALL';
       const qs = status !== 'ALL' ? `?status=${encodeURIComponent(status)}` : '';
@@ -999,10 +1062,31 @@
                 <td><span class="badge b-google">${esc(f.kind)}</span></td>
                 <td><strong>${esc(f.titleEn)}</strong><br/><span class="meta">${esc(f.titleHi || '')} ${f.titleGu ? '· ' + esc(f.titleGu) : ''}</span></td>
                 <td class="meta">${esc(f.description || '—')}</td>
-                <td><button class="btn btn-sm btn-danger fest-del" data-id="${esc(f.id)}" type="button">Delete</button></td>
+                <td>
+                  <button class="btn btn-sm btn-ghost fest-edit" data-idx="${esc(f.id)}" type="button">Edit</button>
+                  <button class="btn btn-sm btn-danger fest-del" data-id="${esc(f.id)}" type="button">Delete</button>
+                </td>
               </tr>`).join('')}
           </tbody>
         </table>`;
+      $('festivalsContainer').querySelectorAll('.fest-edit').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const f = items.find((x) => x.id === btn.dataset.idx);
+          if (!f) return;
+          const nextEn = prompt('Edit English title:', f.titleEn);
+          if (nextEn === null) return;
+          const nextDesc = prompt('Edit short note:', f.description || '');
+          if (nextDesc === null) return;
+          try {
+            await apiFetch(`/admin/festivals/${encodeURIComponent(f.id)}`, {
+              method: 'PATCH',
+              body: JSON.stringify({ titleEn: nextEn.trim(), description: nextDesc.trim() }),
+            });
+            toast('Festival updated');
+            await loadFestivals();
+          } catch (err) { toast(err.message); }
+        });
+      });
       $('festivalsContainer').querySelectorAll('.fest-del').forEach((btn) => {
         btn.addEventListener('click', async () => {
           try {
@@ -1140,6 +1224,10 @@
               ${isAdmin ? 'Set as User' : 'Make Admin'}
             </button>
           </div>
+          <div class="drawer-actions">
+            <button id="grantProBtn" class="btn btn-success" type="button">Grant 30d Pro</button>
+            <button id="revokeProBtn" class="btn btn-ghost" type="button">Revoke Pro</button>
+          </div>
 
           <h4 style="margin:20px 0 6px;font-size:13px;">Saved Profiles (${(u.profiles || []).length})</h4>
           ${profilesHtml}
@@ -1180,6 +1268,25 @@
           }
         });
 
+        $('grantProBtn').addEventListener('click', async () => {
+          try {
+            await apiFetch(`/admin/users/${encodeURIComponent(u.id)}/grant-pro`, {
+              method: 'POST',
+              body: JSON.stringify({ days: 30 }),
+            });
+            toast('Granted 30-day Pro pass!');
+            await openUserDrawer(u.id);
+          } catch (err) { toast(err.message); }
+        });
+
+        $('revokeProBtn').addEventListener('click', async () => {
+          try {
+            await apiFetch(`/admin/users/${encodeURIComponent(u.id)}/revoke-pro`, { method: 'DELETE' });
+            toast('Revoked active Pro pass');
+            await openUserDrawer(u.id);
+          } catch (err) { toast(err.message); }
+        });
+
         $('deleteUserBtn').addEventListener('click', async () => {
           const label = u.email || u.phoneNumber || u.displayName || u.id;
           if (!confirm(`Permanently delete "${label}" and all saved profiles? This cannot be undone.`)) return;
@@ -1214,6 +1321,8 @@
           await loadSubscriptions();
         } else if (currentTab === 'feedback') {
           await loadFeedback();
+        } else if (currentTab === 'moderation') {
+          await loadModeration();
         } else if (currentTab === 'festivals') {
           await loadFestivals();
         } else if (currentTab === 'controls') {
@@ -1242,7 +1351,7 @@
       document.querySelectorAll('.tab').forEach((t) =>
         t.classList.toggle('active', t.getAttribute('data-tab') === name),
       );
-      ['overview', 'users', 'subscriptions', 'feedback', 'festivals', 'controls', 'activity'].forEach((t) =>
+      ['overview', 'users', 'subscriptions', 'feedback', 'moderation', 'festivals', 'controls', 'activity'].forEach((t) =>
         $(`tab-${t}`).classList.toggle('hidden', t !== name),
       );
       refreshActiveTab();
@@ -1328,6 +1437,28 @@
     $('langSelect').addEventListener('change', () => loadUsers().catch((err) => toast(err.message)));
     $('profileFilterSelect').addEventListener('change', () => loadUsers().catch((err) => toast(err.message)));
     $('subStatusSelect').addEventListener('change', () => loadSubscriptions().catch((err) => toast(err.message)));
+    $('exportSubsBtn').addEventListener('click', async () => {
+      try {
+        const res = await apiFetch('/admin/subscriptions/export-csv');
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'astrosaathi-subscriptions.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+        toast('Subscriptions CSV exported');
+      } catch (err) { toast(err.message); }
+    });
+    $('modStatusSelect').addEventListener('change', () => loadModeration().catch((err) => toast(err.message)));
+    $('seed2027Btn').addEventListener('click', async () => {
+      try {
+        const res = await apiFetch('/admin/festivals/seed-2027', { method: 'POST' });
+        const d = await res.json();
+        toast(`Seeded ${d.added ?? 0} new 2027 festivals!`);
+        await loadFestivals();
+      } catch (err) { toast(err.message); }
+    });
     $('fbStatusSelect').addEventListener('change', () => loadFeedback().catch((err) => toast(err.message)));
     $('festivalForm').addEventListener('submit', async (e) => {
       e.preventDefault();

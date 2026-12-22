@@ -1,5 +1,9 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import '../config/app_config.dart';
 
 enum PlanTier { free, weeklyVip, monthlyVip, quarterlyVip, yearlyVip }
 
@@ -166,6 +170,47 @@ class SubscriptionNotifier extends StateNotifier<SubscriptionState> {
     await prefs.setString('subscription_purchase_date', now.toIso8601String());
 
     state = state.copyWith(isPremium: true, tier: tier, purchaseDate: now);
+  }
+
+  /// Auto-restores active Razorpay or Admin-granted Pro plans across devices.
+  Future<void> syncFromServer(String? authToken) async {
+    if (AppConfig.frontendOnly || authToken == null || authToken.isEmpty) {
+      return;
+    }
+    try {
+      const envUrl = String.fromEnvironment('API_BASE_URL');
+      final base = (envUrl.isNotEmpty ? envUrl : AppConfig.apiBaseUrl)
+          .replaceAll(RegExp(r'/+$'), '');
+      final res = await http
+          .get(
+            Uri.parse('$base/payments/my-subscription'),
+            headers: {'Authorization': 'Bearer $authToken'},
+          )
+          .timeout(const Duration(seconds: 10));
+      if (res.statusCode < 200 || res.statusCode >= 300) return;
+      final json = jsonDecode(res.body) as Map<String, dynamic>;
+      final isPrem = json['isPremium'] == true;
+      final planId = (json['activePlanId'] as String?) ?? '';
+      final prefs = await SharedPreferences.getInstance();
+      if (isPrem) {
+        final tier = switch (planId) {
+          'plan_1m' => PlanTier.monthlyVip,
+          'plan_3m' => PlanTier.quarterlyVip,
+          'plan_1y' => PlanTier.yearlyVip,
+          _ => PlanTier.yearlyVip,
+        };
+        await prefs.setBool('is_premium', true);
+        await prefs.setString('subscription_tier', tier.name);
+        state = state.copyWith(isPremium: true, tier: tier);
+      } else {
+        await prefs.setBool('is_premium', false);
+        await prefs.setString('subscription_tier', PlanTier.free.name);
+        state = state.copyWith(isPremium: false, tier: PlanTier.free);
+      }
+      debugPrint('Subscription synced from server: isPremium=$isPrem ($planId)');
+    } catch (e) {
+      debugPrint('Subscription server sync skipped: $e');
+    }
   }
 
   Future<void> cancelSubscription() async {

@@ -12,6 +12,7 @@ import { FeedbackItem } from '../database/entities/feedback_item.entity';
 import { AppConfigEntity } from '../database/entities/app_config.entity';
 import { FestivalItem } from '../database/entities/festival_item.entity';
 import { SubscriptionOrder } from '../database/entities/subscription_order.entity';
+import { ContentReport } from '../database/entities/content_report.entity';
 import { BlockchainService } from '../database/services/blockchain.service';
 
 @Injectable()
@@ -30,6 +31,8 @@ export class AdminService {
     private readonly festivalRepo: Repository<FestivalItem>,
     @InjectRepository(SubscriptionOrder)
     private readonly orderRepo: Repository<SubscriptionOrder>,
+    @InjectRepository(ContentReport)
+    private readonly reportRepo: Repository<ContentReport>,
     private readonly blockchainService: BlockchainService,
   ) { }
 
@@ -683,6 +686,227 @@ export class AdminService {
       byAdminUid: adminUid,
     });
     return { success: true, deletedId: id };
+  }
+
+  async updateFestival(
+    id: string,
+    input: {
+      date?: string;
+      titleEn?: string;
+      titleHi?: string;
+      titleGu?: string;
+      description?: string;
+      kind?: string;
+    },
+    adminUid: string,
+  ) {
+    const item = await this.festivalRepo.findOne({ where: { id } });
+    if (!item) throw new NotFoundException('Festival not found');
+    if (input.date && /^\d{4}-\d{2}-\d{2}$/.test(input.date.trim())) {
+      item.date = input.date.trim();
+    }
+    if (typeof input.titleEn === 'string' && input.titleEn.trim()) {
+      item.titleEn = input.titleEn.trim().slice(0, 120);
+    }
+    if (typeof input.titleHi === 'string') item.titleHi = input.titleHi.trim().slice(0, 120);
+    if (typeof input.titleGu === 'string') item.titleGu = input.titleGu.trim().slice(0, 120);
+    if (typeof input.description === 'string') {
+      item.description = input.description.trim().slice(0, 400);
+    }
+    if (typeof input.kind === 'string') {
+      const k = input.kind.toUpperCase();
+      if (['FESTIVAL', 'VRAT', 'EKADASHI', 'ECLIPSE'].includes(k)) item.kind = k;
+    }
+    await this.festivalRepo.save(item);
+    await this.blockchainService.recordBlock('ADMIN_FESTIVAL_UPDATE', {
+      festivalId: id,
+      titleEn: item.titleEn,
+      byAdminUid: adminUid,
+    });
+    return { success: true, item };
+  }
+
+  async seedFestivals2027(adminUid: string) {
+    const seed = [
+      { date: '2027-01-14', kind: 'FESTIVAL', titleEn: 'Makar Sankranti / Uttarayan', titleHi: 'मकर संक्रांति', titleGu: 'ઉત્તરાયણ', description: 'Sun enters Capricorn (Makara); auspicious charity & kite festival.' },
+      { date: '2027-01-26', kind: 'FESTIVAL', titleEn: 'Republic Day', titleHi: 'गणतंत्र दिवस', titleGu: 'પ્રજાસત્તાક દિવસ', description: 'India national observance.' },
+      { date: '2027-02-11', kind: 'FESTIVAL', titleEn: 'Vasant Panchami', titleHi: 'वसंत पंचमी', titleGu: 'વસંત પંચમી', description: 'Dedicated to Goddess Saraswati, learning & new beginnings.' },
+      { date: '2027-03-06', kind: 'FESTIVAL', titleEn: 'Maha Shivratri', titleHi: 'महाशिवरात्रि', titleGu: 'મહાશિવરાત્રી', description: 'Night-long vigil & Nishita Kaal worship of Lord Shiva.' },
+      { date: '2027-03-22', kind: 'FESTIVAL', titleEn: 'Holi (Dhulandi)', titleHi: 'होली', titleGu: 'હોળી / ધુળેટી', description: 'Festival of colors celebrating the arrival of spring.' },
+      { date: '2027-04-07', kind: 'FESTIVAL', titleEn: 'Gudi Padwa / Chaitra Navratri Begins', titleHi: 'चैत्र नवरात्रि प्रारंभ', titleGu: 'ચૈત્ર નવરાત્રી પ્રારંભ', description: 'Hindu Lunar New Year & nine-day Goddess worship.' },
+      { date: '2027-04-15', kind: 'FESTIVAL', titleEn: 'Ram Navami', titleHi: 'राम नवमी', titleGu: 'રામ નવમી', description: 'Birth anniversary of Lord Rama (Madhyahna Muhurat).' },
+      { date: '2027-05-09', kind: 'FESTIVAL', titleEn: 'Akshaya Tritiya', titleHi: 'अक्षय तृतीया', titleGu: 'અક્ષય તૃતીયા', description: 'Abujh Muhurat — auspicious all day for investments & gold.' },
+      { date: '2027-07-18', kind: 'FESTIVAL', titleEn: 'Guru Purnima', titleHi: 'गुरु पूर्णिमा', titleGu: 'ગુરુ પૂર્ણિમા', description: 'Honoring spiritual teachers & mentors.' },
+      { date: '2027-08-17', kind: 'FESTIVAL', titleEn: 'Raksha Bandhan', titleHi: 'रक्षाबंधन', titleGu: 'રક્ષાબંધન', description: 'Sacred bond between siblings; check Bhadra timings.' },
+      { date: '2027-08-25', kind: 'FESTIVAL', titleEn: 'Janmashtami', titleHi: 'जन्माष्टमी', titleGu: 'જન્માષ્ટમી', description: 'Birth of Lord Krishna (Nishita Puja at midnight).' },
+      { date: '2027-09-04', kind: 'FESTIVAL', titleEn: 'Ganesh Chaturthi', titleHi: 'गणेश चतुर्थी', titleGu: 'ગણેશ ચતુર્થી', description: 'Arrival of Lord Ganesha — auspicious new ventures.' },
+      { date: '2027-10-01', kind: 'FESTIVAL', titleEn: 'Sharad Navratri Begins', titleHi: 'शरद नवरात्रि प्रारंभ', titleGu: 'શરદ નવરાત્રી પ્રારંભ', description: 'Ghatasthapana & nine nights of Garba / Durga Puja.' },
+      { date: '2027-10-10', kind: 'FESTIVAL', titleEn: 'Dussehra (Vijayadashami)', titleHi: 'दशहरा', titleGu: 'દશેરા', description: 'Victory of good over evil; auspicious Vijay Muhurat.' },
+      { date: '2027-10-29', kind: 'FESTIVAL', titleEn: 'Diwali (Lakshmi Puja)', titleHi: 'दीपावली', titleGu: 'દિવાળી', description: 'Festival of Lights — Pradosh Kaal Lakshmi-Ganesha Puja.' },
+    ];
+    let added = 0;
+    for (const s of seed) {
+      const exists = await this.festivalRepo.findOne({
+        where: { date: s.date, titleEn: s.titleEn },
+      });
+      if (!exists) {
+        await this.festivalRepo.save(this.festivalRepo.create(s));
+        added++;
+      }
+    }
+    await this.blockchainService.recordBlock('ADMIN_FESTIVAL_SEED_2027', {
+      added,
+      byAdminUid: adminUid,
+    });
+    return { success: true, added };
+  }
+
+  async grantProPass(userId: string, durationDays: number, adminUid: string) {
+    const user = await this.userRepo.findOne({ where: { id: userId } });
+    if (!user) throw new NotFoundException('User not found');
+    const days = Math.min(Math.max(Math.round(Number(durationDays) || 30), 1), 3650);
+    const now = new Date();
+    const validUntil = new Date(now.getTime() + days * 86400000);
+    const order = this.orderRepo.create({
+      userId: user.firebaseUid,
+      userEmail: user.email || '',
+      userPhone: user.phoneNumber || '',
+      userName: user.displayName || '',
+      planId: 'admin_grant',
+      planName: `Admin Grant (${days}d Pro)`,
+      amountInr: 0,
+      currency: 'INR',
+      durationDays: days,
+      razorpayOrderId: `grant_${Date.now()}_${user.id.slice(0, 6)}`,
+      razorpayPaymentId: `admin_${adminUid.slice(0, 8)}`,
+      paymentMethod: 'ADMIN_GRANT',
+      status: 'PAID',
+      validFrom: now,
+      validUntil,
+    });
+    await this.orderRepo.save(order);
+    await this.blockchainService.recordBlock('ADMIN_GRANT_PRO', {
+      targetUserId: user.id,
+      days,
+      validUntil: validUntil.toISOString(),
+      byAdminUid: adminUid,
+    });
+    return { success: true, order };
+  }
+
+  async revokeProPass(userId: string, adminUid: string) {
+    const user = await this.userRepo.findOne({ where: { id: userId } });
+    if (!user) throw new NotFoundException('User not found');
+    const active = await this.orderRepo.find({
+      where: { userId: user.firebaseUid, status: 'PAID' },
+    });
+    const now = new Date();
+    let revoked = 0;
+    for (const o of active) {
+      if (o.validUntil && new Date(o.validUntil) > now) {
+        o.validUntil = now;
+        await this.orderRepo.save(o);
+        revoked++;
+      }
+    }
+    await this.blockchainService.recordBlock('ADMIN_REVOKE_PRO', {
+      targetUserId: user.id,
+      revoked,
+      byAdminUid: adminUid,
+    });
+    return { success: true, revoked };
+  }
+
+  async exportSubscriptionsCsv(): Promise<string> {
+    const { orders } = await this.listSubscriptions('ALL');
+    const header = [
+      'Order ID',
+      'User Name',
+      'Email',
+      'Mobile',
+      'Plan ID',
+      'Plan Name',
+      'Amount (INR)',
+      'Status',
+      'Payment Method',
+      'Razorpay Order ID',
+      'Razorpay Payment ID',
+      'Valid Until',
+      'Purchased At',
+    ].join(',');
+    const rows = orders.map((o) =>
+      [
+        o.id,
+        o.userName,
+        o.userEmail,
+        o.userPhone,
+        o.planId,
+        o.planName,
+        o.amountInr,
+        o.status,
+        o.paymentMethod,
+        o.razorpayOrderId,
+        o.razorpayPaymentId,
+        o.validUntil ? new Date(o.validUntil).toISOString() : '',
+        o.createdAt ? new Date(o.createdAt).toISOString() : '',
+      ]
+        .map((c) => this.escapeCsvCell(c))
+        .join(','),
+    );
+    return [header, ...rows].join('\n');
+  }
+
+  async submitContentReport(input: {
+    userId: string;
+    userEmail?: string;
+    source?: string;
+    reason?: string;
+    excerpt?: string;
+  }) {
+    const excerpt = String(input.excerpt || '').trim().slice(0, 1500);
+    if (!excerpt) {
+      throw new BadRequestException('Report excerpt is required.');
+    }
+    const item = this.reportRepo.create({
+      userId: input.userId || null,
+      userEmail: input.userEmail?.trim() || null,
+      source: String(input.source || 'AI_REPLY').slice(0, 40),
+      reason: String(input.reason || 'Inaccurate or unsafe').slice(0, 120),
+      excerpt,
+      status: 'OPEN',
+    });
+    await this.reportRepo.save(item);
+    return { success: true, id: item.id };
+  }
+
+  async listContentReports(status?: string) {
+    const items = await this.reportRepo.find({
+      order: { createdAt: 'DESC' },
+      take: 100,
+    });
+    const norm = String(status || '').trim().toUpperCase();
+    const filtered =
+      norm && norm !== 'ALL'
+        ? items.filter((i) => (i.status || 'OPEN').toUpperCase() === norm)
+        : items;
+    return { total: filtered.length, items: filtered };
+  }
+
+  async updateContentReportStatus(id: string, status: string, adminUid: string) {
+    const norm = String(status || '').trim().toUpperCase();
+    if (!['OPEN', 'REVIEWED', 'DISMISSED'].includes(norm)) {
+      throw new BadRequestException('Status must be OPEN, REVIEWED, or DISMISSED');
+    }
+    const item = await this.reportRepo.findOne({ where: { id } });
+    if (!item) throw new NotFoundException('Report not found');
+    item.status = norm;
+    await this.reportRepo.save(item);
+    await this.blockchainService.recordBlock('ADMIN_CONTENT_REPORT', {
+      reportId: id,
+      status: norm,
+      byAdminUid: adminUid,
+    });
+    return { success: true, id: item.id, status: item.status };
   }
 
   async submitFeedback(input: {
