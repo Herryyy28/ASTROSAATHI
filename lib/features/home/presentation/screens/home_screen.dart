@@ -18,6 +18,8 @@ import '../../../matching/presentation/screens/chart_comparison_screen.dart';
 import '../../../profile/presentation/widgets/profile_switcher_modal.dart';
 import '../../../reminders/presentation/screens/astro_reminders_screen.dart';
 import '../widgets/daily_guidance_hero.dart';
+import '../../../ai/presentation/widgets/ask_ai_sheet.dart';
+import '../../../profile/presentation/screens/profile_screen.dart';
 import '../widgets/daily_ai_reading_card.dart';
 import '../widgets/live_choghadiya_card.dart';
 import 'main_screen.dart';
@@ -74,33 +76,140 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         name: profile.relationship,
                         onTap: () => ProfileSwitcherModal.show(context),
                       ),
-                      trailing: IconButton(
-                        tooltip: 'Reminders',
-                        onPressed: () {
-                          HapticFeedback.selectionClick();
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const AstroRemindersScreen(),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: 'Reminders',
+                            onPressed: () {
+                              HapticFeedback.selectionClick();
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const AstroRemindersScreen(),
+                                ),
+                              );
+                            },
+                            icon: const Icon(
+                              Icons.notifications_none_rounded,
+                              color: AppColors.primaryLightMode,
                             ),
-                          );
-                        },
-                        icon: const Icon(
-                          Icons.notifications_none_rounded,
-                          color: AppColors.primaryLightMode,
+                            style: IconButton.styleFrom(
+                              backgroundColor: AppColors.surfaceLight,
+                              side: const BorderSide(
+                                color: AppColors.borderLight,
+                              ),
+                              minimumSize: const Size(44, 44),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          IconButton(
+                            tooltip: 'Profile & Settings',
+                            onPressed: () {
+                              HapticFeedback.selectionClick();
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const ProfileScreen(),
+                                ),
+                              );
+                            },
+                            icon: const Icon(
+                              Icons.person_outline_rounded,
+                              color: AppColors.primaryLightMode,
+                            ),
+                            style: IconButton.styleFrom(
+                              backgroundColor: AppColors.softLavender,
+                              side: const BorderSide(
+                                color: AppColors.borderLight,
+                              ),
+                              minimumSize: const Size(44, 44),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    // Top-of-Home Inline AI Prompt Bar (1-second AI visibility)
+                    InkWell(
+                      borderRadius: BorderRadius.circular(28),
+                      onTap: () {
+                        HapticFeedback.lightImpact();
+                        AskAiSheet.show(context);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceLight,
+                          borderRadius: BorderRadius.circular(28),
+                          border: Border.all(
+                            color: AppColors.actionPurple.withValues(
+                              alpha: 0.35,
+                            ),
+                            width: 1.2,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.actionPurple.withValues(
+                                alpha: 0.08,
+                              ),
+                              blurRadius: 14,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
                         ),
-                        style: IconButton.styleFrom(
-                          backgroundColor: AppColors.surfaceLight,
-                          side: const BorderSide(color: AppColors.borderLight),
-                          minimumSize: const Size(48, 48),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(7),
+                              decoration: const BoxDecoration(
+                                gradient: AppColors.purpleGradient,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.auto_awesome_rounded,
+                                size: 16,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            const Expanded(
+                              child: Text(
+                                'Ask AstroSaathi AI about today, career, love…',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: AppColors.textSecondaryLight,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: const BoxDecoration(
+                                color: AppColors.softLavender,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.mic_none_rounded,
+                                size: 18,
+                                color: AppColors.actionPurple,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
                     const SizedBox(height: 14),
                     if (remoteConfig != null &&
-                        _isVersionLower('1.0.0', remoteConfig.minAppVersion)) ...[
+                        _isVersionLower(
+                          '1.0.0',
+                          remoteConfig.minAppVersion,
+                        )) ...[
                       _remoteBanner(
-                        title: 'Update Available (${remoteConfig.minAppVersion})',
+                        title:
+                            'Update Available (${remoteConfig.minAppVersion})',
                         body:
                             'Please update AstroSaathi from Google Play Store to get the latest Vedic accuracy and fixes.',
                         bg: AppColors.errorSoft,
@@ -109,7 +218,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ),
                       const SizedBox(height: 12),
                     ],
-                    if (remoteConfig != null && remoteConfig.maintenanceEnabled) ...[
+                    if (remoteConfig != null &&
+                        remoteConfig.maintenanceEnabled) ...[
                       _remoteBanner(
                         title: 'Scheduled Maintenance',
                         body: remoteConfig.maintenanceMessage.isNotEmpty

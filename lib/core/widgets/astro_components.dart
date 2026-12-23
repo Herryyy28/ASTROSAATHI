@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../config/app_flags.dart';
 import '../theme/app_colors.dart';
 import '../theme/design_tokens.dart';
 
@@ -1210,11 +1209,9 @@ class AstroBottomNav extends StatelessWidget {
   static const _items = [
     (Icons.home_outlined, Icons.home_rounded, 'Home'),
     (Icons.calendar_month_outlined, Icons.calendar_month_rounded, 'Calendar'),
-    kV1FreeLaunch
-        ? (Icons.wb_sunny_outlined, Icons.wb_sunny_rounded, 'Kundli')
-        : (Icons.auto_awesome_outlined, Icons.auto_awesome, 'Ask'),
+    (Icons.auto_awesome_outlined, Icons.auto_awesome_rounded, 'Ask AI'),
+    (Icons.wb_sunny_outlined, Icons.wb_sunny_rounded, 'Kundli'),
     (Icons.description_outlined, Icons.description_rounded, 'Reports'),
-    (Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
   ];
 
   @override

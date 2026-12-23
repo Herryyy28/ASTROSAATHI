@@ -130,9 +130,9 @@ class _DailyAiReadingCardState extends ConsumerState<DailyAiReadingCard> {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
-                  color: AppColors.softLavender,
+                  gradient: AppColors.purpleGradient,
                   borderRadius: AppRadius.borderPill,
                 ),
                 child: Row(
@@ -141,16 +141,16 @@ class _DailyAiReadingCardState extends ConsumerState<DailyAiReadingCard> {
                     const Icon(
                       Icons.auto_awesome_rounded,
                       size: 13.5,
-                      color: AppColors.primaryLightMode,
+                      color: Colors.white,
                     ),
                     const SizedBox(width: 5),
                     Text(
-                      "TODAY'S AI READING",
+                      'AI · TODAY’S READING',
                       style: GoogleFonts.inter(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.5,
-                        color: AppColors.primaryLightMode,
+                        color: Colors.white,
                       ),
                     ),
                   ],

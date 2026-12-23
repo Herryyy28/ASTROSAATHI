@@ -310,7 +310,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                   ),
                                 ),
                                 Text(
-                                  'Your daily Vedic companion',
+                                  'AI-Powered Vedic Astrology & Panchang',
                                   style: GoogleFonts.inter(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w500,
@@ -357,7 +357,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               ? 'Enter the\n6-digit code'
                               : googleDone
                               ? 'Verify your\nmobile number'
-                              : 'Welcome to\nyour Vedic guide',
+                              : 'Welcome to\nyour AI Vedic guide',
                           style: GoogleFonts.playfairDisplay(
                             fontSize: 32,
                             height: 1.15,

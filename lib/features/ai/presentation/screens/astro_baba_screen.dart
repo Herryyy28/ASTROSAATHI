@@ -21,6 +21,7 @@ import '../../../subscription/presentation/widgets/subscription_paywall_sheet.da
 import '../providers/astro_baba_provider.dart';
 import '../widgets/ai_memory_modal.dart';
 import '../widgets/compare_dates_sheet.dart';
+import '../widgets/cosmic_orb_painter.dart';
 
 class AstroBabaScreen extends ConsumerStatefulWidget {
   const AstroBabaScreen({super.key, this.initialMessage});
@@ -204,6 +205,76 @@ class _AstroBabaScreenState extends ConsumerState<AstroBabaScreen> {
     }
   }
 
+  void _showVoiceOrbSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surfaceLight,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (_, setModalState) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 30),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Live Voice AI Mode',
+                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Tap the glowing orb to speak in English, Hindi, or Gujarati.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: AppColors.textSecondaryLight,
+                  ),
+                ),
+                const SizedBox(height: 22),
+                GestureDetector(
+                  onTap: () async {
+                    await _toggleVoiceInput();
+                    setModalState(() {});
+                  },
+                  child: CosmicOrbWidget(
+                    size: 132,
+                    isSpeaking: _isListening || _speakingText != null,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  _isListening
+                      ? 'Listening… speak your question'
+                      : 'Tap orb to start speaking',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: _isListening
+                        ? AppColors.errorLight
+                        : AppColors.primaryLightMode,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                FilledButton.icon(
+                  icon: const Icon(Icons.arrow_upward_rounded, size: 17),
+                  label: const Text('Ask Question'),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    if (_controller.text.trim().isNotEmpty) {
+                      _send(_controller.text);
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _reportMessage(String text) async {
     final token = await ref.read(authRepositoryProvider).getAuthToken();
     final ok = await ContentReportService.instance.submitAiReport(
@@ -381,6 +452,22 @@ class _AstroBabaScreenState extends ConsumerState<AstroBabaScreen> {
                           ),
                         ),
                       ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Tooltip(
+                    message: 'Live Voice AI Orb',
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: _showVoiceOrbSheet,
+                      child: Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: const BoxDecoration(
+                          gradient: AppColors.purpleGradient,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const CosmicOrbWidget(size: 28, isSpeaking: false),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 6),
