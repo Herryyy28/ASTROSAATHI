@@ -80,6 +80,13 @@ const ALL_ENTITIES = [
             ssl: disableSsl ? false : { rejectUnauthorized: false },
             entities: ALL_ENTITIES,
             synchronize: shouldSync,
+            retryAttempts: 5,
+            retryDelay: 3000,
+            extra: {
+              max: 10,
+              idleTimeoutMillis: 30000,
+              connectionTimeoutMillis: 15000,
+            },
           };
         }
 

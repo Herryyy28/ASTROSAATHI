@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AuditBlock } from '../entities/audit_block.entity';
@@ -55,6 +55,9 @@ export function formatDiffSummary(
 
 @Injectable()
 export class BlockchainService {
+  private readonly logger = new Logger(BlockchainService.name);
+  private writeQueue: Promise<unknown> = Promise.resolve();
+
   constructor(
     @InjectRepository(AuditBlock)
     private readonly auditRepo: Repository<AuditBlock>,
@@ -73,37 +76,62 @@ export class BlockchainService {
     return crypto.createHash('sha256').update(raw).digest('hex');
   }
 
-  /// Appends a new immutable block to the tamper-proof ledger
+  /// Appends a new immutable block to the tamper-proof ledger (serialized & fail-safe)
   async recordBlock(actionType: string, payload: Record<string, any>): Promise<AuditBlock> {
-    const lastBlock = await this.auditRepo.findOne({
-      order: { blockIndex: 'DESC' },
-    });
+    const run = async (): Promise<AuditBlock> => {
+      try {
+        const lastBlock = await this.auditRepo.findOne({
+          order: { blockIndex: 'DESC' },
+        });
 
-    const index = lastBlock ? lastBlock.blockIndex + 1 : 0;
-    const previousHash = lastBlock ? lastBlock.hash : '0000000000000000000000000000000000000000000000000000000000000000';
-    const timestampStr = new Date().toISOString();
-    const payloadStr = JSON.stringify(payload);
-    const nonce = 0;
+        const index = lastBlock ? lastBlock.blockIndex + 1 : 0;
+        const previousHash = lastBlock
+          ? lastBlock.hash
+          : '0000000000000000000000000000000000000000000000000000000000000000';
+        const timestampStr = new Date().toISOString();
+        const payloadStr = JSON.stringify(payload ?? {});
+        const nonce = 0;
 
-    const hash = this.calculateHash(
-      index,
-      previousHash,
-      timestampStr,
-      actionType,
-      payloadStr,
-      nonce,
+        const hash = this.calculateHash(
+          index,
+          previousHash,
+          timestampStr,
+          actionType,
+          payloadStr,
+          nonce,
+        );
+
+        const block = this.auditRepo.create({
+          blockIndex: index,
+          actionType: String(actionType || 'EVENT').slice(0, 50),
+          dataPayload: payloadStr,
+          previousHash,
+          hash,
+          nonce,
+        });
+
+        return await this.auditRepo.save(block);
+      } catch (err: any) {
+        this.logger.warn(
+          `Audit block write skipped for ${actionType}: ${err?.message || err}`,
+        );
+        return this.auditRepo.create({
+          blockIndex: -1,
+          actionType: String(actionType || 'EVENT').slice(0, 50),
+          dataPayload: JSON.stringify(payload ?? {}),
+          previousHash: '',
+          hash: '',
+          nonce: 0,
+        });
+      }
+    };
+
+    const next = this.writeQueue.then(run, run);
+    this.writeQueue = next.then(
+      () => undefined,
+      () => undefined,
     );
-
-    const block = this.auditRepo.create({
-      blockIndex: index,
-      actionType,
-      dataPayload: payloadStr,
-      previousHash,
-      hash,
-      nonce,
-    });
-
-    return await this.auditRepo.save(block);
+    return next as Promise<AuditBlock>;
   }
 
   /// Verifies the full chain integrity from Genesis block to latest block

@@ -995,40 +995,69 @@
 
     async function apiFetch(path, options = {}) {
       const { apiUrl } = getSession();
-      const token = await refreshTokenIfPossible();
-      const res = await fetch(`${apiUrl}${path}`, {
-        ...options,
-        headers: {
-          Authorization: `Bearer ${token}`,
-          ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-          ...(options.headers || {}),
-        },
-      });
-      if (!res.ok) {
-        let msg = `Request failed (${res.status})`;
+      let token = await refreshTokenIfPossible();
+      let forceRefreshed = false;
+
+      for (let attempt = 0; attempt < 3; attempt++) {
         try {
-          const data = await res.json();
-          if (data?.message) msg = Array.isArray(data.message) ? data.message.join(', ') : data.message;
-        } catch {}
-        throw new Error(msg);
+          const res = await fetch(`${apiUrl}${path}`, {
+            ...options,
+            headers: {
+              Authorization: `Bearer ${token}`,
+              ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+              ...(options.headers || {}),
+            },
+          });
+
+          if (res.status === 401 && !forceRefreshed && auth.currentUser) {
+            forceRefreshed = true;
+            token = await auth.currentUser.getIdToken(true);
+            sessionStorage.setItem(STORE_TOK, token);
+            continue;
+          }
+
+          if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt < 2) {
+            toast(`Waking Render API… retrying (${attempt + 1}/2)`);
+            await new Promise((r) => setTimeout(r, 1800 * (attempt + 1)));
+            continue;
+          }
+
+          if (!res.ok) {
+            let msg = `Request failed (${res.status})`;
+            try {
+              const data = await res.json();
+              if (data?.message) msg = Array.isArray(data.message) ? data.message.join(', ') : data.message;
+            } catch {}
+            throw new Error(msg);
+          }
+          return res;
+        } catch (err) {
+          const isNetErr = err instanceof TypeError || /failed to fetch|network/i.test(String(err?.message || ''));
+          if (isNetErr && attempt < 2) {
+            toast(`Server starting up… retrying (${attempt + 1}/2)`);
+            await new Promise((r) => setTimeout(r, 1800 * (attempt + 1)));
+            continue;
+          }
+          throw err;
+        }
       }
-      return res;
+      throw new Error('Backend temporarily unavailable. Please retry in a few seconds.');
     }
 
     async function loadHealth() {
       const strip = $('healthStrip');
       try {
-        const res = await fetch(`${getRootUrl()}/health`);
+        const res = await fetch(`${getSession().apiUrl}/health`, { cache: 'no-store' });
         if (!res.ok) throw new Error('offline');
         const h = await res.json();
-        const fbOk = h.firebaseAuthMode === 'cert' || h.firebaseAuthMode === 'public_certs';
+        const dbOk = h.database === 'connected';
         strip.innerHTML = `
-          <span class="pill"><span class="dot ok"></span>API Online (${esc(h.environment || 'prod')})</span>
-          <span class="pill"><span class="dot ok"></span>Database: ${esc(h.database || 'connected')}</span>
-          <span class="pill"><span class="dot ${fbOk ? 'ok' : 'warn'}"></span>Firebase Auth: ${esc(h.firebaseAuthMode || 'unknown')}</span>
+          <span class="pill"><span class="dot ${h.status === 'ok' ? 'ok' : 'warn'}"></span>API ${esc(h.status || 'ok')} (${esc(h.environment || 'prod')})</span>
+          <span class="pill"><span class="dot ${dbOk ? 'ok' : 'bad'}"></span>Database: ${esc(h.database || 'connected')}</span>
+          <span class="pill"><span class="dot ok"></span>Provider: ${esc(h.astrologyProvider || 'AstrologyEngine')}</span>
           <span class="pill"><span class="dot ok"></span>Uptime: ${fmtUptime(h.uptime)}</span>`;
       } catch {
-        strip.innerHTML = `<span class="pill"><span class="dot bad"></span>API Health Unreachable</span>`;
+        strip.innerHTML = `<span class="pill"><span class="dot warn"></span>API Waking Up…</span>`;
       }
     }
 

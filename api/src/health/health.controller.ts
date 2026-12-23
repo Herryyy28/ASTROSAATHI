@@ -7,7 +7,14 @@ export class HealthController {
 
   @Get()
   async getHealth() {
-    const isDbConnected = this.dataSource.isInitialized;
+    let isDbConnected = this.dataSource.isInitialized;
+    if (isDbConnected) {
+      try {
+        await this.dataSource.query('SELECT 1');
+      } catch {
+        isDbConnected = false;
+      }
+    }
     return {
       status: isDbConnected ? 'ok' : 'degraded',
       service: 'astrosaathi-api',

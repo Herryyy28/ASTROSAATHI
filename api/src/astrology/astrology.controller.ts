@@ -117,10 +117,15 @@ export class AstrologyController {
     @Query('lon') lon: string,
     @Query('tz') tz: string,
   ) {
-    const { date, location } = this.parseLocation(dateStr, timeStr || '12:00', lat, lon, tz);
+    const safeDate =
+      dateStr && dateStr.trim()
+        ? dateStr.trim()
+        : new Date().toISOString().slice(0, 10);
+    const safeTime = timeStr && timeStr.trim() ? timeStr.trim() : '12:00';
+    const { date, location } = this.parseLocation(safeDate, safeTime, lat, lon, tz);
 
     const [chart, planets] = await Promise.all([
-      this.syncService.syncBirthChart(date, timeStr || '12:00', location),
+      this.syncService.syncBirthChart(date, safeTime, location),
       this.syncService.syncPlanetaryPositions(date, location)
     ]);
 
@@ -128,16 +133,17 @@ export class AstrologyController {
     const canonicalPlanets: CanonicalPlanet[] = [];
     if (planets && planets.data) {
       for (const [key, p] of Object.entries<any>(planets.data)) {
+        if (!p || !p.name) continue;
         canonicalPlanets.push({
-          id: p.name.toLowerCase(),
+          id: String(p.name).toLowerCase(),
           name: p.name,
-          rashi: p.sign,
-          rashiId: p.sign.toLowerCase(),
-          house: chart?.data?.planets?.[p.name]?.house || p.house || 1, // Get relative house from chart if available
-          degree: p.degree,
-          nakshatra: p.nakshatra,
-          pada: p.pada,
-          retrograde: p.isRetrograde || false,
+          rashi: p.sign || 'Aries',
+          rashiId: String(p.sign || 'aries').toLowerCase(),
+          house: chart?.data?.planets?.[p.name]?.house || p.house || 1,
+          degree: Number.isFinite(Number(p.degree)) ? Number(p.degree) : 0,
+          nakshatra: p.nakshatra || 'Ashwini',
+          pada: Number.isFinite(Number(p.pada)) ? Number(p.pada) : 1,
+          retrograde: Boolean(p.isRetrograde),
         });
       }
     }
@@ -147,12 +153,12 @@ export class AstrologyController {
     const canonicalKundli: CanonicalKundli = {
       profileId: profileId || 'unknown_profile',
       birthDetails: {
-        date: dateStr,
-        time: timeStr || '12:00',
-        location: `${lat},${lon}`,
-        latitude: parseFloat(lat),
-        longitude: parseFloat(lon),
-        timezone: tz,
+        date: safeDate,
+        time: safeTime,
+        location: `${location.latitude},${location.longitude}`,
+        latitude: location.latitude,
+        longitude: location.longitude,
+        timezone: location.timeZone,
       },
       lagna: {
         rashi: chart?.data?.ascendant || 'Aries',

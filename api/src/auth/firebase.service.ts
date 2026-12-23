@@ -112,7 +112,7 @@ export class FirebaseService {
     if (typeof payload.exp !== 'number' || payload.exp <= nowSec) {
       throw new Error('Token has expired');
     }
-    if (typeof payload.iat !== 'number' || payload.iat > nowSec + 30) {
+    if (typeof payload.iat !== 'number' || payload.iat > nowSec + 120) {
       throw new Error('Token issued-at time is invalid');
     }
     if (payload.aud !== this.projectId) {
@@ -128,7 +128,7 @@ export class FirebaseService {
     ) {
       throw new Error('Invalid token subject');
     }
-    if (typeof payload.auth_time !== 'number' || payload.auth_time > nowSec + 30) {
+    if (typeof payload.auth_time !== 'number' || payload.auth_time > nowSec + 120) {
       throw new Error('Invalid token auth_time');
     }
 
@@ -149,17 +149,32 @@ export class FirebaseService {
       return this.cachedCerts;
     }
 
-    const res = await fetch(GOOGLE_CERTS_URL);
-    if (!res.ok) {
-      throw new Error(`Failed to fetch Google public certs (${res.status})`);
-    }
-    const certs = (await res.json()) as Record<string, string>;
-    const cc = res.headers.get('cache-control') || '';
-    const maxAgeMatch = cc.match(/max-age=(\d+)/i);
-    const maxAgeSec = maxAgeMatch ? Math.max(60, Number(maxAgeMatch[1])) : 3600;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetch(GOOGLE_CERTS_URL, {
+          signal: AbortSignal.timeout(8000),
+        });
+        if (!res.ok) {
+          throw new Error(`Failed to fetch Google public certs (${res.status})`);
+        }
+        const certs = (await res.json()) as Record<string, string>;
+        const cc = res.headers.get('cache-control') || '';
+        const maxAgeMatch = cc.match(/max-age=(\d+)/i);
+        const maxAgeSec = maxAgeMatch ? Math.max(60, Number(maxAgeMatch[1])) : 3600;
 
-    this.cachedCerts = certs;
-    this.certsExpireAt = now + maxAgeSec * 1000;
-    return certs;
+        this.cachedCerts = certs;
+        this.certsExpireAt = now + maxAgeSec * 1000;
+        return certs;
+      } catch (err) {
+        if (attempt === 1) {
+          if (Object.keys(this.cachedCerts).length > 0 && (!requiredKid || this.cachedCerts[requiredKid])) {
+            this.logger.warn('Using stale cached Google public certs after fetch failure.');
+            return this.cachedCerts;
+          }
+          throw err;
+        }
+      }
+    }
+    return this.cachedCerts;
   }
 }

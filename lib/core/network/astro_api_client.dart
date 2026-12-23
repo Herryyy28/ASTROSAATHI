@@ -14,7 +14,7 @@ class AstroApiClient {
   AstroApiClient({String? customBaseUrl}) : _explicitBaseUrl = customBaseUrl;
 
   final String? _explicitBaseUrl;
-  static const Duration _defaultTimeout = Duration(seconds: 20);
+  static const Duration _defaultTimeout = Duration(seconds: 25);
 
   /// Resolves the active API base URL.
   /// Priority:
@@ -349,102 +349,130 @@ class AstroApiClient {
     String? authToken,
     required T Function(Map<String, dynamic> json) parser,
   }) async {
-    try {
-      final base = (await getBaseUrl()).replaceAll(RegExp(r'/+$'), '');
-      final uri = Uri.parse('$base$path');
+    final bool canRetry =
+        method == 'GET' ||
+        path == '/users/sync' ||
+        path == '/users/profile' ||
+        path == '/users/me' ||
+        path.startsWith('/ai/');
+    final int maxAttempts = canRetry ? 3 : 1;
 
-      final headers = <String, String>{
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        if (authToken != null && authToken.isNotEmpty)
-          'Authorization': 'Bearer $authToken',
-      };
-      final encodedBody = body != null ? jsonEncode(body) : null;
-
-      final http.Response response;
-      switch (method) {
-        case 'POST':
-          response = await http
-              .post(uri, headers: headers, body: encodedBody)
-              .timeout(_defaultTimeout);
-          break;
-        case 'DELETE':
-          response = await http
-              .delete(uri, headers: headers)
-              .timeout(_defaultTimeout);
-          break;
-        case 'PATCH':
-          response = await http
-              .patch(uri, headers: headers, body: encodedBody)
-              .timeout(_defaultTimeout);
-          break;
-        case 'GET':
-        default:
-          response = await http
-              .get(uri, headers: headers)
-              .timeout(_defaultTimeout);
-          break;
-      }
-
-      final responseBody = response.body;
-
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        final dynamic decoded = jsonDecode(responseBody);
-        if (decoded is Map<String, dynamic>) {
-          return Success(parser(decoded));
-        } else {
-          return Success(parser({'data': decoded}));
-        }
-      }
-
-      // Error Handling
-      if (response.statusCode == 401 || response.statusCode == 403) {
-        return Failure(
-          AuthException(
-            'Session expired or unauthorized. Please re-authenticate.',
-            code: 'AUTH_REQUIRED_${response.statusCode}',
-          ),
-        );
-      }
-
-      if (response.statusCode == 404) {
-        return Failure(
-          NotFoundException(
-            'The requested resource was not found.',
-            'NOT_FOUND',
-          ),
-        );
-      }
-
-      String errorMsg = 'Server returned error (${response.statusCode})';
+    for (int attempt = 0; attempt < maxAttempts; attempt++) {
       try {
-        final errJson = jsonDecode(responseBody);
-        if (errJson is Map && errJson['message'] != null) {
-          errorMsg = errJson['message'].toString();
-        }
-      } catch (_) {}
+        final base = (await getBaseUrl()).replaceAll(RegExp(r'/+$'), '');
+        final uri = Uri.parse('$base$path');
 
-      return Failure(
-        ServerException(
-          message: errorMsg,
-          statusCode: response.statusCode,
-        ),
-      );
-    } on FormatException catch (e) {
-      return Failure(
-        ServerException(message: 'Malformed response from server: ${e.message}'),
-      );
-    } on http.ClientException catch (e) {
-      return Failure(
-        NetworkException(
-          'Unable to connect to AstroSaathi backend. Please verify your connection (${e.message}).',
-          'OFFLINE',
-        ),
-      );
-    } catch (e) {
-      return Failure(
-        NetworkException('Request timed out or failed: $e', 'TIMEOUT_ERROR'),
-      );
+        final headers = <String, String>{
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          if (authToken != null && authToken.isNotEmpty)
+            'Authorization': 'Bearer $authToken',
+        };
+        final encodedBody = body != null ? jsonEncode(body) : null;
+
+        final http.Response response;
+        switch (method) {
+          case 'POST':
+            response = await http
+                .post(uri, headers: headers, body: encodedBody)
+                .timeout(_defaultTimeout);
+            break;
+          case 'DELETE':
+            response = await http
+                .delete(uri, headers: headers)
+                .timeout(_defaultTimeout);
+            break;
+          case 'PATCH':
+            response = await http
+                .patch(uri, headers: headers, body: encodedBody)
+                .timeout(_defaultTimeout);
+            break;
+          case 'GET':
+          default:
+            response = await http
+                .get(uri, headers: headers)
+                .timeout(_defaultTimeout);
+            break;
+        }
+
+        final responseBody = response.body;
+
+        if (response.statusCode >= 200 && response.statusCode < 300) {
+          final dynamic decoded = jsonDecode(responseBody);
+          if (decoded is Map<String, dynamic>) {
+            return Success(parser(decoded));
+          } else {
+            return Success(parser({'data': decoded}));
+          }
+        }
+
+        // Transient gateway / cold-start / rate-limit errors -> retry automatically
+        if (attempt + 1 < maxAttempts &&
+            (response.statusCode == 502 ||
+                response.statusCode == 503 ||
+                response.statusCode == 504 ||
+                response.statusCode == 429)) {
+          await Future.delayed(Duration(milliseconds: 1500 * (attempt + 1)));
+          continue;
+        }
+
+        // Error Handling
+        if (response.statusCode == 401 || response.statusCode == 403) {
+          return Failure(
+            AuthException(
+              'Session expired or unauthorized. Please sign in again.',
+              code: 'AUTH_REQUIRED_${response.statusCode}',
+            ),
+          );
+        }
+
+        if (response.statusCode == 404) {
+          return Failure(
+            NotFoundException(
+              'The requested resource was not found.',
+              'NOT_FOUND',
+            ),
+          );
+        }
+
+        String errorMsg = 'Server temporarily unavailable (${response.statusCode}). Please retry.';
+        try {
+          final errJson = jsonDecode(responseBody);
+          if (errJson is Map && errJson['message'] != null) {
+            errorMsg = errJson['message'].toString();
+          }
+        } catch (_) {}
+
+        return Failure(
+          ServerException(
+            message: errorMsg,
+            statusCode: response.statusCode,
+          ),
+        );
+      } on FormatException {
+        return const Failure(
+          ServerException(
+            message: 'Received an unexpected response from server. Please retry.',
+          ),
+        );
+      } catch (e) {
+        if (attempt + 1 < maxAttempts) {
+          await Future.delayed(Duration(milliseconds: 1500 * (attempt + 1)));
+          continue;
+        }
+        return const Failure(
+          NetworkException(
+            'Unable to reach AstroSaathi server right now. Check internet or try again in a moment.',
+            'OFFLINE',
+          ),
+        );
+      }
     }
+    return const Failure(
+      NetworkException(
+        'Unable to reach AstroSaathi server right now. Please try again.',
+        'OFFLINE',
+      ),
+    );
   }
 }

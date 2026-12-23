@@ -1,10 +1,22 @@
+import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { FirebaseService } from './auth/firebase.service';
+import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 
 async function bootstrap() {
+  const logger = new Logger('Bootstrap');
+  process.on('unhandledRejection', (reason: any) => {
+    logger.error(`Unhandled Promise Rejection: ${reason?.message || reason}`, reason?.stack);
+  });
+  process.on('uncaughtException', (err: Error) => {
+    logger.error(`Uncaught Exception: ${err.message}`, err.stack);
+  });
+
   const app = await NestFactory.create(AppModule);
+  app.enableShutdownHooks();
+  app.useGlobalFilters(new AllExceptionsFilter());
 
   const corsOrigins = (process.env.CORS_ORIGINS || '')
     .split(',')

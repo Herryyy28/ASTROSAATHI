@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from '../database/entities/user.entity';
@@ -130,16 +130,37 @@ export class UsersService {
     return user;
   }
 
+  private normalizeDob(raw: unknown): string | undefined {
+    if (raw === undefined || raw === null) return undefined;
+    const s = String(raw).trim();
+    if (!s) return undefined;
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    const m = s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+    if (m) {
+      return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+    }
+    const parsed = new Date(s);
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toISOString().slice(0, 10);
+    }
+    throw new BadRequestException('Invalid date of birth format. Use YYYY-MM-DD.');
+  }
+
   async upsertProfile(
     firebaseUid: string,
     profileData: Partial<UserProfile> & { focusAreas?: string[] },
   ): Promise<UserProfile> {
-    const user = await this.userRepository.findOne({
+    let user = await this.userRepository.findOne({
       where: { firebaseUid },
       relations: ['profiles'],
     });
     if (!user) {
-      throw new NotFoundException('User not found');
+      user = await this.findOrCreateUser({
+        firebaseUid,
+        displayName: profileData.name ? String(profileData.name).trim() : undefined,
+        authProvider: 'FIREBASE',
+      });
+      user.profiles = [];
     }
 
     let resolvedFocusWeights = profileData.focusWeights;
@@ -153,20 +174,24 @@ export class UsersService {
 
     const cleanName =
       profileData.name !== undefined ? String(profileData.name).trim() : undefined;
+    const safeDob = this.normalizeDob(profileData.dob);
+    const latNum = Number(profileData.birthLatitude);
+    const lonNum = Number(profileData.birthLongitude);
+
     const normalizedData: Partial<UserProfile> = {
       ...(cleanName ? { name: cleanName } : {}),
-      ...(profileData.dob !== undefined ? { dob: profileData.dob } : {}),
+      ...(safeDob !== undefined ? { dob: safeDob as any } : {}),
       ...(profileData.birthTime !== undefined
         ? { birthTime: this.normalizeTimeTo24h(String(profileData.birthTime)) }
         : {}),
-      ...(profileData.birthLatitude !== undefined
-        ? { birthLatitude: Number(profileData.birthLatitude) }
+      ...(profileData.birthLatitude !== undefined && Number.isFinite(latNum)
+        ? { birthLatitude: latNum }
         : {}),
-      ...(profileData.birthLongitude !== undefined
-        ? { birthLongitude: Number(profileData.birthLongitude) }
+      ...(profileData.birthLongitude !== undefined && Number.isFinite(lonNum)
+        ? { birthLongitude: lonNum }
         : {}),
       ...(profileData.birthTimeZone !== undefined
-        ? { birthTimeZone: String(profileData.birthTimeZone) }
+        ? { birthTimeZone: String(profileData.birthTimeZone || '5.5') }
         : {}),
       ...(profileData.birthCity !== undefined
         ? { birthCity: String(profileData.birthCity).trim().slice(0, 200) }
@@ -184,7 +209,7 @@ export class UsersService {
         : {}),
     };
 
-    let profile = user.profiles.length > 0 ? user.profiles[0] : null;
+    let profile = user.profiles && user.profiles.length > 0 ? user.profiles[0] : null;
     const isNew = !profile;
     const beforeSnapshot = profile
       ? {
@@ -201,6 +226,12 @@ export class UsersService {
       Object.assign(profile, normalizedData);
     } else {
       profile = this.profileRepository.create({
+        name: cleanName || user.displayName || 'AstroSaathi User',
+        dob: (safeDob || '1995-01-01') as any,
+        birthTime: '12:00:00',
+        birthLatitude: 28.6139,
+        birthLongitude: 77.209,
+        birthTimeZone: '5.5',
         ...normalizedData,
         user,
       });
@@ -235,7 +266,8 @@ export class UsersService {
   }
 
   private normalizeTimeTo24h(raw: string): string {
-    const trimmed = raw.trim();
+    const trimmed = (raw || '').trim();
+    if (!trimmed) return '12:00:00';
     const m12 = trimmed.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)$/i);
     if (m12) {
       let hour = parseInt(m12[1], 10);
@@ -246,16 +278,23 @@ export class UsersService {
       if (mer === 'AM' && hour === 12) hour = 0;
       return `${String(hour).padStart(2, '0')}:${min}:${sec}`;
     }
-    return trimmed;
+    const m24 = trimmed.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+    if (m24) {
+      const hour = Math.min(23, Math.max(0, parseInt(m24[1], 10)));
+      const min = Math.min(59, Math.max(0, parseInt(m24[2], 10)));
+      const sec = m24[3] ? Math.min(59, Math.max(0, parseInt(m24[3], 10))) : 0;
+      return `${String(hour).padStart(2, '0')}:${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+    }
+    return '12:00:00';
   }
 
-  async getProfile(firebaseUid: string): Promise<UserProfile> {
+  async getProfile(firebaseUid: string): Promise<UserProfile | null> {
     const user = await this.userRepository.findOne({
       where: { firebaseUid },
       relations: ['profiles'],
     });
-    if (!user || user.profiles.length === 0) {
-      throw new NotFoundException('Profile not found');
+    if (!user || !user.profiles || user.profiles.length === 0) {
+      return null;
     }
     return user.profiles[0];
   }
@@ -266,7 +305,11 @@ export class UsersService {
       relations: ['profiles'],
     });
     if (!user) {
-      throw new NotFoundException('User not found');
+      return {
+        user: null,
+        profile: null,
+        birthProfiles: [],
+      };
     }
     const birthProfiles = await this.birthProfileRepository.find({
       where: { userId: user.id },

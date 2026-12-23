@@ -23,11 +23,11 @@ import { HealthModule } from './health/health.module';
     ConfigModule.forRoot({
       isGlobal: true,
     }),
-    // Global API rate limiting: max 120 requests per minute per client IP
+    // Global API rate limiting: max 300 requests per minute per client IP
     ThrottlerModule.forRoot([
       {
         ttl: 60000,
-        limit: 120,
+        limit: 300,
       },
     ]),
     ScheduleModule.forRoot(),

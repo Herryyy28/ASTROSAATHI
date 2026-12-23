@@ -48,6 +48,15 @@ export class AdminService {
     private readonly blockchainService: BlockchainService,
   ) { }
 
+  private static readonly UUID_RE =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+  private assertUuid(id: string, label = 'Record') {
+    if (!id || !AdminService.UUID_RE.test(String(id).trim())) {
+      throw new NotFoundException(`${label} not found`);
+    }
+  }
+
   private escapeHtml(value: unknown): string {
     return String(value ?? '')
       .replace(/&/g, '&amp;')
@@ -645,6 +654,7 @@ export class AdminService {
   }
 
   async getUserDetail(id: string) {
+    this.assertUuid(id, 'User');
     const user = await this.userRepo.findOne({
       where: { id },
       relations: ['profiles', 'birthProfiles'],
@@ -751,6 +761,7 @@ export class AdminService {
     },
     actor: AdminActor,
   ) {
+    this.assertUuid(id, 'User');
     const user = await this.userRepo.findOne({ where: { id } });
     if (!user) throw new NotFoundException('User not found');
 
@@ -831,6 +842,11 @@ export class AdminService {
     },
     actor: AdminActor,
   ) {
+    this.assertUuid(userId, 'User');
+    if (profileId) this.assertUuid(profileId, 'Profile');
+    if (input.dob && !/^\d{4}-\d{2}-\d{2}$/.test(input.dob.trim())) {
+      throw new BadRequestException('DOB must be in YYYY-MM-DD format.');
+    }
     const user = await this.userRepo.findOne({
       where: { id: userId },
       relations: ['profiles'],
@@ -953,6 +969,8 @@ export class AdminService {
     },
     actor: AdminActor,
   ) {
+    this.assertUuid(userId, 'User');
+    this.assertUuid(bpId, 'Family birth profile');
     const bp = await this.birthProfileRepo.findOne({
       where: { id: bpId, userId },
     });
@@ -1025,6 +1043,7 @@ export class AdminService {
   }
 
   async updateUserStatus(id: string, status: string, actor: AdminActor | string) {
+    this.assertUuid(id, 'User');
     const normalized = String(status || '').trim().toUpperCase();
     if (normalized !== 'ACTIVE' && normalized !== 'BLOCKED') {
       throw new BadRequestException('Status must be ACTIVE or BLOCKED');
@@ -1055,6 +1074,7 @@ export class AdminService {
   }
 
   async updateUserRole(id: string, role: string, actor: AdminActor | string) {
+    this.assertUuid(id, 'User');
     const normalized = String(role || '').trim().toUpperCase();
     if (normalized !== 'USER' && normalized !== 'ADMIN') {
       throw new BadRequestException('Role must be USER or ADMIN');
@@ -1085,6 +1105,7 @@ export class AdminService {
   }
 
   async deleteUser(id: string, actor: AdminActor | string) {
+    this.assertUuid(id, 'User');
     const adminUid = typeof actor === 'string' ? actor : actor.uid;
     const adminEmail = typeof actor === 'string' ? actor : actor.email || actor.uid;
     const user = await this.userRepo.findOne({
@@ -1402,6 +1423,7 @@ export class AdminService {
   }
 
   async deleteFestival(id: string, actor: AdminActor | string) {
+    this.assertUuid(id, 'Festival');
     const adminUid = typeof actor === 'string' ? actor : actor.uid;
     const adminEmail = typeof actor === 'string' ? actor : actor.email || actor.uid;
     const item = await this.festivalRepo.findOne({ where: { id } });
@@ -1431,6 +1453,7 @@ export class AdminService {
     },
     actor: AdminActor | string,
   ) {
+    this.assertUuid(id, 'Festival');
     const adminUid = typeof actor === 'string' ? actor : actor.uid;
     const adminEmail = typeof actor === 'string' ? actor : actor.email || actor.uid;
     const item = await this.festivalRepo.findOne({ where: { id } });
@@ -1529,6 +1552,7 @@ export class AdminService {
   }
 
   async grantProPass(userId: string, durationDays: number, actor: AdminActor | string) {
+    this.assertUuid(userId, 'User');
     const adminUid = typeof actor === 'string' ? actor : actor.uid;
     const adminEmail = typeof actor === 'string' ? actor : actor.email || actor.uid;
     const user = await this.userRepo.findOne({ where: { id: userId } });
@@ -1569,6 +1593,7 @@ export class AdminService {
   }
 
   async revokeProPass(userId: string, actor: AdminActor | string) {
+    this.assertUuid(userId, 'User');
     const adminUid = typeof actor === 'string' ? actor : actor.uid;
     const adminEmail = typeof actor === 'string' ? actor : actor.email || actor.uid;
     const user = await this.userRepo.findOne({ where: { id: userId } });
@@ -1703,6 +1728,7 @@ export class AdminService {
     status: string,
     actor: AdminActor | string,
   ) {
+    this.assertUuid(id, 'Report');
     const adminUid = typeof actor === 'string' ? actor : actor.uid;
     const adminEmail = typeof actor === 'string' ? actor : actor.email || actor.uid;
     const norm = String(status || '').trim().toUpperCase();
@@ -1779,6 +1805,7 @@ export class AdminService {
     status: string,
     actor: AdminActor | string,
   ) {
+    this.assertUuid(id, 'Feedback item');
     const adminUid = typeof actor === 'string' ? actor : actor.uid;
     const adminEmail = typeof actor === 'string' ? actor : actor.email || actor.uid;
     const norm = String(status || '').trim().toUpperCase();

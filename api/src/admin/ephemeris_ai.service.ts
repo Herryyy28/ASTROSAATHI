@@ -60,13 +60,15 @@ export class EphemerisAiService {
 
   /// Exact sidereal Moon longitude -> Rashi, Nakshatra, Pada & naming syllables.
   computeNamakaran(dob: string, time = '09:30', tzOffsetHours = 5.5) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) {
+    const safeDob = (dob || '').trim() || new Date().toISOString().slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(safeDob)) {
       throw new BadRequestException('dob must be YYYY-MM-DD');
     }
-    const [y, mo, d] = dob.split('-').map(Number);
+    const [y, mo, d] = safeDob.split('-').map(Number);
     const [hh, mm] = (time || '09:30').split(':').map((n) => Number(n) || 0);
+    const safeTz = Number.isFinite(Number(tzOffsetHours)) ? Number(tzOffsetHours) : 5.5;
     const localMs = Date.UTC(y, mo - 1, d, hh, mm, 0);
-    const utcDate = new Date(localMs - tzOffsetHours * 3600 * 1000);
+    const utcDate = new Date(localMs - safeTz * 3600 * 1000);
 
     const tropicalLon = Astronomy.EclipticGeoMoon(utcDate).lon;
     const ayanamsa = this.lahiriAyanamsa(utcDate);
