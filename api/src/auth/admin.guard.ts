@@ -3,17 +3,26 @@ import {
   ExecutionContext,
   ForbiddenException,
   Injectable,
+  Optional,
 } from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
+import { User } from '../database/entities/user.entity';
 
 /**
  * Restricts admin routes strictly to verified admin accounts.
- * Configure via environment variables in api/.env (never commit real values):
- *   ADMIN_EMAILS=owner@example.com,admin2@example.com
- *   ADMIN_UIDS=firebaseUid1,firebaseUid2
+ * Access is granted if:
+ * 1) Verified email is in `ADMIN_EMAILS` env var (comma-separated), OR
+ * 2) Verified UID is in `ADMIN_UIDS` env var (comma-separated), OR
+ * 3) Database `users` row has `role = 'ADMIN'` and `status != 'BLOCKED'`.
  */
 @Injectable()
 export class AdminGuard implements CanActivate {
-  canActivate(context: ExecutionContext): boolean {
+  constructor(
+    @Optional() @InjectDataSource() private readonly dataSource?: DataSource,
+  ) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
     const user = request.user;
 
@@ -34,16 +43,28 @@ export class AdminGuard implements CanActivate {
     const email = String(user.email || '').trim().toLowerCase();
     const uid = String(user.uid || '').trim();
 
-    const isAllowed =
+    if (
       (uid && adminUids.includes(uid)) ||
-      (email && adminEmails.includes(email));
-
-    if (!isAllowed) {
-      throw new ForbiddenException(
-        'Access denied. Only configured admin accounts can view this dashboard.',
-      );
+      (email && adminEmails.includes(email))
+    ) {
+      return true;
     }
 
-    return true;
+    // Also allow active co-admins promoted via Admin Panel ("Make Admin")
+    if (this.dataSource?.isInitialized) {
+      try {
+        const repo = this.dataSource.getRepository(User);
+        const dbUser = await repo.findOne({
+          where: uid ? { firebaseUid: uid } : { email },
+        });
+        if (dbUser && dbUser.role === 'ADMIN' && dbUser.status !== 'BLOCKED') {
+          return true;
+        }
+      } catch (_) {}
+    }
+
+    throw new ForbiddenException(
+      'Access denied. Only configured admin accounts can view this dashboard.',
+    );
   }
 }
