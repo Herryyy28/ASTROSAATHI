@@ -3,26 +3,23 @@ import {
   ExecutionContext,
   ForbiddenException,
   Injectable,
-  Optional,
 } from '@nestjs/common';
-import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource } from 'typeorm';
-import { User } from '../database/entities/user.entity';
 
 /**
- * Restricts admin routes strictly to verified admin accounts.
- * Access is granted if:
- * 1) Verified email is in `ADMIN_EMAILS` env var (comma-separated), OR
- * 2) Verified UID is in `ADMIN_UIDS` env var (comma-separated), OR
- * 3) Database `users` row has `role = 'ADMIN'` and `status != 'BLOCKED'`.
+ * Strictly restricts ALL admin routes to the configured owner allowlist ONLY.
+ * No database role escalation can bypass this check.
+ *
+ * Configure in Render Environment:
+ *   ADMIN_EMAILS=prajapatiherry05@gmail.com,chetanbavaliya420@gmail.com
  */
 @Injectable()
 export class AdminGuard implements CanActivate {
-  constructor(
-    @Optional() @InjectDataSource() private readonly dataSource?: DataSource,
-  ) {}
+  private static readonly DEFAULT_ALLOWED_EMAILS = [
+    'prajapatiherry05@gmail.com',
+    'chetanbavaliya420@gmail.com',
+  ];
 
-  async canActivate(context: ExecutionContext): Promise<boolean> {
+  canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest();
     const user = request.user;
 
@@ -30,10 +27,13 @@ export class AdminGuard implements CanActivate {
       throw new ForbiddenException('Admin access requires authentication.');
     }
 
-    const adminEmails = (process.env.ADMIN_EMAILS || '')
+    const envEmails = (process.env.ADMIN_EMAILS || '')
       .split(',')
       .map((s) => s.trim().toLowerCase())
       .filter(Boolean);
+
+    const adminEmails =
+      envEmails.length > 0 ? envEmails : AdminGuard.DEFAULT_ALLOWED_EMAILS;
 
     const adminUids = (process.env.ADMIN_UIDS || '')
       .split(',')
@@ -43,28 +43,16 @@ export class AdminGuard implements CanActivate {
     const email = String(user.email || '').trim().toLowerCase();
     const uid = String(user.uid || '').trim();
 
-    if (
-      (uid && adminUids.includes(uid)) ||
-      (email && adminEmails.includes(email))
-    ) {
-      return true;
+    const isAllowed =
+      (email && adminEmails.includes(email)) ||
+      (uid && adminUids.includes(uid));
+
+    if (!isAllowed) {
+      throw new ForbiddenException(
+        'Access denied. Only authorized owner accounts can access the Admin Panel.',
+      );
     }
 
-    // Also allow active co-admins promoted via Admin Panel ("Make Admin")
-    if (this.dataSource?.isInitialized) {
-      try {
-        const repo = this.dataSource.getRepository(User);
-        const dbUser = await repo.findOne({
-          where: uid ? { firebaseUid: uid } : { email },
-        });
-        if (dbUser && dbUser.role === 'ADMIN' && dbUser.status !== 'BLOCKED') {
-          return true;
-        }
-      } catch (_) {}
-    }
-
-    throw new ForbiddenException(
-      'Access denied. Only configured admin accounts can view this dashboard.',
-    );
+    return true;
   }
 }
