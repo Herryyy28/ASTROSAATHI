@@ -16,9 +16,10 @@ import '../../../astrology/presentation/screens/transit_center_screen.dart';
 import '../../../kundli/presentation/screens/kundli_screen.dart';
 import '../../../matching/presentation/screens/chart_comparison_screen.dart';
 import '../../../profile/presentation/widgets/profile_switcher_modal.dart';
-import '../../../reminders/presentation/screens/astro_reminders_screen.dart';
 import '../widgets/daily_guidance_hero.dart';
 import '../../../ai/presentation/widgets/ask_ai_sheet.dart';
+import '../../../notifications/presentation/screens/notifications_inbox_screen.dart';
+import '../../../notifications/providers/notifications_inbox_provider.dart';
 import '../../../profile/presentation/screens/profile_screen.dart';
 import '../widgets/daily_ai_reading_card.dart';
 import '../widgets/live_choghadiya_card.dart';
@@ -79,28 +80,77 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          IconButton(
-                            tooltip: 'Reminders',
-                            onPressed: () {
-                              HapticFeedback.selectionClick();
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => const AstroRemindersScreen(),
-                                ),
+                          Consumer(
+                            builder: (_, ref, _) {
+                              final unread = ref
+                                  .watch(notificationsInboxProvider)
+                                  .unreadCount;
+                              return Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  IconButton(
+                                    tooltip: 'Notifications',
+                                    onPressed: () {
+                                      HapticFeedback.selectionClick();
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              const NotificationsInboxScreen(),
+                                        ),
+                                      );
+                                    },
+                                    icon: const Icon(
+                                      Icons.notifications_none_rounded,
+                                      color: AppColors.primaryLightMode,
+                                    ),
+                                    style: IconButton.styleFrom(
+                                      backgroundColor: AppColors.surfaceLight,
+                                      side: const BorderSide(
+                                        color: AppColors.borderLight,
+                                      ),
+                                      minimumSize: const Size(44, 44),
+                                    ),
+                                  ),
+                                  if (unread > 0)
+                                    Positioned(
+                                      right: -1,
+                                      top: -1,
+                                      child: IgnorePointer(
+                                        child: Container(
+                                          constraints: const BoxConstraints(
+                                            minWidth: 18,
+                                            minHeight: 18,
+                                          ),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 4,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFE53935),
+                                            borderRadius: BorderRadius.circular(
+                                              99,
+                                            ),
+                                            border: Border.all(
+                                              color: Colors.white,
+                                              width: 1.5,
+                                            ),
+                                          ),
+                                          alignment: Alignment.center,
+                                          child: Text(
+                                            unread > 9 ? '9+' : '$unread',
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w800,
+                                              height: 1,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               );
                             },
-                            icon: const Icon(
-                              Icons.notifications_none_rounded,
-                              color: AppColors.primaryLightMode,
-                            ),
-                            style: IconButton.styleFrom(
-                              backgroundColor: AppColors.surfaceLight,
-                              side: const BorderSide(
-                                color: AppColors.borderLight,
-                              ),
-                              minimumSize: const Size(44, 44),
-                            ),
                           ),
                           const SizedBox(width: 8),
                           IconButton(

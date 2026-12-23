@@ -19,6 +19,12 @@ export class GrowthOpsController {
     return this.growth.getActiveBanner();
   }
 
+  /// Public read-only feed of recent broadcast campaigns for the in-app Bell Inbox.
+  @Get('notifications/feed')
+  getPublicNotificationFeed() {
+    return this.growth.listCampaigns();
+  }
+
   @Post('promos/redeem')
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @UseGuards(AuthGuard)
