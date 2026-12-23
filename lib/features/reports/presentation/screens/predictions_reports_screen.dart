@@ -8,6 +8,7 @@ import '../../../../core/providers/subscription_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/astro_components.dart';
 import '../../../ai/presentation/screens/astro_baba_screen.dart';
+import '../../../home/presentation/widgets/daily_timeline_bar.dart';
 import '../../../subscription/presentation/screens/premium_upgrade_modal.dart';
 
 class PredictionsReportsScreen extends ConsumerWidget {
@@ -59,6 +60,8 @@ class PredictionsReportsScreen extends ConsumerWidget {
                 subtitle: 'Deep readings written around your birth chart',
               ),
               const SizedBox(height: 8),
+              const DailyTimelineBar(),
+              const SizedBox(height: 22),
               ..._groups.entries
                   .map(
                     (e) => MapEntry(
@@ -70,41 +73,42 @@ class PredictionsReportsScreen extends ConsumerWidget {
                   )
                   .where((e) => e.value.isNotEmpty)
                   .expand(
-                (group) => [
-                  Text(
-                    group.key,
-                    style: GoogleFonts.inter(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimaryLight,
-                    ),
-                  ),
-                  const SizedBox(height: 11),
-                  GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: group.value.length,
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          crossAxisSpacing: 10,
-                          mainAxisSpacing: 10,
-                          mainAxisExtent: 114,
+                    (group) => [
+                      Text(
+                        group.key,
+                        style: GoogleFonts.inter(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimaryLight,
                         ),
-                    itemBuilder: (_, i) {
-                      final report = group.value[i];
-                      return AstroReportCard(
-                        title: report.$1,
-                        subtitle: _reportDescription(report.$1),
-                        icon: _reportIcon(report.$1),
-                        locked: report.$2 && !isPremium,
-                        onTap: () => _open(context, ref, report.$1, report.$2),
-                      );
-                    },
+                      ),
+                      const SizedBox(height: 11),
+                      GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: group.value.length,
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              crossAxisSpacing: 10,
+                              mainAxisSpacing: 10,
+                              mainAxisExtent: 114,
+                            ),
+                        itemBuilder: (_, i) {
+                          final report = group.value[i];
+                          return AstroReportCard(
+                            title: report.$1,
+                            subtitle: _reportDescription(report.$1),
+                            icon: _reportIcon(report.$1),
+                            locked: report.$2 && !isPremium,
+                            onTap: () =>
+                                _open(context, ref, report.$1, report.$2),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 26),
+                    ],
                   ),
-                  const SizedBox(height: 26),
-                ],
-              ),
             ]),
           ),
         ),
