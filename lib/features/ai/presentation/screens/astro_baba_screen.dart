@@ -1,8 +1,12 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
+import '../../../../core/config/app_config.dart';
 import '../../../../core/engine/models/ai_data.dart';
 import '../../../../core/providers/locale_provider.dart';
 import '../../../../core/providers/profile_provider.dart';
@@ -16,6 +20,7 @@ import '../../../auth/data/auth_repository.dart';
 import '../../../subscription/presentation/widgets/subscription_paywall_sheet.dart';
 import '../providers/astro_baba_provider.dart';
 import '../widgets/ai_memory_modal.dart';
+import '../widgets/compare_dates_sheet.dart';
 
 class AstroBabaScreen extends ConsumerStatefulWidget {
   const AstroBabaScreen({super.key, this.initialMessage});
@@ -30,11 +35,13 @@ class _AstroBabaScreenState extends ConsumerState<AstroBabaScreen> {
   final FlutterTts _tts = FlutterTts();
   final stt.SpeechToText _speech = stt.SpeechToText();
   bool _isListening = false;
+  bool _simpleMode = true;
   String? _speakingText;
 
   @override
   void initState() {
     super.initState();
+    _loadSimpleMode();
     _tts.setCompletionHandler(() {
       if (mounted) setState(() => _speakingText = null);
     });
@@ -43,6 +50,67 @@ class _AstroBabaScreenState extends ConsumerState<AstroBabaScreen> {
         (_) => _send(widget.initialMessage!),
       );
     }
+  }
+
+  Future<void> _loadSimpleMode() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (mounted) {
+      setState(() => _simpleMode = prefs.getBool('ai_simple_mode_v1') ?? true);
+    }
+  }
+
+  Future<void> _toggleSimpleMode() async {
+    final next = !_simpleMode;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('ai_simple_mode_v1', next);
+    if (mounted) setState(() => _simpleMode = next);
+  }
+
+  Future<void> _explainSimply(String text) async {
+    final lang = ref.read(localeProvider).code;
+    String out =
+        'In simple words: Focus on one important task calmly today and avoid rushing decisions.';
+    try {
+      const envUrl = String.fromEnvironment('API_BASE_URL');
+      final base = (envUrl.isNotEmpty ? envUrl : AppConfig.apiBaseUrl)
+          .replaceAll(RegExp(r'/+$'), '');
+      final res = await http
+          .post(
+            Uri.parse('$base/ai/explain-simple'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'text': text, 'lang': lang}),
+          )
+          .timeout(const Duration(seconds: 10));
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        final d = jsonDecode(res.body) as Map<String, dynamic>;
+        out = (d['simpleText'] ?? out).toString();
+      }
+    } catch (_) {}
+    if (!mounted) return;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surfaceLight,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 26),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'In Simple Words',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              Text(out, style: const TextStyle(fontSize: 14.5, height: 1.45)),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -411,8 +479,9 @@ class _AstroBabaScreenState extends ConsumerState<AstroBabaScreen> {
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                            onPressed: () =>
-                                _send('Guide me on my goal: $g based on my chart.'),
+                            onPressed: () => _send(
+                              'Guide me on my goal: $g based on my chart.',
+                            ),
                           ),
                       ],
                     ),
@@ -431,11 +500,64 @@ class _AstroBabaScreenState extends ConsumerState<AstroBabaScreen> {
                       spacing: 6,
                       runSpacing: 6,
                       children: [
+                        ActionChip(
+                          avatar: Icon(
+                            _simpleMode
+                                ? Icons.auto_awesome_rounded
+                                : Icons.menu_book_rounded,
+                            size: 13,
+                            color: AppColors.primaryLightMode,
+                          ),
+                          backgroundColor: AppColors.softLavender,
+                          label: Text(
+                            _simpleMode ? 'Mode: Simple' : 'Mode: Jyotish',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          onPressed: _toggleSimpleMode,
+                        ),
+                        ActionChip(
+                          avatar: const Icon(
+                            Icons.compare_arrows_rounded,
+                            size: 13,
+                            color: AppColors.actionPurple,
+                          ),
+                          label: const Text(
+                            'Compare 2 Dates',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          onPressed: () => showCompareDatesSheet(context),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
                         for (final pack in const [
-                          ('Child Education', 'What supports my child’s education and focus this year?'),
-                          ('Griha Pravesh', 'What should our family check before planning a Griha Pravesh?'),
-                          ('Partnership', 'What strengths and cautions matter in a business partnership?'),
-                          ('Senior Wellbeing', 'What simple daily routine supports calm senior wellbeing?'),
+                          (
+                            'Child Education',
+                            'What supports my child’s education and focus this year?',
+                          ),
+                          (
+                            'Griha Pravesh',
+                            'What should our family check before planning a Griha Pravesh?',
+                          ),
+                          (
+                            'Partnership',
+                            'What strengths and cautions matter in a business partnership?',
+                          ),
+                          (
+                            'Senior Wellbeing',
+                            'What simple daily routine supports calm senior wellbeing?',
+                          ),
                         ])
                           ActionChip(
                             avatar: const Icon(
@@ -867,6 +989,33 @@ class _AstroBabaScreenState extends ConsumerState<AstroBabaScreen> {
                               fontSize: 10.5,
                               fontWeight: FontWeight.w600,
                               color: AppColors.primaryLightMode,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => _explainSimply(message.text),
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.lightbulb_outline_rounded,
+                            size: 13,
+                            color: AppColors.actionPurple,
+                          ),
+                          SizedBox(width: 4),
+                          Text(
+                            'Simple',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.actionPurple,
                             ),
                           ),
                         ],

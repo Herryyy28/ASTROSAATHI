@@ -10,6 +10,8 @@ import '../../../../core/widgets/astro_components.dart';
 import '../../../ai/presentation/screens/astro_baba_screen.dart';
 import '../../../home/presentation/widgets/daily_timeline_bar.dart';
 import '../../../subscription/presentation/screens/premium_upgrade_modal.dart';
+import '../../../subscription/presentation/widgets/subscription_paywall_sheet.dart';
+import '../../../tools/presentation/screens/ekadashi_eclipse_screen.dart';
 
 class PredictionsReportsScreen extends ConsumerWidget {
   const PredictionsReportsScreen({super.key, this.isEmbedded = false});
@@ -61,6 +63,69 @@ class PredictionsReportsScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 8),
               const DailyTimelineBar(),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.brightness_3_outlined, size: 17),
+                  label: const Text('Ekadashi Parana & Eclipse Timings'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.primaryLightMode,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const EkadashiEclipseScreen(),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              AstroCard(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'ONE-TIME PACKS · NO AUTO-PAY',
+                      style: GoogleFonts.inter(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.6,
+                        color: AppColors.primaryLightMode,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final p in const [
+                          ('5 AI Chats · ₹19', 'Unlock a 5-question AI pack (no auto-pay).'),
+                          ('2027 Year PDF · ₹49', 'Get your full 2027 Year-Ahead PDF report.'),
+                          ('Marriage PDF · ₹79', 'Complete 36-point Gun Milan PDF report.'),
+                        ])
+                          ActionChip(
+                            backgroundColor: AppColors.softLavender,
+                            label: Text(
+                              p.$1,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primaryLightMode,
+                              ),
+                            ),
+                            onPressed: () => SubscriptionPaywallSheet.show(
+                              context,
+                              reason: p.$2,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
               const SizedBox(height: 22),
               ..._groups.entries
                   .map(

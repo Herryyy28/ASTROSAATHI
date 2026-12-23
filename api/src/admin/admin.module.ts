@@ -4,9 +4,11 @@ import { AdminController } from './admin.controller';
 import { PublicAppController } from './public_app.controller';
 import { AiOpsController } from './ai_ops.controller';
 import { GrowthOpsController } from './growth_ops.controller';
+import { EphemerisAiController } from './ephemeris_ai.controller';
 import { AdminService } from './admin.service';
 import { AiOpsService } from './ai_ops.service';
 import { GrowthOpsService } from './growth_ops.service';
+import { EphemerisAiService } from './ephemeris_ai.service';
 import { User } from '../database/entities/user.entity';
 import { UserProfile } from '../database/entities/profile.entity';
 import { AuditBlock } from '../database/entities/audit_block.entity';
@@ -43,8 +45,8 @@ import { DatabaseModule } from '../database/database.module';
     ]),
     DatabaseModule,
   ],
-  controllers: [AdminController, PublicAppController, AiOpsController, GrowthOpsController],
-  providers: [AdminService, AiOpsService, GrowthOpsService],
-  exports: [AdminService, AiOpsService, GrowthOpsService],
+  controllers: [AdminController, PublicAppController, AiOpsController, GrowthOpsController, EphemerisAiController],
+  providers: [AdminService, AiOpsService, GrowthOpsService, EphemerisAiService],
+  exports: [AdminService, AiOpsService, GrowthOpsService, EphemerisAiService],
 })
 export class AdminModule {}

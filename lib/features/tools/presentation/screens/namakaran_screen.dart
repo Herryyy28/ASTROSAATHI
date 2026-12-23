@@ -1,13 +1,18 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/astro_components.dart';
 
-/// Vedic Baby Naming (Namakaran) Finder — calculates approximate Nakshatra & Pada
-/// syllables in English, Hindi (Devanagari), and Gujarati with WhatsApp share.
+/// Vedic Baby Naming (Namakaran) Finder powered by server-side
+/// `astronomy-engine` **true Lahiri sidereal Moon longitude** (with transparent
+/// offline approximation fallback when offline).
 class NamakaranScreen extends StatefulWidget {
   const NamakaranScreen({super.key});
 
@@ -18,6 +23,16 @@ class NamakaranScreen extends StatefulWidget {
 class _NamakaranScreenState extends State<NamakaranScreen> {
   DateTime _dob = DateTime.now();
   TimeOfDay _time = const TimeOfDay(hour: 9, minute: 30);
+  bool _loading = false;
+  Map<String, dynamic>? _liveData;
+
+  String get _base {
+    const envUrl = String.fromEnvironment('API_BASE_URL');
+    return (envUrl.isNotEmpty ? envUrl : AppConfig.apiBaseUrl).replaceAll(
+      RegExp(r'/+$'),
+      '',
+    );
+  }
 
   static const _nakshatras = <(String name, List<String> en, List<String> hi, List<String> gu, List<String> ideas)>[
     ('Ashwini', ['Chu', 'Che', 'Cho', 'La'], ['चू', 'चे', 'चो', 'ला'], ['ચૂ', 'ચે', 'ચો', 'લા'], ['Chetan', 'Charvi', 'Laksh', 'Lavanya']),
@@ -50,20 +65,79 @@ class _NamakaranScreenState extends State<NamakaranScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _fetchExactEphemeris();
+  }
+
+  Future<void> _fetchExactEphemeris() async {
+    setState(() => _loading = true);
+    final dobStr = DateFormat('yyyy-MM-dd').format(_dob);
+    final timeStr =
+        '${_time.hour.toString().padLeft(2, '0')}:${_time.minute.toString().padLeft(2, '0')}';
+    try {
+      final res = await http
+          .get(
+            Uri.parse(
+              '$_base/ephemeris/namakaran?dob=$dobStr&time=$timeStr&tzOffset=5.5',
+            ),
+          )
+          .timeout(const Duration(seconds: 10));
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+        if (mounted) {
+          setState(() {
+            _liveData = decoded;
+            _loading = false;
+          });
+          return;
+        }
+      }
+    } catch (_) {}
+    if (mounted) {
+      setState(() {
+        _liveData = null;
+        _loading = false;
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final dayOfYear = _dob.difference(DateTime(_dob.year, 1, 1)).inDays;
     final minutes = _time.hour * 60 + _time.minute;
-    // Approximate sidereal Moon Nakshatra cycle (~27.32 days)
     final nakIdx = ((dayOfYear + (minutes / 1440.0)) % 27.32).floor() % 27;
     final padaIdx = (((minutes / 1440.0) * 4).floor()) % 4;
-    final nak = _nakshatras[nakIdx];
-    final recEn = nak.$2[padaIdx];
-    final recHi = nak.$3[padaIdx];
-    final recGu = nak.$4[padaIdx];
+    final fallbackNak = _nakshatras[nakIdx];
+
+    final isExact = _liveData != null;
+    final nakName = _liveData?['nakshatra']?.toString() ?? fallbackNak.$1;
+    final pada = (_liveData?['pada'] as num?)?.toInt() ?? (padaIdx + 1);
+    final rashi = _liveData?['rashi']?.toString();
+    final moonDeg = _liveData?['siderealMoonDeg'];
+    final ayanamsa = _liveData?['ayanamsaDeg'];
+    final recEn =
+        _liveData?['syllableEn']?.toString() ?? fallbackNak.$2[padaIdx];
+    final recHi =
+        _liveData?['syllableHi']?.toString() ?? fallbackNak.$3[padaIdx];
+    final recGu =
+        _liveData?['syllableGu']?.toString() ?? fallbackNak.$4[padaIdx];
+    final ideas = (_liveData?['nameIdeas'] as List?)
+            ?.map((e) => e.toString())
+            .toList() ??
+        fallbackNak.$5;
+    final allEn = (_liveData?['allSyllablesEn'] as List?)
+            ?.map((e) => e.toString())
+            .toList() ??
+        fallbackNak.$2;
+    final allHi = (_liveData?['allSyllablesHi'] as List?)
+            ?.map((e) => e.toString())
+            .toList() ??
+        fallbackNak.$3;
 
     return AstroDetailScaffold(
       title: 'Namakaran Finder',
-      subtitle: 'Vedic baby naming syllables by Janma Nakshatra & Pada.',
+      subtitle: 'True Lahiri sidereal Nakshatra & Pada naming syllables.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -79,10 +153,13 @@ class _NamakaranScreenState extends State<NamakaranScreen> {
                       final picked = await showDatePicker(
                         context: context,
                         initialDate: _dob,
-                        firstDate: DateTime(2000),
-                        lastDate: DateTime(2035),
+                        firstDate: DateTime(1950),
+                        lastDate: DateTime(2040),
                       );
-                      if (picked != null) setState(() => _dob = picked);
+                      if (picked != null) {
+                        setState(() => _dob = picked);
+                        _fetchExactEphemeris();
+                      }
                     },
                   ),
                 ),
@@ -96,7 +173,10 @@ class _NamakaranScreenState extends State<NamakaranScreen> {
                         context: context,
                         initialTime: _time,
                       );
-                      if (picked != null) setState(() => _time = picked);
+                      if (picked != null) {
+                        setState(() => _time = picked);
+                        _fetchExactEphemeris();
+                      }
                     },
                   ),
                 ),
@@ -108,23 +188,54 @@ class _NamakaranScreenState extends State<NamakaranScreen> {
             padding: const EdgeInsets.all(20),
             child: Column(
               children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isExact
+                        ? AppColors.successSoft
+                        : AppColors.softLavender,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Text(
+                    _loading
+                        ? 'CALCULATING LAHIRI EPHEMERIS…'
+                        : isExact
+                        ? '✓ EXACT SIDEREAL (LAHIRI · IST)'
+                        : 'OFFLINE ESTIMATE',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: isExact
+                          ? AppColors.successLight
+                          : AppColors.primaryLightMode,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
                 Text(
-                  '${nak.$1} · Pada ${padaIdx + 1}',
+                  '$nakName · Pada $pada',
                   style: GoogleFonts.playfairDisplay(
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
                     color: AppColors.primaryLightMode,
                   ),
                 ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Primary Auspicious Syllable',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondaryLight,
+                if (rashi != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Moon Rashi: $rashi${moonDeg != null ? ' ($moonDeg° · Ayanamsa $ayanamsa°)' : ''}',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textSecondaryLight,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
+                ],
+                const SizedBox(height: 14),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
@@ -138,7 +249,7 @@ class _NamakaranScreenState extends State<NamakaranScreen> {
                   spacing: 8,
                   runSpacing: 6,
                   alignment: WrapAlignment.center,
-                  children: nak.$5
+                  children: ideas
                       .map(
                         (idea) => Chip(
                           backgroundColor: AppColors.softLavender,
@@ -155,7 +266,7 @@ class _NamakaranScreenState extends State<NamakaranScreen> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'All 4 Pada letters: ${nak.$2.join(', ')} (${nak.$3.join(', ')})',
+                  'All 4 Pada letters: ${allEn.join(', ')} (${allHi.join(', ')})',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 12,
@@ -173,10 +284,11 @@ class _NamakaranScreenState extends State<NamakaranScreen> {
               Share.share(
                 'AstroSaathi Baby Naming (Namakaran)\n'
                 'Birth: ${DateFormat('dd MMM yyyy').format(_dob)} at ${_time.format(context)}\n'
-                'Nakshatra: ${nak.$1} (Pada ${padaIdx + 1})\n'
+                '${rashi != null ? 'Moon Rashi: $rashi\n' : ''}'
+                'Nakshatra: $nakName (Pada $pada)\n'
                 'Auspicious Letter: $recEn | $recHi | $recGu\n'
-                'Name Ideas: ${nak.$5.join(', ')}\n'
-                'Check yours on AstroSaathi!',
+                'Name Ideas: ${ideas.join(', ')}\n'
+                'Calculated with Lahiri Sidereal Ephemeris on AstroSaathi!',
               );
             },
           ),

@@ -8,6 +8,7 @@ import '../../../../core/widgets/glass_card.dart';
 import '../../../../core/providers/astrology_provider.dart';
 import '../../../../core/providers/profile_provider.dart';
 import '../../../ai/presentation/widgets/ask_ai_sheet.dart';
+import '../widgets/marriage_shortlist_sheet.dart';
 import '../../../../core/services/share_card_service.dart';
 import '../../../../core/utils/zodiac_sign_utils.dart';
 import '../../../kundli/presentation/widgets/biwheel_chart_painter.dart';
@@ -237,6 +238,65 @@ class _ChartComparisonScreenState extends ConsumerState<ChartComparisonScreen> {
                                     );
                                   },
                           ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                icon: const Icon(Icons.bookmark_add_outlined, size: 16),
+                                label: const Text('Save Shortlist', style: TextStyle(fontSize: 12)),
+                                onPressed: (_profile1 == null || _profile2 == null)
+                                    ? null
+                                    : () async {
+                                        final aspects =
+                                            providerSynastry?.valueOrNull?.aspects ??
+                                            const [];
+                                        final harm = aspects.where((a) {
+                                          final t = (a['type'] ?? a['nature'] ?? '')
+                                              .toString()
+                                              .toLowerCase();
+                                          return t.contains('trine') ||
+                                              t.contains('sextile') ||
+                                              t.contains('harmon') ||
+                                              t.contains('conjunct');
+                                        }).length;
+                                        final score = ((harm / (aspects.isEmpty ? 1 : aspects.length)) * 18 + 15)
+                                            .clamp(12.0, 34.0);
+                                        await MarriageShortlistStore.saveMatch(
+                                          ShortlistMatch(
+                                            nameA: _profile1!.name,
+                                            nameB: _profile2!.name,
+                                            score: score,
+                                            manglik: score >= 24 ? 'Low' : 'Check',
+                                            nadi: score >= 21 ? 'Clear' : 'Review',
+                                            bhakoot: score >= 19 ? 'Favorable' : 'Neutral',
+                                            verdict: score >= 25
+                                                ? 'Strong'
+                                                : score >= 18
+                                                ? 'Good'
+                                                : 'Review',
+                                          ),
+                                        );
+                                        if (context.mounted) {
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            const SnackBar(
+                                              content: Text('Saved to Marriage Shortlist!'),
+                                            ),
+                                          );
+                                        }
+                                      },
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                icon: const Icon(Icons.table_chart_outlined, size: 16),
+                                label: const Text('Compare Saved', style: TextStyle(fontSize: 12)),
+                                onPressed: () => showMarriageShortlistSheet(context),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
