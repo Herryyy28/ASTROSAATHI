@@ -73,13 +73,38 @@ class UserSessionNotifier extends StateNotifier<UserSessionState> {
   }
 
   Future<bool> register(String name, String email, String password) async {
-    await _repository.signUpWithEmail(name, email, password);
-    final result = await _repository.signInWithEmail(
+    final result = await _repository.signUpWithEmail(name, email, password);
+    return _accept(result);
+  }
+
+  /// Signs in with Email & Password via Firebase Auth and syncs to Admin Panel.
+  Future<String?> loginWithEmailWithError({
+    required String email,
+    required String password,
+  }) async {
+    final result = await _repository.signInWithEmail(email, password);
+    final ok = await _accept(result);
+    if (ok) return null;
+    return (result['message'] as String?) ?? 'Email sign-in failed.';
+  }
+
+  /// Registers a new user with Name, Email, Password & optional Mobile number,
+  /// creates the real Firebase Auth account, and syncs live to Render/Admin Panel.
+  Future<String?> registerWithEmailWithError({
+    required String name,
+    required String email,
+    required String password,
+    String? phoneNumber,
+  }) async {
+    final result = await _repository.signUpWithEmail(
+      name,
       email,
       password,
-      displayName: name,
+      phoneNumber: phoneNumber,
     );
-    return _accept(result);
+    final ok = await _accept(result);
+    if (ok) return null;
+    return (result['message'] as String?) ?? 'Could not create account.';
   }
 
   Future<bool> loginWithGoogle({
@@ -362,6 +387,16 @@ class AuthRepository {
         return 'Incorrect 6-digit OTP code. Please check the SMS and try again.';
       case 'session-expired':
         return 'OTP expired. Tap Resend OTP to get a fresh code.';
+      case 'email-already-in-use':
+        return 'An account with this email already exists. Switch to Sign in instead.';
+      case 'invalid-email':
+        return 'Please enter a valid email address.';
+      case 'weak-password':
+        return 'Password is too weak. Use at least 6 characters.';
+      case 'invalid-credential':
+      case 'user-not-found':
+      case 'wrong-password':
+        return 'Incorrect email or password. Please try again.';
       case 'too-many-requests':
         return 'Too many attempts. Please wait a few minutes and try again.';
       case 'invalid-phone-number':
@@ -655,18 +690,100 @@ class AuthRepository {
     String password, {
     String? displayName,
   }) async {
-    return _localFallbackResult(
-      email: email.trim().isEmpty ? 'user@astrosaathi.app' : email.trim(),
-      name: displayName ?? _displayNameFromEmail(email),
-      provider: 'EMAIL_PASSWORD',
-    );
+    final cleanEmail = email.trim();
+    if (cleanEmail.isEmpty || password.isEmpty) {
+      return const {
+        'success': false,
+        'message': 'Enter both email address and password.',
+      };
+    }
+    if (!_firebaseReady || AppConfig.frontendOnly) {
+      return _localFallbackResult(
+        email: cleanEmail,
+        name: displayName ?? _displayNameFromEmail(cleanEmail),
+        provider: 'EMAIL_PASSWORD',
+      );
+    }
+    try {
+      final cred = await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: cleanEmail,
+        password: password,
+      );
+      final user = cred.user;
+      if (user == null) {
+        return const {'success': false, 'message': 'Sign in failed.'};
+      }
+      final savedPhone = await readSavedPhoneNumber();
+      return _finalizeFirebaseUser(
+        user,
+        'EMAIL_PASSWORD',
+        phoneOverride: savedPhone,
+      );
+    } on FirebaseAuthException catch (e) {
+      return {'success': false, 'message': _friendlyAuthError(e)};
+    } catch (e) {
+      return {'success': false, 'message': 'Sign in failed: $e'};
+    }
   }
 
   Future<Map<String, dynamic>> signUpWithEmail(
     String name,
     String email,
-    String password,
-  ) async => const {'success': true, 'message': 'Account ready'};
+    String password, {
+    String? phoneNumber,
+  }) async {
+    final cleanName = name.trim();
+    final cleanEmail = email.trim();
+    final normalizedPhone = normalizePhoneNumber(phoneNumber ?? '');
+    if (cleanName.isEmpty) {
+      return const {'success': false, 'message': 'Enter your full name.'};
+    }
+    if (cleanEmail.isEmpty || !cleanEmail.contains('@')) {
+      return const {
+        'success': false,
+        'message': 'Enter a valid email address.',
+      };
+    }
+    if (password.length < 6) {
+      return const {
+        'success': false,
+        'message': 'Password must be at least 6 characters.',
+      };
+    }
+    if (!_firebaseReady || AppConfig.frontendOnly) {
+      return _localFallbackResult(
+        email: cleanEmail,
+        name: cleanName,
+        provider: 'EMAIL_PASSWORD',
+      );
+    }
+    try {
+      final cred = await FirebaseAuth.instance.createUserWithEmailAndPassword(
+        email: cleanEmail,
+        password: password,
+      );
+      final user = cred.user;
+      if (user == null) {
+        return const {'success': false, 'message': 'Account creation failed.'};
+      }
+      await user.updateDisplayName(cleanName);
+      await user.reload();
+      if (normalizedPhone != null && normalizedPhone.isNotEmpty) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(_savedPhoneKey, normalizedPhone);
+      }
+      final refreshed = FirebaseAuth.instance.currentUser ?? user;
+      return _finalizeFirebaseUser(
+        refreshed,
+        'EMAIL_PASSWORD',
+        phoneOverride: normalizedPhone,
+      );
+    } on FirebaseAuthException catch (e) {
+      return {'success': false, 'message': _friendlyAuthError(e)};
+    } catch (e) {
+      return {'success': false, 'message': 'Could not create account: $e'};
+    }
+  }
 
   Map<String, dynamic> _localFallbackResult({
     required String email,

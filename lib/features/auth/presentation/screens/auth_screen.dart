@@ -26,12 +26,19 @@ class AuthScreen extends ConsumerStatefulWidget {
 class _AuthScreenState extends ConsumerState<AuthScreen> {
   final _phoneController = TextEditingController();
   final _otpController = TextEditingController();
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _signupPhoneController = TextEditingController();
   final _otpFocusNode = FocusNode();
 
   bool _loading = false;
+  bool _isSignUpMode = true;
+  bool _obscurePassword = true;
   String? _phoneError;
   String? _otpError;
   String? _googleError;
+  String? _emailAuthError;
   String? _verificationId;
   int _resendSeconds = 0;
   Timer? _resendTimer;
@@ -67,6 +74,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     _resendTimer?.cancel();
     _phoneController.dispose();
     _otpController.dispose();
+    _nameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _signupPhoneController.dispose();
     _otpFocusNode.dispose();
     super.dispose();
   }
@@ -99,6 +110,57 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
   void _proceedToPersonalDetails() {
     context.go('/onboarding');
+  }
+
+  Future<void> _submitEmailAuth() async {
+    HapticFeedback.lightImpact();
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _loading = true;
+      _emailAuthError = null;
+      _googleError = null;
+    });
+    final notifier = ref.read(userSessionProvider.notifier);
+    final err = _isSignUpMode
+        ? await notifier.registerWithEmailWithError(
+            name: _nameController.text,
+            email: _emailController.text,
+            password: _passwordController.text,
+            phoneNumber: _signupPhoneController.text,
+          )
+        : await notifier.loginWithEmailWithError(
+            email: _emailController.text,
+            password: _passwordController.text,
+          );
+    if (!mounted) return;
+    setState(() => _loading = false);
+    if (err != null) {
+      setState(() => _emailAuthError = err);
+      return;
+    }
+    // Pre-fill mobile OTP field if user entered mobile during sign-up
+    final typedPhone = _signupPhoneController.text
+        .replaceAll(RegExp(r'[^\d]'), '');
+    if (typedPhone.length >= 10) {
+      _phoneController.text = typedPhone.substring(typedPhone.length - 10);
+    }
+    final session = ref.read(userSessionProvider);
+    if (session.hasCompletedMandatoryAuth) {
+      _proceedToPersonalDetails();
+    } else if (!mounted) {
+      return;
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(
+            _isSignUpMode
+                ? 'Account created! Now verify your mobile number via OTP.'
+                : 'Signed in! Verify your mobile number to continue.',
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _google() async {
@@ -530,6 +592,181 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             const SizedBox(height: 12),
             _inlineError(_googleError!),
           ],
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              const Expanded(child: Divider(color: AppColors.borderLight)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Text(
+                  'OR EMAIL',
+                  style: GoogleFonts.inter(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.8,
+                    color: AppColors.textMutedLight,
+                  ),
+                ),
+              ),
+              const Expanded(child: Divider(color: AppColors.borderLight)),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: AppColors.secondaryBackground,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => setState(() {
+                      _isSignUpMode = true;
+                      _emailAuthError = null;
+                    }),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 9),
+                      decoration: BoxDecoration(
+                        color: _isSignUpMode
+                            ? AppColors.surfaceLight
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        'Sign up',
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: _isSignUpMode
+                              ? AppColors.primaryLightMode
+                              : AppColors.textSecondaryLight,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => setState(() {
+                      _isSignUpMode = false;
+                      _emailAuthError = null;
+                    }),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 9),
+                      decoration: BoxDecoration(
+                        color: !_isSignUpMode
+                            ? AppColors.surfaceLight
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        'Sign in',
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: !_isSignUpMode
+                              ? AppColors.primaryLightMode
+                              : AppColors.textSecondaryLight,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (_isSignUpMode) ...[
+            TextField(
+              controller: _nameController,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Full Name',
+                prefixIcon: Icon(Icons.person_outline_rounded, size: 19),
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
+          TextField(
+            controller: _emailController,
+            keyboardType: TextInputType.emailAddress,
+            autocorrect: false,
+            decoration: const InputDecoration(
+              labelText: 'Email Address',
+              prefixIcon: Icon(Icons.email_outlined, size: 19),
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _passwordController,
+            obscureText: _obscurePassword,
+            decoration: InputDecoration(
+              labelText: 'Password (min 6 chars)',
+              prefixIcon: const Icon(Icons.lock_outline_rounded, size: 19),
+              border: const OutlineInputBorder(),
+              suffixIcon: IconButton(
+                onPressed: () =>
+                    setState(() => _obscurePassword = !_obscurePassword),
+                icon: Icon(
+                  _obscurePassword
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                  size: 19,
+                ),
+              ),
+            ),
+          ),
+          if (_isSignUpMode) ...[
+            const SizedBox(height: 10),
+            TextField(
+              controller: _signupPhoneController,
+              keyboardType: TextInputType.phone,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(10),
+              ],
+              decoration: const InputDecoration(
+                labelText: 'Mobile Number (optional · +91)',
+                prefixIcon: Icon(Icons.phone_outlined, size: 19),
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+          if (_emailAuthError != null) ...[
+            const SizedBox(height: 10),
+            _inlineError(_emailAuthError!),
+          ],
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: _loading ? null : _submitEmailAuth,
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.actionPurple,
+              foregroundColor: Colors.white,
+              minimumSize: const Size(double.infinity, 48),
+            ),
+            child: _loading
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : Text(
+                    _isSignUpMode ? 'Create Account' : 'Sign In with Email',
+                    style: GoogleFonts.inter(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+          ),
           const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
