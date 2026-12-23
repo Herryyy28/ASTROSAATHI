@@ -743,11 +743,33 @@
 
       <!-- TAB: Activity Log -->
       <section id="tab-activity" class="hidden">
+        <div class="kpis" id="actAdminKpis" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin-bottom:14px;">
+          <div class="kpi green">
+            <div class="lbl">Last Admin Enter</div>
+            <div style="font-size:13px;font-weight:700;margin-top:4px;" id="actLastEnter">—</div>
+            <div class="meta" id="actLastEnterSub" style="margin-top:2px;">No session recorded yet</div>
+          </div>
+          <div class="kpi amber">
+            <div class="lbl">Last Admin Exit</div>
+            <div style="font-size:13px;font-weight:700;margin-top:4px;" id="actLastExit">—</div>
+            <div class="meta" id="actLastExitSub" style="margin-top:2px;">Active or no exit logged yet</div>
+          </div>
+          <div class="kpi blue">
+            <div class="num" id="actSessionCount">0</div>
+            <div class="lbl">Admin Enter / Exit Events</div>
+          </div>
+          <div class="kpi">
+            <div class="num" id="actChangeCount">0</div>
+            <div class="lbl">Admin Edits &amp; Changes</div>
+          </div>
+        </div>
         <form id="actFilterForm" class="toolbar">
-          <input id="actSearchInput" type="text" placeholder="Search email, action, summary, ID, or payload…" />
+          <input id="actSearchInput" type="text" placeholder="Search admin email, place, changed field, user, or ID…" />
           <select id="actCategorySelect">
             <option value="ALL">All Events</option>
-            <option value="ADMIN">Admin Actions</option>
+            <option value="ADMIN">All Admin Logs (Enter/Exit + Changes)</option>
+            <option value="ADMIN_SESSION">Admin Enter &amp; Exit Only</option>
+            <option value="ADMIN_CHANGES">Admin Edits &amp; Changes Only</option>
             <option value="USER">User Auth &amp; Updates</option>
             <option value="PROFILE">Birth &amp; Family Profiles</option>
             <option value="PAYMENT">Payments, Pro &amp; Promos</option>
@@ -760,7 +782,7 @@
               <h2 id="activityHeading">Activity &amp; Admin Audit Log</h2>
               <span id="actChainBadge" class="badge">Checking ledger…</span>
             </div>
-            <span class="meta">Click Inspect on any row for full before/after &amp; JSON details</span>
+            <span class="meta">Shows where admin entered/exited and exact before → after field changes</span>
           </div>
           <div class="table-wrap">
             <div id="activityContainer" class="empty">Loading activity log…</div>
@@ -841,6 +863,44 @@
     let liveEnabled = true;
     let liveTimer = null;
     let activeDrawerUserId = null;
+    let adminSessionEnteredAt = null;
+    let adminSessionExitSent = false;
+    let adminTabsVisited = [];
+
+    function trackTabVisit(name) {
+      if (name && !adminTabsVisited.includes(name)) {
+        adminTabsVisited.push(name);
+      }
+    }
+
+    async function sendAdminSessionEvent(event, reason, useKeepalive = false, refreshTok = false) {
+      const { apiUrl } = getSession();
+      const token = refreshTok
+        ? await refreshTokenIfPossible().catch(() => sessionStorage.getItem(STORE_TOK) || '')
+        : sessionStorage.getItem(STORE_TOK) || '';
+      if (!apiUrl || !token) return;
+      const durationSec = adminSessionEnteredAt
+        ? Math.max(0, Math.round((Date.now() - adminSessionEnteredAt) / 1000))
+        : 0;
+      try {
+        await fetch(`${apiUrl}/admin/session-event`, {
+          method: 'POST',
+          keepalive: useKeepalive,
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            event,
+            reason,
+            tab: currentTab,
+            tabsVisited: adminTabsVisited,
+            sessionDurationSec: durationSec,
+            pageUrl: location.href,
+          }),
+        });
+      } catch {}
+    }
 
     function syncLiveTimer() {
       if (liveTimer) {
@@ -1348,10 +1408,33 @@
       });
     }
 
+    function formatDiffPills(changes) {
+      if (!Array.isArray(changes) || changes.length === 0) return '';
+      return `<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:5px;">${changes
+        .slice(0, 5)
+        .map((c) => {
+          const b = String(c.before ?? '').trim() || 'empty';
+          const a = String(c.after ?? '').trim() || 'empty';
+          const bShort = b.length > 30 ? `${b.slice(0, 27)}…` : b;
+          const aShort = a.length > 30 ? `${a.slice(0, 27)}…` : a;
+          return `<span class="chip" style="font-size:11px;padding:2px 8px;background:#eef0ff;color:#27294a;"><strong>${esc(c.label || c.field)}:</strong> ${esc(bShort)} → ${esc(aShort)}</span>`;
+        })
+        .join('')}${changes.length > 5 ? `<span class="meta">+${changes.length - 5} more</span>` : ''}</div>`;
+    }
+
+    function actionBadgeHtml(actionType) {
+      const a = String(actionType || '');
+      if (a === 'ADMIN_SESSION_ENTER') return `<span class="badge b-active">${esc(a)}</span>`;
+      if (a === 'ADMIN_SESSION_EXIT') return `<span class="badge b-email">${esc(a)}</span>`;
+      if (a.includes('DELETE') || a.includes('REVOKE')) return `<span class="badge b-blocked">${esc(a)}</span>`;
+      if (a.startsWith('ADMIN_')) return `<span class="badge b-admin">${esc(a)}</span>`;
+      return `<span class="badge">${esc(a)}</span>`;
+    }
+
     async function loadActivity() {
       const search = $('actSearchInput')?.value.trim() || '';
       const category = $('actCategorySelect')?.value || 'ALL';
-      const qs = new URLSearchParams({ limit: '120' });
+      const qs = new URLSearchParams({ limit: '150' });
       if (category && category !== 'ALL') qs.set('actionType', category);
       if (search) qs.set('search', search);
 
@@ -1361,13 +1444,39 @@
       const filteredTotal = data.filteredTotal ?? data.total ?? 0;
       $('activityHeading').textContent = `Activity & Admin Audit Log (${filteredTotal} / ${totalStored})`;
 
+      const sum = data.adminSummary || {};
+      if ($('actLastEnter')) {
+        if (sum.lastEnter) {
+          $('actLastEnter').textContent = `${sum.lastEnter.actor || 'Admin'} · ${fmtDate(sum.lastEnter.timestamp)}`;
+          $('actLastEnterSub').textContent = [sum.lastEnter.reason, sum.lastEnter.device, sum.lastEnter.ip].filter(Boolean).join(' · ') || 'Logged entry';
+        } else {
+          $('actLastEnter').textContent = 'No entry recorded yet';
+          $('actLastEnterSub').textContent = 'Sign in or open dashboard to log';
+        }
+      }
+      if ($('actLastExit')) {
+        if (sum.lastExit) {
+          $('actLastExit').textContent = `${sum.lastExit.actor || 'Admin'} · ${fmtDate(sum.lastExit.timestamp)}`;
+          const tabsText = Array.isArray(sum.lastExit.tabsVisited) && sum.lastExit.tabsVisited.length
+            ? ` · Tabs: ${sum.lastExit.tabsVisited.join(', ')}`
+            : '';
+          $('actLastExitSub').textContent = `${sum.lastExit.reason || 'EXIT'} · Stayed ${sum.lastExit.duration || '0s'}${tabsText}`;
+        } else {
+          $('actLastExit').textContent = 'No exit recorded yet';
+          $('actLastExitSub').textContent = 'Logs on Sign Out or Tab Close';
+        }
+      }
+      if ($('actSessionCount')) $('actSessionCount').textContent = sum.adminSessionsCount ?? 0;
+      if ($('actChangeCount')) $('actChangeCount').textContent = sum.adminChangesCount ?? 0;
+
       const badge = $('actChainBadge');
       if (badge && data.chainIntegrity) {
-        const valid = Boolean(data.chainIntegrity.valid);
+        const valid = Boolean(data.chainIntegrity.isValid ?? data.chainIntegrity.valid);
+        const brokenAt = data.chainIntegrity.brokenAtBlockIndex ?? data.chainIntegrity.brokenAtBlock;
         badge.className = valid ? 'badge b-active' : 'badge b-blocked';
         badge.textContent = valid
           ? `✓ Ledger Verified · ${data.chainIntegrity.totalBlocks ?? totalStored} blocks`
-          : `⚠ Integrity Issue at #${data.chainIntegrity.brokenAtBlock ?? '?'}`;
+          : `⚠ Integrity Issue at #${brokenAt ?? '?'}`;
       }
 
       const items = data.items || [];
@@ -1377,22 +1486,40 @@
       }
       $('activityContainer').innerHTML = `
         <table>
-          <thead><tr><th>#</th><th>Action</th><th>Actor</th><th>Summary &amp; Target</th><th>Time</th><th></th></tr></thead>
+          <thead><tr><th>#</th><th>Place &amp; Action</th><th>Actor</th><th>What Changed / Session Detail</th><th>Time</th><th></th></tr></thead>
           <tbody>
             ${items.map((b, i) => `
               <tr>
                 <td class="mono">#${Number(b.blockIndex)}<br/><span class="meta">${esc(b.hashShort || '')}</span></td>
-                <td><span class="badge">${esc(b.actionType)}</span></td>
-                <td class="mono" style="max-width:190px;word-break:break-word;">${esc(b.actor || 'System')}</td>
                 <td>
+                  <div style="font-weight:700;font-size:12px;color:#3f4db8;margin-bottom:4px;">${esc(b.place || 'System')}</div>
+                  ${actionBadgeHtml(b.actionType)}
+                </td>
+                <td class="mono" style="max-width:190px;word-break:break-word;">${esc(b.actor || 'System')}</td>
+                <td style="min-width:260px;">
                   <strong>${esc(b.summary || b.actionType)}</strong>
-                  ${b.target ? `<br/><span class="meta mono">Target: ${esc(b.target)}</span>` : ''}
+                  ${formatDiffPills(b.changes)}
+                  ${b.device || b.ip || b.sessionDurationLabel ? `<div class="meta" style="margin-top:4px;">${[b.device ? `Device: ${esc(b.device)}` : '', b.ip ? `IP: ${esc(b.ip)}` : '', b.sessionDurationLabel ? `Duration: ${esc(b.sessionDurationLabel)}` : ''].filter(Boolean).join(' · ')}</div>` : ''}
+                  ${b.target ? `<div class="meta mono" style="margin-top:2px;">Target: ${esc(b.target)}</div>` : ''}
                 </td>
                 <td style="white-space:nowrap;">${esc(fmtDate(b.timestamp))}</td>
                 <td><button class="btn btn-sm btn-ghost act-inspect" data-idx="${i}" type="button">Inspect</button></td>
               </tr>
               <tr id="actDetail-${i}" class="hidden">
-                <td colspan="6" style="background:#f7f8ff;padding:10px 14px;">
+                <td colspan="6" style="background:#f7f8ff;padding:12px 14px;">
+                  ${Array.isArray(b.changes) && b.changes.length ? `
+                    <div style="font-weight:700;font-size:12px;margin-bottom:6px;">Field-by-Field Changes (${esc(b.place || b.actionType)})</div>
+                    <table style="background:#fff;margin-bottom:10px;border:1px solid #e2e5fb;">
+                      <thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead>
+                      <tbody>
+                        ${b.changes.map((c) => `
+                          <tr>
+                            <td><strong>${esc(c.label || c.field)}</strong></td>
+                            <td class="mono" style="color:#b91c1c;">${esc(typeof c.before === 'object' ? JSON.stringify(c.before) : (c.before ?? ''))}</td>
+                            <td class="mono" style="color:#15803d;">${esc(typeof c.after === 'object' ? JSON.stringify(c.after) : (c.after ?? ''))}</td>
+                          </tr>`).join('')}
+                      </tbody>
+                    </table>` : ''}
                   <pre class="mono" style="margin:0;white-space:pre-wrap;word-break:break-word;font-size:12px;color:#27294a;">${esc(JSON.stringify(b.details || b.dataPayload || {}, null, 2))}</pre>
                 </td>
               </tr>`).join('')}
@@ -1742,6 +1869,7 @@
 
     function switchTab(name) {
       currentTab = name;
+      trackTabVisit(name);
       document.querySelectorAll('.tab').forEach((t) =>
         t.classList.toggle('active', t.getAttribute('data-tab') === name),
       );
@@ -1764,9 +1892,13 @@
       syncLiveTimer();
     }
 
-    async function verifyAndEnter(emailLabel) {
+    async function verifyAndEnter(emailLabel, entryReason = 'ADMIN_LOGIN') {
       try {
         await apiFetch('/admin/stats');
+        adminSessionEnteredAt = Date.now();
+        adminSessionExitSent = false;
+        adminTabsVisited = [currentTab];
+        sendAdminSessionEvent('ENTER', entryReason);
         showLoginMsg('');
         showDashboard();
       } catch (err) {
@@ -1807,7 +1939,7 @@
         const email = cred.user.email || '';
         sessionStorage.setItem(STORE_TOK, token);
         sessionStorage.setItem(STORE_EMAIL, email);
-        await verifyAndEnter(email);
+        await verifyAndEnter(email, 'GOOGLE_SIGNIN');
       } catch (err) {
         showLoginMsg(err?.message || 'Google Sign-In failed.', 'err');
       } finally {
@@ -1825,7 +1957,7 @@
       sessionStorage.setItem(STORE_API, apiUrl);
       sessionStorage.setItem(STORE_TOK, token);
       sessionStorage.setItem(STORE_EMAIL, 'Token Session');
-      await verifyAndEnter('Token Session');
+      await verifyAndEnter('Token Session', 'FIREBASE_TOKEN');
     });
 
     $('filterForm').addEventListener('submit', (e) => { e.preventDefault(); loadUsers().catch((err) => toast(err.message)); });
@@ -2173,6 +2305,12 @@
     $('logoutBtn').addEventListener('click', async () => {
       liveEnabled = false;
       syncLiveTimer();
+      if (!adminSessionExitSent && adminSessionEnteredAt) {
+        adminSessionExitSent = true;
+        await sendAdminSessionEvent('EXIT', 'SIGN_OUT', true, true);
+      }
+      adminSessionEnteredAt = null;
+      adminTabsVisited = [];
       try { await signOut(auth); } catch {}
       sessionStorage.removeItem(STORE_TOK);
       sessionStorage.removeItem(STORE_EMAIL);
@@ -2181,6 +2319,13 @@
       $('loginView').classList.remove('hidden');
       liveEnabled = true;
       showLoginMsg('');
+    });
+
+    window.addEventListener('pagehide', () => {
+      if (!adminSessionExitSent && adminSessionEnteredAt && !$('dashView').classList.contains('hidden')) {
+        adminSessionExitSent = true;
+        sendAdminSessionEvent('EXIT', 'TAB_CLOSED_OR_RELOADED', true);
+      }
     });
 
     onAuthStateChanged(auth, async (user) => {

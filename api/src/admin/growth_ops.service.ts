@@ -4,7 +4,11 @@ import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, MoreThanOrEqual, LessThanOrEqual } from 'typeorm';
 import * as admin from 'firebase-admin';
-import { BlockchainService } from '../database/services/blockchain.service';
+import {
+  BlockchainService,
+  buildFieldDiffs,
+  formatDiffSummary,
+} from '../database/services/blockchain.service';
 import { AppConfigEntity } from '../database/entities/app_config.entity';
 import { AstroMessage } from '../database/entities/astro_message.entity';
 import { BirthProfile } from '../database/entities/birth_profile.entity';
@@ -68,6 +72,11 @@ export class GrowthOpsService {
 
   async updatePricing(adminEmail: string, body: any) {
     const cfg = await this.getConfig();
+    const beforePricing = {
+      plan1mInr: cfg.plan1mInr ?? 49,
+      plan3mInr: cfg.plan3mInr ?? 129,
+      plan1yInr: cfg.plan1yInr ?? 499,
+    };
     if (Number.isFinite(Number(body?.plan1mInr))) {
       cfg.plan1mInr = Math.max(1, Math.min(10000, Math.round(Number(body.plan1mInr))));
     }
@@ -79,12 +88,31 @@ export class GrowthOpsService {
     }
     cfg.updatedBy = adminEmail;
     await this.configRepo.save(cfg);
-    await this.blockchainService.recordBlock('ADMIN_PRICING_UPDATED', {
-      actorEmail: adminEmail,
+
+    const afterPricing = {
       plan1mInr: cfg.plan1mInr,
       plan3mInr: cfg.plan3mInr,
       plan1yInr: cfg.plan1yInr,
-      summary: `Updated live pricing: 1M ₹${cfg.plan1mInr}, 3M ₹${cfg.plan3mInr}, 1Y ₹${cfg.plan1yInr}`,
+    };
+    const changes = buildFieldDiffs(beforePricing, afterPricing, {
+      plan1mInr: '1 Month Price (₹)',
+      plan3mInr: '3 Months Price (₹)',
+      plan1yInr: '1 Year Price (₹)',
+    });
+
+    await this.blockchainService.recordBlock('ADMIN_PRICING_UPDATED', {
+      place: 'Growth & Offers → Live Pricing',
+      actorEmail: adminEmail,
+      before: beforePricing,
+      after: afterPricing,
+      changes,
+      plan1mInr: cfg.plan1mInr,
+      plan3mInr: cfg.plan3mInr,
+      plan1yInr: cfg.plan1yInr,
+      summary: formatDiffSummary(
+        changes,
+        `Updated live pricing: 1M ₹${cfg.plan1mInr}, 3M ₹${cfg.plan3mInr}, 1Y ₹${cfg.plan1yInr}`,
+      ),
     });
     return this.getPricing();
   }
@@ -111,12 +139,14 @@ export class GrowthOpsService {
     });
     const saved = await this.promoRepo.save(item);
     await this.blockchainService.recordBlock('ADMIN_PROMO_CREATED', {
+      place: 'Growth & Offers → Promo Codes',
       actorEmail: adminEmail,
       promoId: saved.id,
       code: saved.code,
       discountPercent: saved.discountPercent,
       freeProDays: saved.freeProDays,
       maxUses: saved.maxUses,
+      changes: [{ field: 'promo', label: 'Created Promo', before: '', after: saved.code }],
       summary: `Created promo ${saved.code} (${saved.freeProDays > 0 ? `${saved.freeProDays}d Pro` : `${saved.discountPercent}% off`})`,
     });
     return saved;
@@ -125,13 +155,23 @@ export class GrowthOpsService {
   async togglePromo(id: string, active: boolean, adminEmail = 'admin') {
     const p = await this.promoRepo.findOne({ where: { id } });
     if (!p) throw new NotFoundException('Promo not found.');
+    const prevActive = Boolean(p.active);
     p.active = Boolean(active);
     const saved = await this.promoRepo.save(p);
     await this.blockchainService.recordBlock('ADMIN_PROMO_TOGGLED', {
+      place: 'Growth & Offers → Promo Codes',
       actorEmail: adminEmail,
       promoId: saved.id,
       code: saved.code,
       active: saved.active,
+      changes: [
+        {
+          field: 'active',
+          label: `Promo ${saved.code}`,
+          before: prevActive ? 'ACTIVE' : 'PAUSED',
+          after: saved.active ? 'ACTIVE' : 'PAUSED',
+        },
+      ],
       summary: `${saved.active ? 'Activated' : 'Paused'} promo code ${saved.code}`,
     });
     return saved;
@@ -143,9 +183,11 @@ export class GrowthOpsService {
     const code = p.code;
     await this.promoRepo.remove(p);
     await this.blockchainService.recordBlock('ADMIN_PROMO_DELETED', {
+      place: 'Growth & Offers → Promo Codes',
       actorEmail: adminEmail,
       promoId: id,
       code,
+      changes: [{ field: 'promo', label: 'Deleted Promo', before: code, after: 'DELETED' }],
       summary: `Deleted promo code ${code}`,
     });
     return { deleted: true, id };
@@ -287,15 +329,34 @@ export class GrowthOpsService {
   ) {
     const user = await this.userRepo.findOne({ where: { id: userId } });
     if (!user) throw new NotFoundException('User not found.');
+    const beforeCrm = {
+      adminTags: user.adminTags || '',
+      adminNotes: user.adminNotes || '',
+    };
     if (typeof body?.adminNotes === 'string') user.adminNotes = body.adminNotes.trim().slice(0, 2000);
     if (typeof body?.adminTags === 'string') user.adminTags = body.adminTags.trim().slice(0, 240);
     await this.userRepo.save(user);
+    const afterCrm = {
+      adminTags: user.adminTags || '',
+      adminNotes: user.adminNotes || '',
+    };
+    const changes = buildFieldDiffs(beforeCrm, afterCrm, {
+      adminTags: 'CRM Tags',
+      adminNotes: 'CRM Notes',
+    });
     await this.blockchainService.recordBlock('ADMIN_USER_CRM_UPDATED', {
+      place: 'Users → CRM Notes & Tags',
       actorEmail: adminEmail,
       targetUserId: user.id,
       targetEmail: user.email || '',
+      before: beforeCrm,
+      after: afterCrm,
+      changes,
       adminTags: user.adminTags || '',
-      summary: `Updated CRM notes/tags for ${user.displayName || user.email || user.id}`,
+      summary: formatDiffSummary(
+        changes,
+        `Updated CRM notes/tags for ${user.displayName || user.email || user.id}`,
+      ),
     });
     return { id: user.id, adminNotes: user.adminNotes, adminTags: user.adminTags };
   }
@@ -335,11 +396,13 @@ export class GrowthOpsService {
     });
     const saved = await this.bannerRepo.save(item);
     await this.blockchainService.recordBlock('ADMIN_BANNER_CREATED', {
+      place: 'Growth & Offers → Scheduled Banners',
       actorEmail: adminEmail,
       bannerId: saved.id,
       title: saved.title,
       startsAt: saved.startsAt,
       endsAt: saved.endsAt,
+      changes: [{ field: 'banner', label: 'Scheduled Banner', before: '', after: saved.title }],
       summary: `Scheduled banner "${saved.title}"`,
     });
     return saved;
@@ -351,9 +414,11 @@ export class GrowthOpsService {
     const title = b.title;
     await this.bannerRepo.remove(b);
     await this.blockchainService.recordBlock('ADMIN_BANNER_DELETED', {
+      place: 'Growth & Offers → Scheduled Banners',
       actorEmail: adminEmail,
       bannerId: id,
       title,
+      changes: [{ field: 'banner', label: 'Deleted Banner', before: title, after: 'DELETED' }],
       summary: `Deleted scheduled banner "${title}"`,
     });
     return { deleted: true, id };
@@ -371,9 +436,11 @@ export class GrowthOpsService {
     const title = c.title;
     await this.notifRepo.remove(c);
     await this.blockchainService.recordBlock('ADMIN_NOTIFICATION_DELETED', {
+      place: 'Growth & Offers → Push Broadcaster',
       actorEmail: adminEmail,
       campaignId: id,
       title,
+      changes: [{ field: 'campaign', label: 'Deleted Broadcast', before: title, after: 'DELETED' }],
       summary: `Unpublished notification campaign "${title}"`,
     });
     return { deleted: true, id };
@@ -421,11 +488,13 @@ export class GrowthOpsService {
     });
     const saved = await this.notifRepo.save(row);
     await this.blockchainService.recordBlock('ADMIN_NOTIFICATION_BROADCAST', {
+      place: 'Growth & Offers → Push Broadcaster',
       actorEmail: adminEmail,
       campaignId: saved.id,
       title: saved.title,
       audience: saved.audience,
       status: saved.status,
+      changes: [{ field: 'broadcast', label: `Sent (${saved.audience})`, before: '', after: saved.title }],
       summary: `Broadcast "${saved.title}" to ${saved.audience} (${saved.status})`,
     });
     return saved;

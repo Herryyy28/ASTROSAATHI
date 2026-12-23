@@ -54,6 +54,34 @@ export class AdminController {
     return this.adminService.getDashboardStats();
   }
 
+  /// Record explicit Admin Panel Enter / Exit session lifecycle events
+  @Post('session-event')
+  @UseGuards(AuthGuard, AdminGuard)
+  async recordSessionEvent(
+    @Req() req: any,
+    @Body()
+    body: {
+      event?: string;
+      reason?: string;
+      tab?: string;
+      tabsVisited?: string[];
+      sessionDurationSec?: number;
+      pageUrl?: string;
+    },
+  ) {
+    const forwarded = req.headers?.['x-forwarded-for'];
+    const ip = String(
+      (Array.isArray(forwarded) ? forwarded[0] : forwarded?.split(',')[0]) ||
+        req.ip ||
+        '',
+    ).trim();
+    const userAgent = String(req.headers?.['user-agent'] || '');
+    return this.adminService.recordAdminSessionEvent(
+      { uid: req.user.uid, email: req.user.email },
+      { ...body, ip, userAgent },
+    );
+  }
+
   /// Growth & city/provider analytics (7d or 30d)
   @Get('analytics')
   @UseGuards(AuthGuard, AdminGuard)

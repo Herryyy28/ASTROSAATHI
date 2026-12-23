@@ -3,7 +3,11 @@ import { Injectable, Logger, BadRequestException, NotFoundException } from '@nes
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { BlockchainService } from '../database/services/blockchain.service';
+import {
+  BlockchainService,
+  buildFieldDiffs,
+  formatDiffSummary,
+} from '../database/services/blockchain.service';
 import { AppConfigEntity } from '../database/entities/app_config.entity';
 import { AstroMessage } from '../database/entities/astro_message.entity';
 import { FeedbackItem } from '../database/entities/feedback_item.entity';
@@ -106,6 +110,14 @@ export class AiOpsService {
 
   async updateAiConfig(adminEmail: string, body: any) {
     const cfg = await this.getOrCreateConfig();
+    const beforeAi = {
+      aiChatEnabled: Boolean(cfg.aiChatEnabled),
+      aiFreeDailyLimit: cfg.aiFreeDailyLimit ?? 3,
+      aiDailyRequestCap: cfg.aiDailyRequestCap ?? 500,
+      aiTemperature: cfg.aiTemperature ?? 0.35,
+      aiSystemPrompt: cfg.aiSystemPrompt || DEFAULT_SYSTEM_PROMPT,
+      aiBlockedTopics: cfg.aiBlockedTopics || '',
+    };
     if (typeof body?.aiChatEnabled === 'boolean') cfg.aiChatEnabled = body.aiChatEnabled;
     if (Number.isFinite(Number(body?.aiFreeDailyLimit))) {
       cfg.aiFreeDailyLimit = Math.max(0, Math.min(50, Math.round(Number(body.aiFreeDailyLimit))));
@@ -124,14 +136,39 @@ export class AiOpsService {
     }
     cfg.updatedBy = adminEmail;
     await this.configRepo.save(cfg);
+
+    const afterAi = {
+      aiChatEnabled: Boolean(cfg.aiChatEnabled),
+      aiFreeDailyLimit: cfg.aiFreeDailyLimit ?? 3,
+      aiDailyRequestCap: cfg.aiDailyRequestCap ?? 500,
+      aiTemperature: cfg.aiTemperature ?? 0.35,
+      aiSystemPrompt: cfg.aiSystemPrompt || DEFAULT_SYSTEM_PROMPT,
+      aiBlockedTopics: cfg.aiBlockedTopics || '',
+    };
+    const changes = buildFieldDiffs(beforeAi, afterAi, {
+      aiChatEnabled: 'AI Chat Enabled',
+      aiFreeDailyLimit: 'Free Daily Limit',
+      aiDailyRequestCap: 'Daily Request Cap',
+      aiTemperature: 'Temperature',
+      aiSystemPrompt: 'System Prompt',
+      aiBlockedTopics: 'Blocked Topics',
+    });
+
     await this.blockchainService.recordBlock('ADMIN_AI_CONFIG', {
+      place: 'AI Command Center',
       actorEmail: adminEmail,
       targetResource: 'app_config:ai',
+      before: beforeAi,
+      after: afterAi,
+      changes,
       aiChatEnabled: cfg.aiChatEnabled,
       aiFreeDailyLimit: cfg.aiFreeDailyLimit,
       aiDailyRequestCap: cfg.aiDailyRequestCap,
       aiTemperature: cfg.aiTemperature,
-      summary: `Updated AI settings (enabled=${cfg.aiChatEnabled}, freeLimit=${cfg.aiFreeDailyLimit}, cap=${cfg.aiDailyRequestCap})`,
+      summary: formatDiffSummary(
+        changes,
+        `Updated AI settings (enabled=${cfg.aiChatEnabled}, freeLimit=${cfg.aiFreeDailyLimit}, cap=${cfg.aiDailyRequestCap})`,
+      ),
     });
     return this.getAiConfig();
   }
@@ -338,10 +375,12 @@ export class AiOpsService {
     });
     const saved = await this.chunkRepo.save(item);
     await this.blockchainService.recordBlock('ADMIN_KNOWLEDGE_ADDED', {
+      place: 'AI Command → Vedic Knowledge',
       actorEmail: adminEmail,
       chunkId: saved.id,
       bookTitle: saved.bookTitle,
       chapter: saved.chapter,
+      changes: [{ field: 'knowledge', label: 'Added Note', before: '', after: `${saved.bookTitle} (${saved.chapter})` }],
       summary: `Added verified Vedic knowledge note "${saved.bookTitle} (${saved.chapter})"`,
     });
     return saved;
@@ -353,9 +392,11 @@ export class AiOpsService {
     const title = item.bookTitle;
     await this.chunkRepo.remove(item);
     await this.blockchainService.recordBlock('ADMIN_KNOWLEDGE_DELETED', {
+      place: 'AI Command → Vedic Knowledge',
       actorEmail: adminEmail,
       chunkId: id,
       bookTitle: title,
+      changes: [{ field: 'knowledge', label: 'Deleted Note', before: title, after: 'DELETED' }],
       summary: `Deleted Vedic knowledge note "${title}"`,
     });
     return { deleted: true, id };

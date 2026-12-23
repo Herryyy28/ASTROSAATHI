@@ -14,7 +14,11 @@ import { AppConfigEntity } from '../database/entities/app_config.entity';
 import { FestivalItem } from '../database/entities/festival_item.entity';
 import { SubscriptionOrder } from '../database/entities/subscription_order.entity';
 import { ContentReport } from '../database/entities/content_report.entity';
-import { BlockchainService } from '../database/services/blockchain.service';
+import {
+  BlockchainService,
+  buildFieldDiffs,
+  formatDiffSummary,
+} from '../database/services/blockchain.service';
 
 export interface AdminActor {
   uid: string;
@@ -259,6 +263,128 @@ export class AdminService {
     };
   }
 
+  private inferPlaceFromAction(actionType: string): string {
+    if (actionType.startsWith('ADMIN_SESSION')) return 'Admin Panel Session';
+    if (actionType === 'ADMIN_USER_EDITED') return 'Users → Account Info';
+    if (actionType === 'ADMIN_USER_PROFILE_EDITED') return 'Users → Birth Profile';
+    if (actionType === 'ADMIN_FAMILY_PROFILE_EDITED') return 'Users → Family Profile';
+    if (actionType === 'ADMIN_USER_STATUS') return 'Users → Account Status';
+    if (actionType === 'ADMIN_USER_ROLE') return 'Users → Account Role';
+    if (actionType === 'ADMIN_USER_DELETED') return 'Users → Delete Account';
+    if (actionType === 'ADMIN_USER_CRM_UPDATED') return 'Users → CRM Notes & Tags';
+    if (actionType.includes('GRANT_PRO') || actionType.includes('REVOKE_PRO')) {
+      return 'Users → Membership / Pro';
+    }
+    if (actionType === 'ADMIN_APP_CONFIG') return 'App Controls';
+    if (actionType.startsWith('ADMIN_FESTIVAL')) return 'Festivals Manager';
+    if (actionType === 'ADMIN_AI_CONFIG') return 'AI Command Center';
+    if (actionType.startsWith('ADMIN_KNOWLEDGE')) return 'AI Command → Knowledge RAG';
+    if (actionType === 'ADMIN_PRICING_UPDATED') return 'Growth & Offers → Live Pricing';
+    if (actionType.startsWith('ADMIN_PROMO')) return 'Growth & Offers → Promo Codes';
+    if (actionType.startsWith('ADMIN_BANNER')) return 'Growth & Offers → Banners';
+    if (actionType.startsWith('ADMIN_NOTIFICATION')) return 'Growth & Offers → Push Broadcaster';
+    if (actionType === 'ADMIN_RECOVERY_TRIAL_GRANTED') return 'Growth & Offers → Checkout Recovery';
+    if (actionType === 'ADMIN_CONTENT_REPORT') return 'Moderation Queue';
+    if (actionType === 'ADMIN_FEEDBACK_STATUS') return 'Feedback Inbox';
+    if (actionType.includes('PAYMENT')) return 'Payments / Subscriptions';
+    if (actionType.includes('PROFILE')) return 'Mobile App → Birth Profile';
+    if (actionType.startsWith('USER_')) return 'Mobile App → User Account';
+    return 'System';
+  }
+
+  private summarizeUserAgent(ua: string): string {
+    const s = ua || '';
+    if (!s) return 'Unknown device';
+    const browser = /Edg\//.test(s)
+      ? 'Edge'
+      : /Chrome\//.test(s)
+        ? 'Chrome'
+        : /Firefox\//.test(s)
+          ? 'Firefox'
+          : /Safari\//.test(s)
+            ? 'Safari'
+            : 'Browser';
+    const os = /Android/.test(s)
+      ? 'Android'
+      : /iPhone|iPad/.test(s)
+        ? 'iOS'
+        : /Windows/.test(s)
+          ? 'Windows'
+          : /Mac OS/.test(s)
+            ? 'macOS'
+            : /Linux/.test(s)
+              ? 'Linux'
+              : 'Device';
+    return `${browser} · ${os}`;
+  }
+
+  private formatDuration(sec: number): string {
+    const s = Math.max(0, Math.round(sec || 0));
+    if (s < 60) return `${s}s`;
+    const mins = Math.floor(s / 60);
+    const rem = s % 60;
+    if (mins < 60) return rem > 0 ? `${mins}m ${rem}s` : `${mins}m`;
+    const hrs = Math.floor(mins / 60);
+    return `${hrs}h ${mins % 60}m`;
+  }
+
+  async recordAdminSessionEvent(
+    actor: AdminActor,
+    input: {
+      event?: string;
+      reason?: string;
+      tab?: string;
+      tabsVisited?: string[];
+      sessionDurationSec?: number;
+      pageUrl?: string;
+      ip?: string;
+      userAgent?: string;
+    },
+  ) {
+    const event =
+      String(input.event || 'ENTER').trim().toUpperCase() === 'EXIT'
+        ? 'EXIT'
+        : 'ENTER';
+    const reason = String(input.reason || (event === 'ENTER' ? 'DASHBOARD_OPEN' : 'LOGOUT'))
+      .trim()
+      .slice(0, 60);
+    const tab = String(input.tab || 'overview').trim().slice(0, 40);
+    const tabsVisited = Array.isArray(input.tabsVisited)
+      ? input.tabsVisited.map((t) => String(t).trim()).filter(Boolean).slice(0, 15)
+      : [];
+    const durationSec = Math.max(0, Math.round(Number(input.sessionDurationSec) || 0));
+    const device = this.summarizeUserAgent(input.userAgent || '');
+    const email = actor.email || actor.uid;
+
+    const actionType =
+      event === 'EXIT' ? 'ADMIN_SESSION_EXIT' : 'ADMIN_SESSION_ENTER';
+    const summary =
+      event === 'ENTER'
+        ? `Admin ${email} entered panel (${reason}) on ${device}`
+        : `Admin ${email} exited panel (${reason}) after ${this.formatDuration(durationSec)}${
+            tabsVisited.length ? ` · Visited: ${tabsVisited.join(', ')}` : ''
+          }`;
+
+    const block = await this.blockchainService.recordBlock(actionType, {
+      byAdminUid: actor.uid,
+      byAdminEmail: email,
+      place: 'Admin Panel Session',
+      event,
+      reason,
+      tab,
+      tabsVisited,
+      sessionDurationSec: durationSec,
+      sessionDurationLabel: this.formatDuration(durationSec),
+      device,
+      ip: String(input.ip || '').slice(0, 64),
+      userAgent: String(input.userAgent || '').slice(0, 240),
+      pageUrl: String(input.pageUrl || '').slice(0, 200),
+      summary,
+    });
+
+    return { success: true, blockIndex: block.blockIndex, actionType };
+  }
+
   private parseAuditBlock(b: AuditBlock) {
     let details: Record<string, any> = {};
     try {
@@ -293,6 +419,16 @@ export class AdminService {
         details.targetResource ||
         '',
     ).trim();
+
+    let changes: Array<{ field: string; label: string; before: unknown; after: unknown }> =
+      Array.isArray(details.changes) ? details.changes : [];
+    if (changes.length === 0 && details.before && details.after && typeof details.before === 'object' && typeof details.after === 'object') {
+      changes = buildFieldDiffs(details.before, details.after);
+    }
+
+    const place = String(
+      details.place || this.inferPlaceFromAction(b.actionType),
+    ).trim();
     const summary = String(
       details.summary ||
         details.note ||
@@ -303,9 +439,16 @@ export class AdminService {
       id: b.id,
       blockIndex: b.blockIndex,
       actionType: b.actionType,
+      isAdminAction: b.actionType.startsWith('ADMIN_'),
+      place,
       actor,
       target,
       summary,
+      changes,
+      device: String(details.device || ''),
+      ip: String(details.ip || ''),
+      sessionDurationLabel: String(details.sessionDurationLabel || ''),
+      tabsVisited: Array.isArray(details.tabsVisited) ? details.tabsVisited : [],
       details,
       dataPayload: b.dataPayload,
       hashShort: (b.hash || '').slice(0, 12),
@@ -318,7 +461,7 @@ export class AdminService {
     limit = 100,
     filters?: { actionType?: string; search?: string },
   ) {
-    const fetchLimit = Math.min(Math.max(limit * 3, 200), 600);
+    const fetchLimit = Math.min(Math.max(limit * 3, 250), 800);
     const [blocks, totalStored, chainIntegrity] = await Promise.all([
       this.auditRepo.find({
         order: { blockIndex: 'DESC' },
@@ -328,12 +471,24 @@ export class AdminService {
       this.blockchainService.verifyChainIntegrity(),
     ]);
 
+    const allParsed = blocks.map((b) => this.parseAuditBlock(b));
+    const lastEnter = allParsed.find((i) => i.actionType === 'ADMIN_SESSION_ENTER') || null;
+    const lastExit = allParsed.find((i) => i.actionType === 'ADMIN_SESSION_EXIT') || null;
+    const adminSessionsCount = allParsed.filter((i) => i.actionType.startsWith('ADMIN_SESSION')).length;
+    const adminChangesCount = allParsed.filter(
+      (i) => i.actionType.startsWith('ADMIN_') && !i.actionType.startsWith('ADMIN_SESSION'),
+    ).length;
+
     const actionFilter = (filters?.actionType || '').trim().toUpperCase();
     const search = (filters?.search || '').trim().toLowerCase();
 
-    let items = blocks.map((b) => this.parseAuditBlock(b));
+    let items = allParsed;
     if (actionFilter && actionFilter !== 'ALL') {
       items = items.filter((item) => {
+        if (actionFilter === 'ADMIN_SESSION') return item.actionType.startsWith('ADMIN_SESSION');
+        if (actionFilter === 'ADMIN_CHANGES') {
+          return item.actionType.startsWith('ADMIN_') && !item.actionType.startsWith('ADMIN_SESSION');
+        }
         if (actionFilter === 'ADMIN') return item.actionType.startsWith('ADMIN_');
         if (actionFilter === 'USER') return item.actionType.startsWith('USER_');
         if (actionFilter === 'PROFILE') return item.actionType.includes('PROFILE');
@@ -345,7 +500,16 @@ export class AdminService {
     }
     if (search) {
       items = items.filter((item) =>
-        [item.actionType, item.actor, item.target, item.summary, item.dataPayload]
+        [
+          item.actionType,
+          item.place,
+          item.actor,
+          item.target,
+          item.summary,
+          item.device,
+          item.ip,
+          item.dataPayload,
+        ]
           .join(' ')
           .toLowerCase()
           .includes(search),
@@ -358,6 +522,28 @@ export class AdminService {
       filteredTotal: items.length,
       totalStored,
       chainIntegrity,
+      adminSummary: {
+        lastEnter: lastEnter
+          ? {
+              actor: lastEnter.actor,
+              timestamp: lastEnter.timestamp,
+              device: lastEnter.device,
+              ip: lastEnter.ip,
+              reason: lastEnter.details?.reason || '',
+            }
+          : null,
+        lastExit: lastExit
+          ? {
+              actor: lastExit.actor,
+              timestamp: lastExit.timestamp,
+              duration: lastExit.sessionDurationLabel,
+              reason: lastExit.details?.reason || '',
+              tabsVisited: lastExit.tabsVisited,
+            }
+          : null,
+        adminSessionsCount,
+        adminChangesCount,
+      },
       items: sliced,
     };
   }
@@ -604,14 +790,27 @@ export class AdminService {
       adminTags: user.adminTags || '',
     };
 
+    const changes = buildFieldDiffs(before, after, {
+      displayName: 'Name',
+      email: 'Email',
+      phoneNumber: 'Mobile',
+      authProvider: 'Provider',
+      adminTags: 'CRM Tags',
+    });
+
     await this.blockchainService.recordBlock('ADMIN_USER_EDITED', {
+      place: 'Users → Account Info',
       targetUserId: user.id,
       targetEmail: user.email || '',
       byAdminUid: actor.uid,
       byAdminEmail: actor.email || actor.uid,
       before,
       after,
-      summary: `Edited user "${user.displayName || user.email || user.id}"`,
+      changes,
+      summary: formatDiffSummary(
+        changes,
+        `Edited user "${user.displayName || user.email || user.id}"`,
+      ),
     });
 
     return this.getUserDetail(id);
@@ -705,22 +904,36 @@ export class AdminService {
     }
 
     const saved = await this.profileRepo.save(profile);
+    const afterProfile = {
+      name: saved.name,
+      dob: saved.dob,
+      birthTime: saved.birthTime,
+      birthCity: saved.birthCity || '',
+      birthTimeZone: saved.birthTimeZone,
+      language: saved.language || 'en',
+    };
+    const changes = buildFieldDiffs(before || {}, afterProfile, {
+      name: 'Profile Name',
+      dob: 'DOB',
+      birthTime: 'Birth Time',
+      birthCity: 'Birth City',
+      birthTimeZone: 'Timezone',
+      language: 'Language',
+    });
     await this.blockchainService.recordBlock('ADMIN_USER_PROFILE_EDITED', {
+      place: 'Users → Birth Profile',
       targetUserId: user.id,
       targetEmail: user.email || '',
       profileId: saved.id,
       byAdminUid: actor.uid,
       byAdminEmail: actor.email || actor.uid,
       before,
-      after: {
-        name: saved.name,
-        dob: saved.dob,
-        birthTime: saved.birthTime,
-        birthCity: saved.birthCity || '',
-        birthTimeZone: saved.birthTimeZone,
-        language: saved.language || 'en',
-      },
-      summary: `Edited birth profile for ${saved.name}${saved.birthCity ? ` (${saved.birthCity})` : ''}`,
+      after: afterProfile,
+      changes,
+      summary: formatDiffSummary(
+        changes,
+        `Edited birth profile for ${saved.name}${saved.birthCity ? ` (${saved.birthCity})` : ''}`,
+      ),
     });
 
     return this.getUserDetail(userId);
@@ -779,20 +992,33 @@ export class AdminService {
     }
 
     await this.birthProfileRepo.save(bp);
+    const afterFamily = {
+      name: bp.name,
+      relationship: bp.relationship,
+      dob: bp.dob,
+      birthTime: bp.birthTime,
+      birthPlace: bp.birthPlace,
+    };
+    const changes = buildFieldDiffs(before, afterFamily, {
+      name: 'Name',
+      relationship: 'Relation',
+      dob: 'DOB',
+      birthTime: 'Birth Time',
+      birthPlace: 'Birth Place',
+    });
     await this.blockchainService.recordBlock('ADMIN_FAMILY_PROFILE_EDITED', {
+      place: 'Users → Family Profile',
       targetUserId: userId,
       profileId: bp.id,
       byAdminUid: actor.uid,
       byAdminEmail: actor.email || actor.uid,
       before,
-      after: {
-        name: bp.name,
-        relationship: bp.relationship,
-        dob: bp.dob,
-        birthTime: bp.birthTime,
-        birthPlace: bp.birthPlace,
-      },
-      summary: `Edited family profile "${bp.name}" (${bp.relationship})`,
+      after: afterFamily,
+      changes,
+      summary: formatDiffSummary(
+        changes,
+        `Edited family profile "${bp.name}" (${bp.relationship})`,
+      ),
     });
 
     return this.getUserDetail(userId);
@@ -815,12 +1041,14 @@ export class AdminService {
     user.status = normalized;
     await this.userRepo.save(user);
     await this.blockchainService.recordBlock('ADMIN_USER_STATUS', {
+      place: 'Users → Account Status',
       targetUserId: user.id,
       targetEmail: user.email || '',
       previousStatus: previous,
       status: normalized,
       byAdminUid: adminUid,
       byAdminEmail: adminEmail,
+      changes: [{ field: 'status', label: 'Status', before: previous, after: normalized }],
       summary: `Changed status of ${user.displayName || user.email || user.id}: ${previous} → ${normalized}`,
     });
     return { success: true, id: user.id, status: user.status };
@@ -843,12 +1071,14 @@ export class AdminService {
     user.role = normalized;
     await this.userRepo.save(user);
     await this.blockchainService.recordBlock('ADMIN_USER_ROLE', {
+      place: 'Users → Account Role',
       targetUserId: user.id,
       targetEmail: user.email || '',
       previousRole: previous,
       role: normalized,
       byAdminUid: adminUid,
       byAdminEmail: adminEmail,
+      changes: [{ field: 'role', label: 'Role', before: previous, after: normalized }],
       summary: `Changed role of ${user.displayName || user.email || user.id}: ${previous} → ${normalized}`,
     });
     return { success: true, id: user.id, role: user.role };
@@ -873,11 +1103,20 @@ export class AdminService {
     }
     await this.userRepo.remove(user);
     await this.blockchainService.recordBlock('ADMIN_USER_DELETED', {
+      place: 'Users → Delete Account',
       deletedUserId: id,
       deletedEmail,
       deletedName,
       byAdminUid: adminUid,
       byAdminEmail: adminEmail,
+      changes: [
+        {
+          field: 'account',
+          label: 'Deleted User',
+          before: deletedName || deletedEmail || id,
+          after: 'DELETED',
+        },
+      ],
       summary: `Deleted user "${deletedName || deletedEmail || id}" & associated data`,
     });
     return { success: true, deletedId: id };
@@ -964,6 +1203,15 @@ export class AdminService {
     const adminUid = typeof actor === 'string' ? actor : actor.uid;
     const adminEmail = typeof actor === 'string' ? actor : actor.email || actor.uid;
     const cfg = await this.getAppConfig();
+    const beforeCfg = {
+      maintenanceEnabled: Boolean(cfg.maintenanceEnabled),
+      maintenanceMessage: cfg.maintenanceMessage || '',
+      bannerEnabled: Boolean(cfg.bannerEnabled),
+      bannerTitle: cfg.bannerTitle || '',
+      bannerBody: cfg.bannerBody || '',
+      minAppVersion: cfg.minAppVersion || '1.0.0',
+      aiChatEnabled: Boolean(cfg.aiChatEnabled),
+    };
     if (typeof input.maintenanceEnabled === 'boolean') {
       cfg.maintenanceEnabled = input.maintenanceEnabled;
     }
@@ -987,17 +1235,38 @@ export class AdminService {
     }
     cfg.updatedBy = adminEmail;
     await this.appConfigRepo.save(cfg);
+
+    const afterCfg = {
+      maintenanceEnabled: Boolean(cfg.maintenanceEnabled),
+      maintenanceMessage: cfg.maintenanceMessage || '',
+      bannerEnabled: Boolean(cfg.bannerEnabled),
+      bannerTitle: cfg.bannerTitle || '',
+      bannerBody: cfg.bannerBody || '',
+      minAppVersion: cfg.minAppVersion || '1.0.0',
+      aiChatEnabled: Boolean(cfg.aiChatEnabled),
+    };
+    const changes = buildFieldDiffs(beforeCfg, afterCfg, {
+      maintenanceEnabled: 'Maintenance Mode',
+      maintenanceMessage: 'Maintenance Message',
+      bannerEnabled: 'Banner Enabled',
+      bannerTitle: 'Banner Title',
+      bannerBody: 'Banner Body',
+      minAppVersion: 'Min App Version',
+      aiChatEnabled: 'AI Chat Flag',
+    });
+
     await this.blockchainService.recordBlock('ADMIN_APP_CONFIG', {
-      maintenanceEnabled: cfg.maintenanceEnabled,
-      maintenanceMessage: cfg.maintenanceMessage,
-      bannerEnabled: cfg.bannerEnabled,
-      bannerTitle: cfg.bannerTitle,
-      bannerBody: cfg.bannerBody,
-      minAppVersion: cfg.minAppVersion,
-      aiChatEnabled: cfg.aiChatEnabled,
+      place: 'App Controls',
+      ...afterCfg,
+      before: beforeCfg,
+      after: afterCfg,
+      changes,
       byAdminUid: adminUid,
       byAdminEmail: adminEmail,
-      summary: `Updated live app config (banner=${cfg.bannerEnabled}, maint=${cfg.maintenanceEnabled}, minVer=${cfg.minAppVersion})`,
+      summary: formatDiffSummary(
+        changes,
+        `Updated live app config (banner=${cfg.bannerEnabled}, maint=${cfg.maintenanceEnabled}, minVer=${cfg.minAppVersion})`,
+      ),
     });
     return cfg;
   }
@@ -1063,12 +1332,16 @@ export class AdminService {
     });
     await this.festivalRepo.save(item);
     await this.blockchainService.recordBlock('ADMIN_FESTIVAL_ADD', {
+      place: 'Festivals Manager',
       festivalId: item.id,
       date: item.date,
       titleEn: item.titleEn,
       kind: item.kind,
       byAdminUid: adminUid,
       byAdminEmail: adminEmail,
+      changes: [
+        { field: 'festival', label: 'Added Festival', before: '', after: `${item.titleEn} (${item.date})` },
+      ],
       summary: `Added festival "${item.titleEn}" (${item.date})`,
     });
     return { success: true, item };
@@ -1135,10 +1408,12 @@ export class AdminService {
     if (!item) throw new NotFoundException('Festival not found');
     await this.festivalRepo.remove(item);
     await this.blockchainService.recordBlock('ADMIN_FESTIVAL_DELETE', {
+      place: 'Festivals Manager',
       festivalId: id,
       titleEn: item.titleEn,
       byAdminUid: adminUid,
       byAdminEmail: adminEmail,
+      changes: [{ field: 'festival', label: 'Deleted Festival', before: item.titleEn, after: 'DELETED' }],
       summary: `Deleted festival "${item.titleEn}"`,
     });
     return { success: true, deletedId: id };
@@ -1160,6 +1435,14 @@ export class AdminService {
     const adminEmail = typeof actor === 'string' ? actor : actor.email || actor.uid;
     const item = await this.festivalRepo.findOne({ where: { id } });
     if (!item) throw new NotFoundException('Festival not found');
+    const beforeFest = {
+      date: item.date,
+      kind: item.kind,
+      titleEn: item.titleEn,
+      titleHi: item.titleHi || '',
+      titleGu: item.titleGu || '',
+      description: item.description || '',
+    };
     if (input.date && /^\d{4}-\d{2}-\d{2}$/.test(input.date.trim())) {
       item.date = input.date.trim();
     }
@@ -1176,13 +1459,36 @@ export class AdminService {
       if (['FESTIVAL', 'VRAT', 'EKADASHI', 'ECLIPSE'].includes(k)) item.kind = k;
     }
     await this.festivalRepo.save(item);
+    const afterFest = {
+      date: item.date,
+      kind: item.kind,
+      titleEn: item.titleEn,
+      titleHi: item.titleHi || '',
+      titleGu: item.titleGu || '',
+      description: item.description || '',
+    };
+    const changes = buildFieldDiffs(beforeFest, afterFest, {
+      date: 'Date',
+      kind: 'Type',
+      titleEn: 'Title (EN)',
+      titleHi: 'Title (HI)',
+      titleGu: 'Title (GU)',
+      description: 'Note',
+    });
     await this.blockchainService.recordBlock('ADMIN_FESTIVAL_UPDATE', {
+      place: 'Festivals Manager',
       festivalId: id,
       titleEn: item.titleEn,
       date: item.date,
       byAdminUid: adminUid,
       byAdminEmail: adminEmail,
-      summary: `Updated festival "${item.titleEn}" (${item.date})`,
+      before: beforeFest,
+      after: afterFest,
+      changes,
+      summary: formatDiffSummary(
+        changes,
+        `Updated festival "${item.titleEn}" (${item.date})`,
+      ),
     });
     return { success: true, item };
   }
@@ -1249,12 +1555,14 @@ export class AdminService {
     });
     await this.orderRepo.save(order);
     await this.blockchainService.recordBlock('ADMIN_GRANT_PRO', {
+      place: 'Users → Membership / Pro',
       targetUserId: user.id,
       targetEmail: user.email || '',
       days,
       validUntil: validUntil.toISOString(),
       byAdminUid: adminUid,
       byAdminEmail: adminEmail,
+      changes: [{ field: 'proPass', label: 'Pro Pass', before: 'Free / Expired', after: `${days}d Pro` }],
       summary: `Granted ${days}-day Pro pass to ${user.displayName || user.email || user.id}`,
     });
     return { success: true, order };
@@ -1278,11 +1586,13 @@ export class AdminService {
       }
     }
     await this.blockchainService.recordBlock('ADMIN_REVOKE_PRO', {
+      place: 'Users → Membership / Pro',
       targetUserId: user.id,
       targetEmail: user.email || '',
       revoked,
       byAdminUid: adminUid,
       byAdminEmail: adminEmail,
+      changes: [{ field: 'proPass', label: 'Pro Pass', before: `${revoked} active pass(es)`, after: 'REVOKED' }],
       summary: `Revoked Pro pass (${revoked} active pass(es)) for ${user.displayName || user.email || user.id}`,
     });
     return { success: true, revoked };
@@ -1401,14 +1711,18 @@ export class AdminService {
     }
     const item = await this.reportRepo.findOne({ where: { id } });
     if (!item) throw new NotFoundException('Report not found');
+    const prevStatus = item.status || 'OPEN';
     item.status = norm;
     await this.reportRepo.save(item);
     await this.blockchainService.recordBlock('ADMIN_CONTENT_REPORT', {
+      place: 'Moderation Queue',
       reportId: id,
+      previousStatus: prevStatus,
       status: norm,
       byAdminUid: adminUid,
       byAdminEmail: adminEmail,
-      summary: `Marked content report ${id.slice(0, 8)} → ${norm}`,
+      changes: [{ field: 'status', label: 'Report Status', before: prevStatus, after: norm }],
+      summary: `Content report ${id.slice(0, 8)}: ${prevStatus} → ${norm}`,
     });
     return { success: true, id: item.id, status: item.status };
   }
@@ -1473,14 +1787,18 @@ export class AdminService {
     }
     const item = await this.feedbackRepo.findOne({ where: { id } });
     if (!item) throw new NotFoundException('Feedback item not found');
+    const prevStatus = item.status || 'OPEN';
     item.status = norm;
     await this.feedbackRepo.save(item);
     await this.blockchainService.recordBlock('ADMIN_FEEDBACK_STATUS', {
+      place: 'Feedback Inbox',
       feedbackId: item.id,
+      previousStatus: prevStatus,
       status: norm,
       byAdminUid: adminUid,
       byAdminEmail: adminEmail,
-      summary: `Marked feedback ${item.id.slice(0, 8)} (${item.category}) → ${norm}`,
+      changes: [{ field: 'status', label: 'Feedback Status', before: prevStatus, after: norm }],
+      summary: `Feedback ${item.id.slice(0, 8)} (${item.category}): ${prevStatus} → ${norm}`,
     });
     return { success: true, id: item.id, status: item.status };
   }

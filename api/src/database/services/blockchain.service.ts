@@ -4,6 +4,55 @@ import { Repository } from 'typeorm';
 import { AuditBlock } from '../entities/audit_block.entity';
 import * as crypto from 'crypto';
 
+export interface AuditFieldChange {
+  field: string;
+  label: string;
+  before: unknown;
+  after: unknown;
+}
+
+export function buildFieldDiffs(
+  before: Record<string, any> | null | undefined,
+  after: Record<string, any> | null | undefined,
+  labels: Record<string, string> = {},
+): AuditFieldChange[] {
+  const b = before || {};
+  const a = after || {};
+  const keys = Array.from(new Set([...Object.keys(b), ...Object.keys(a)]));
+  const changes: AuditFieldChange[] = [];
+  for (const k of keys) {
+    const prev = b[k] === undefined || b[k] === null ? '' : b[k];
+    const next = a[k] === undefined || a[k] === null ? '' : a[k];
+    const prevNorm = typeof prev === 'object' ? JSON.stringify(prev) : String(prev);
+    const nextNorm = typeof next === 'object' ? JSON.stringify(next) : String(next);
+    if (prevNorm !== nextNorm) {
+      changes.push({
+        field: k,
+        label: labels[k] || k,
+        before: prev,
+        after: next,
+      });
+    }
+  }
+  return changes;
+}
+
+export function formatDiffSummary(
+  changes: AuditFieldChange[],
+  fallback: string,
+): string {
+  if (!changes || changes.length === 0) return fallback;
+  const parts = changes.slice(0, 4).map((c) => {
+    const bStr = String(c.before ?? '').trim() || 'empty';
+    const aStr = String(c.after ?? '').trim() || 'empty';
+    const shortB = bStr.length > 28 ? `${bStr.slice(0, 25)}...` : bStr;
+    const shortA = aStr.length > 28 ? `${aStr.slice(0, 25)}...` : aStr;
+    return `${c.label}: ${shortB} → ${shortA}`;
+  });
+  const suffix = changes.length > 4 ? ` (+${changes.length - 4} more)` : '';
+  return `${parts.join(' · ')}${suffix}`;
+}
+
 @Injectable()
 export class BlockchainService {
   constructor(
@@ -58,7 +107,11 @@ export class BlockchainService {
   }
 
   /// Verifies the full chain integrity from Genesis block to latest block
-  async verifyChainIntegrity(): Promise<{ isValid: boolean; brokenAtBlockIndex?: number }> {
+  async verifyChainIntegrity(): Promise<{
+    isValid: boolean;
+    totalBlocks: number;
+    brokenAtBlockIndex?: number;
+  }> {
     const blocks = await this.auditRepo.find({
       order: { blockIndex: 'ASC' },
     });
@@ -77,19 +130,27 @@ export class BlockchainService {
       );
 
       if (current.hash !== recalculated) {
-        return { isValid: false, brokenAtBlockIndex: current.blockIndex };
+        return {
+          isValid: false,
+          totalBlocks: blocks.length,
+          brokenAtBlockIndex: current.blockIndex,
+        };
       }
 
       // Check pointer link to previous block
       if (i > 0) {
         const previous = blocks[i - 1];
         if (current.previousHash !== previous.hash) {
-          return { isValid: false, brokenAtBlockIndex: current.blockIndex };
+          return {
+            isValid: false,
+            totalBlocks: blocks.length,
+            brokenAtBlockIndex: current.blockIndex,
+          };
         }
       }
     }
 
-    return { isValid: true };
+    return { isValid: true, totalBlocks: blocks.length };
   }
 
   /// Fetch all recorded blocks for developer/admin inspection
