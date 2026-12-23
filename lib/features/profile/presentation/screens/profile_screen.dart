@@ -55,15 +55,37 @@ class ProfileScreen extends ConsumerWidget {
       },
       orElse: () => 'Vedic birth chart profile',
     );
+    final canPop = Navigator.canPop(context);
     return Material(
       color: AppColors.backgroundLight,
       child: SafeArea(
-        bottom: false,
+        bottom: canPop,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
           children: [
-            const AstroPrimaryHeader(
-              padding: EdgeInsets.fromLTRB(0, 18, 0, 12),
+            if (canPop)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: IconButton(
+                    tooltip: 'Back',
+                    onPressed: () => Navigator.maybePop(context),
+                    icon: const Icon(
+                      Icons.arrow_back_ios_new_rounded,
+                      size: 18,
+                      color: AppColors.primaryLightMode,
+                    ),
+                    style: IconButton.styleFrom(
+                      backgroundColor: AppColors.surfaceLight,
+                      side: const BorderSide(color: AppColors.borderLight),
+                      minimumSize: const Size(44, 44),
+                    ),
+                  ),
+                ),
+              ),
+            AstroPrimaryHeader(
+              padding: EdgeInsets.fromLTRB(0, canPop ? 8 : 18, 0, 12),
               eyebrow: 'Your cosmic identity',
               title: 'Profile',
               subtitle: 'Birth details, preferences and membership',
