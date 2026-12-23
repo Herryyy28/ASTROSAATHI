@@ -43,6 +43,13 @@ export class UsersController {
     return { success: true, data: profile };
   }
 
+  /// Full account snapshot (user info + primary profile + family birth profiles) for two-way app sync
+  @Get('me')
+  async getFullAccount(@Req() req: any) {
+    const data = await this.usersService.getFullAccountState(req.user.uid);
+    return { success: true, ...data };
+  }
+
   /// Play Store compliant self-service account & data deletion
   @Delete('me')
   async deleteMyAccount(@Req() req: any) {

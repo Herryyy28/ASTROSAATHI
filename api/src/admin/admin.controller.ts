@@ -65,9 +65,13 @@ export class AdminController {
   /// Recent audit/activity log entries
   @Get('activity')
   @UseGuards(AuthGuard, AdminGuard)
-  async getActivity(@Query('limit') limit?: string) {
-    const parsedLimit = Math.min(Math.max(parseInt(limit || '50', 10) || 50, 1), 200);
-    return this.adminService.getRecentActivity(parsedLimit);
+  async getActivity(
+    @Query('limit') limit?: string,
+    @Query('actionType') actionType?: string,
+    @Query('search') search?: string,
+  ) {
+    const parsedLimit = Math.min(Math.max(parseInt(limit || '100', 10) || 100, 1), 250);
+    return this.adminService.getRecentActivity(parsedLimit, { actionType, search });
   }
 
   /// Filtered user list JSON API
@@ -80,6 +84,7 @@ export class AdminController {
     @Query('language') language?: string,
     @Query('hasProfile') hasProfile?: string,
     @Query('city') city?: string,
+    @Query('plan') plan?: string,
   ) {
     return this.adminService.listUsers({
       search,
@@ -88,14 +93,73 @@ export class AdminController {
       language,
       hasProfile,
       city,
+      plan,
     });
   }
 
-  /// Full user detail + saved birth profiles for the User Detail Drawer
+  /// Full user detail + saved birth profiles + subscriptions + recent logs
   @Get('users/:id')
   @UseGuards(AuthGuard, AdminGuard)
   async getUserDetail(@Param('id') id: string) {
     return this.adminService.getUserDetail(id);
+  }
+
+  /// Edit core user account fields directly from Admin Panel
+  @Patch('users/:id')
+  @UseGuards(AuthGuard, AdminGuard)
+  async updateUserDetails(
+    @Req() req: any,
+    @Param('id') id: string,
+    @Body() body: any,
+  ) {
+    return this.adminService.updateUserDetails(id, body || {}, {
+      uid: req.user.uid,
+      email: req.user.email,
+    });
+  }
+
+  /// Create primary birth profile from Admin Panel
+  @Post('users/:id/profiles')
+  @UseGuards(AuthGuard, AdminGuard)
+  async createUserProfileByAdmin(
+    @Req() req: any,
+    @Param('id') id: string,
+    @Body() body: any,
+  ) {
+    return this.adminService.upsertUserProfileByAdmin(id, null, body || {}, {
+      uid: req.user.uid,
+      email: req.user.email,
+    });
+  }
+
+  /// Edit primary birth profile from Admin Panel
+  @Patch('users/:id/profiles/:profileId')
+  @UseGuards(AuthGuard, AdminGuard)
+  async updateUserProfileByAdmin(
+    @Req() req: any,
+    @Param('id') id: string,
+    @Param('profileId') profileId: string,
+    @Body() body: any,
+  ) {
+    return this.adminService.upsertUserProfileByAdmin(id, profileId, body || {}, {
+      uid: req.user.uid,
+      email: req.user.email,
+    });
+  }
+
+  /// Edit saved family birth profile from Admin Panel
+  @Patch('users/:id/birth-profiles/:bpId')
+  @UseGuards(AuthGuard, AdminGuard)
+  async updateFamilyProfileByAdmin(
+    @Req() req: any,
+    @Param('id') id: string,
+    @Param('bpId') bpId: string,
+    @Body() body: any,
+  ) {
+    return this.adminService.updateFamilyProfileByAdmin(id, bpId, body || {}, {
+      uid: req.user.uid,
+      email: req.user.email,
+    });
   }
 
   /// Suspend / reactivate a user account
@@ -106,7 +170,10 @@ export class AdminController {
     @Param('id') id: string,
     @Body() body: { status: string },
   ) {
-    return this.adminService.updateUserStatus(id, body?.status, req.user.uid);
+    return this.adminService.updateUserStatus(id, body?.status, {
+      uid: req.user.uid,
+      email: req.user.email,
+    });
   }
 
   /// Switch user role (USER <-> ADMIN)
@@ -117,14 +184,20 @@ export class AdminController {
     @Param('id') id: string,
     @Body() body: { role: string },
   ) {
-    return this.adminService.updateUserRole(id, body?.role, req.user.uid);
+    return this.adminService.updateUserRole(id, body?.role, {
+      uid: req.user.uid,
+      email: req.user.email,
+    });
   }
 
   /// Delete user and their associated profiles (Play Store compliance)
   @Delete('users/:id')
   @UseGuards(AuthGuard, AdminGuard)
   async deleteUser(@Req() req: any, @Param('id') id: string) {
-    return this.adminService.deleteUser(id, req.user.uid);
+    return this.adminService.deleteUser(id, {
+      uid: req.user.uid,
+      email: req.user.email,
+    });
   }
 
   /// Feedback & Request-a-City inbox
@@ -141,14 +214,20 @@ export class AdminController {
     @Param('id') id: string,
     @Body() body: { status: string },
   ) {
-    return this.adminService.updateFeedbackStatus(id, body?.status, req.user.uid);
+    return this.adminService.updateFeedbackStatus(id, body?.status, {
+      uid: req.user.uid,
+      email: req.user.email,
+    });
   }
 
   /// Remote App Config & Festival/Maintenance Banner controls
   @Put('app-config')
   @UseGuards(AuthGuard, AdminGuard)
   async updateAppConfig(@Req() req: any, @Body() body: any) {
-    return this.adminService.updateAppConfig(body || {}, req.user.uid);
+    return this.adminService.updateAppConfig(body || {}, {
+      uid: req.user.uid,
+      email: req.user.email,
+    });
   }
 
   /// Banner / Config history log (reusable announcements)
@@ -181,13 +260,19 @@ export class AdminController {
     @Param('id') id: string,
     @Body() body: { days?: number },
   ) {
-    return this.adminService.grantProPass(id, body?.days ?? 30, req.user.uid);
+    return this.adminService.grantProPass(id, body?.days ?? 30, {
+      uid: req.user.uid,
+      email: req.user.email,
+    });
   }
 
   @Delete('users/:id/revoke-pro')
   @UseGuards(AuthGuard, AdminGuard)
   async revokePro(@Req() req: any, @Param('id') id: string) {
-    return this.adminService.revokeProPass(id, req.user.uid);
+    return this.adminService.revokeProPass(id, {
+      uid: req.user.uid,
+      email: req.user.email,
+    });
   }
 
   /// AI / Content Safety Moderation Queue (Play Store AI policy)
@@ -207,7 +292,7 @@ export class AdminController {
     return this.adminService.updateContentReportStatus(
       id,
       body?.status,
-      req.user.uid,
+      { uid: req.user.uid, email: req.user.email },
     );
   }
 
@@ -215,7 +300,10 @@ export class AdminController {
   @Post('festivals')
   @UseGuards(AuthGuard, AdminGuard)
   async createFestival(@Req() req: any, @Body() body: any) {
-    return this.adminService.createFestival(body || {}, req.user.uid);
+    return this.adminService.createFestival(body || {}, {
+      uid: req.user.uid,
+      email: req.user.email,
+    });
   }
 
   @Patch('festivals/:id')
@@ -225,19 +313,25 @@ export class AdminController {
     @Param('id') id: string,
     @Body() body: any,
   ) {
-    return this.adminService.updateFestival(id, body || {}, req.user.uid);
+    return this.adminService.updateFestival(id, body || {}, {
+      uid: req.user.uid,
+      email: req.user.email,
+    });
   }
 
   @Post('festivals/seed-2027')
   @UseGuards(AuthGuard, AdminGuard)
   async seedFestivals2027(@Req() req: any) {
-    return this.adminService.seedFestivals2027(req.user.uid);
+    return this.adminService.seedFestivals2027(req.user.email || req.user.uid);
   }
 
   @Delete('festivals/:id')
   @UseGuards(AuthGuard, AdminGuard)
   async deleteFestival(@Req() req: any, @Param('id') id: string) {
-    return this.adminService.deleteFestival(id, req.user.uid);
+    return this.adminService.deleteFestival(id, {
+      uid: req.user.uid,
+      email: req.user.email,
+    });
   }
 
   /// Safe CSV export of registered users

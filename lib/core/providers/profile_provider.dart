@@ -178,11 +178,15 @@ class ProfilesNotifier extends StateNotifier<List<BirthProfileData>> {
     }
   }
 
-  Future<void> _persist() async {
+  Future<void> _persist({String? editTimestampIso}) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
       _profilesKey,
       jsonEncode(state.map((p) => p.toJson()).toList()),
+    );
+    await prefs.setString(
+      'last_local_profile_edit_at',
+      editTimestampIso ?? DateTime.now().toUtc().toIso8601String(),
     );
     final primary = state.where((profile) => profile.isPrimary).firstOrNull;
     if (primary != null) {
@@ -289,10 +293,168 @@ class ProfilesNotifier extends StateNotifier<List<BirthProfileData>> {
     await _persist();
   }
 
+  Future<void> replaceProfileId(String oldId, String newId) async {
+    if (oldId == newId || newId.isEmpty) return;
+    if (!state.any((p) => p.id == oldId)) return;
+    state = [
+      for (final p in state)
+        if (p.id == oldId) p.copyWith(id: newId) else p,
+    ];
+    await _persist(editTimestampIso: null);
+  }
+
+  static String _serverTimeToDisplay(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return '12:00 PM';
+    if (RegExp(r'(AM|PM)$', caseSensitive: false).hasMatch(trimmed)) {
+      return trimmed;
+    }
+    final m = RegExp(r'^(\d{1,2}):(\d{2})(?::\d{2})?$').firstMatch(trimmed);
+    if (m == null) return trimmed;
+    var h = int.tryParse(m.group(1)!) ?? 12;
+    final min = m.group(2)!;
+    final period = h >= 12 ? 'PM' : 'AM';
+    if (h == 0) {
+      h = 12;
+    } else if (h > 12) {
+      h -= 12;
+    }
+    return '${h.toString().padLeft(2, '0')}:$min $period';
+  }
+
+  /// Applies server-side primary profile & family profiles (e.g. edited in Admin
+  /// Panel or synced across devices) without overwriting newer local offline edits.
+  Future<bool> hydrateFromServer({
+    Map<String, dynamic>? primaryProfile,
+    List<Map<String, dynamic>>? familyProfiles,
+    String? fallbackName,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    final localIso = prefs.getString('last_local_profile_edit_at');
+    final localDt = localIso != null ? DateTime.tryParse(localIso)?.toUtc() : null;
+
+    var next = [...state];
+    var changed = false;
+    var appliedPrimary = false;
+    String? appliedTimestamp;
+
+    if (primaryProfile != null && primaryProfile.isNotEmpty) {
+      final serverIso = primaryProfile['updatedAt']?.toString();
+      final serverDt = serverIso != null ? DateTime.tryParse(serverIso)?.toUtc() : null;
+      final existingIdx = next.indexWhere((p) => p.isPrimary || p.id == 'primary');
+      final existing = existingIdx >= 0 ? next[existingIdx] : null;
+      final shouldApply =
+          existing == null ||
+          existing.dob.isEmpty ||
+          localDt == null ||
+          (serverDt != null && serverDt.isAfter(localDt.add(const Duration(seconds: 2))));
+
+      if (shouldApply) {
+        final rawDob = (primaryProfile['dob']?.toString() ?? '').trim();
+        final cleanDob = rawDob.length >= 10 ? rawDob.substring(0, 10) : rawDob;
+        final rawWeights = primaryProfile['focusWeights'];
+        final focusList = <String>[];
+        if (rawWeights is Map) {
+          for (final entry in rawWeights.entries) {
+            if ((entry.value is num && (entry.value as num) > 0) ||
+                entry.value == true) {
+              focusList.add(entry.key.toString());
+            }
+          }
+        }
+        final updatedPrimary = BirthProfileData(
+          id: existing?.id ?? 'primary',
+          name: (primaryProfile['name']?.toString().trim().isNotEmpty ?? false)
+              ? primaryProfile['name'].toString().trim()
+              : (existing?.name.isNotEmpty == true ? existing!.name : (fallbackName ?? '')),
+          relationship: existing?.relationship ?? 'Self',
+          gender: existing?.gender ?? 'Not specified',
+          dob: cleanDob.isNotEmpty ? cleanDob : (existing?.dob ?? ''),
+          birthTime: _serverTimeToDisplay(
+            primaryProfile['birthTime']?.toString() ?? existing?.birthTime ?? '12:00',
+          ),
+          birthTimeUnknown: existing?.birthTimeUnknown ?? false,
+          birthPlace: (primaryProfile['birthCity']?.toString().trim().isNotEmpty ?? false)
+              ? primaryProfile['birthCity'].toString().trim()
+              : (existing?.birthPlace ?? ''),
+          latitude: (primaryProfile['birthLatitude'] as num?)?.toDouble() ??
+              (existing?.latitude ?? 28.6139),
+          longitude: (primaryProfile['birthLongitude'] as num?)?.toDouble() ??
+              (existing?.longitude ?? 77.2090),
+          timezone: (primaryProfile['birthTimeZone']?.toString().trim().isNotEmpty ?? false)
+              ? primaryProfile['birthTimeZone'].toString().trim()
+              : (existing?.timezone ?? '5.5'),
+          focusAreas: focusList.isNotEmpty ? focusList : (existing?.focusAreas ?? const []),
+          isPrimary: true,
+        );
+        if (existingIdx >= 0) {
+          next[existingIdx] = updatedPrimary;
+        } else {
+          next = [updatedPrimary, ...next];
+        }
+        changed = true;
+        appliedPrimary = true;
+        appliedTimestamp = serverDt?.toIso8601String();
+      }
+    }
+
+    if (familyProfiles != null && familyProfiles.isNotEmpty) {
+      final serverById = <String, BirthProfileData>{};
+      for (final raw in familyProfiles) {
+        final sid = raw['id']?.toString() ?? '';
+        if (sid.isEmpty) continue;
+        final dobRaw = (raw['dob']?.toString() ?? '').trim();
+        serverById[sid] = BirthProfileData(
+          id: sid,
+          name: (raw['name']?.toString() ?? '').trim(),
+          relationship: (raw['relationship']?.toString() ?? raw['relation']?.toString() ?? 'Family').trim(),
+          dob: dobRaw.length >= 10 ? dobRaw.substring(0, 10) : dobRaw,
+          birthTime: _serverTimeToDisplay(raw['birthTime']?.toString() ?? '12:00'),
+          birthPlace: (raw['birthPlace']?.toString() ?? '').trim(),
+          latitude: (raw['latitude'] as num?)?.toDouble() ?? 28.6139,
+          longitude: (raw['longitude'] as num?)?.toDouble() ?? 77.2090,
+          timezone: (raw['timezone']?.toString() ?? '5.5').trim(),
+          isPrimary: false,
+        );
+      }
+      if (serverById.isNotEmpty) {
+        final primaryEntry = next.where((p) => p.isPrimary).firstOrNull;
+        final mergedFamily = <BirthProfileData>[];
+        for (final entry in serverById.values) {
+          if (primaryEntry != null &&
+              entry.name.toLowerCase() == primaryEntry.name.toLowerCase() &&
+              entry.relationship.toLowerCase() == 'self') {
+            continue;
+          }
+          mergedFamily.add(entry);
+        }
+        // Preserve any purely local unsynced entries if offline
+        final localExtra = next.where(
+          (p) => !p.isPrimary && !serverById.containsKey(p.id) && RegExp(r'^\d+$').hasMatch(p.id),
+        );
+        next = [
+          ?primaryEntry,
+          ...mergedFamily,
+          ...localExtra,
+        ];
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      state = next;
+      await _persist(
+        editTimestampIso: appliedTimestamp ?? localIso,
+      );
+    }
+    return appliedPrimary;
+  }
+
   Future<void> clearAllProfiles() async {
     state = [];
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_profilesKey);
+    await prefs.remove('last_local_profile_edit_at');
     await prefs.remove('user_name');
     await prefs.remove('user_gender');
     await prefs.remove('user_dob');

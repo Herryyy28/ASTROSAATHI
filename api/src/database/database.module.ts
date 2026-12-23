@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { User } from './entities/user.entity';
@@ -50,6 +50,7 @@ const ALL_ENTITIES = [
   NotificationCampaign,
 ];
 
+@Global()
 @Module({
   imports: [
     TypeOrmModule.forRootAsync({
@@ -124,4 +125,4 @@ const ALL_ENTITIES = [
   providers: [BlockchainService],
   exports: [TypeOrmModule, BlockchainService],
 })
-export class DatabaseModule {}
+export class DatabaseModule { }

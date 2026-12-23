@@ -31,6 +31,20 @@ export class ProfilesController {
     return { success: true, data };
   }
 
+  @Patch(':id')
+  async updateProfile(
+    @Req() req: any,
+    @Param('id') id: string,
+    @Body() body: Partial<Omit<BirthProfileDto, 'userId' | 'id'>>,
+  ) {
+    const userId = req.user.uid;
+    const data = await this.profilesService.updateProfile(userId, id, body);
+    if (!data) {
+      throw new ForbiddenException('Profile not found or access denied');
+    }
+    return { success: true, data };
+  }
+
   @Delete(':id')
   async deleteProfile(@Req() req: any, @Param('id') id: string) {
     const userId = req.user.uid;

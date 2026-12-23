@@ -94,6 +94,75 @@ class AstroApiClient {
     );
   }
 
+  /// Fetches full user account, primary profile, and saved family profiles.
+  Future<ApiResult<Map<String, dynamic>>> getFullAccountState({
+    required String authToken,
+  }) async {
+    return _get<Map<String, dynamic>>(
+      '/users/me',
+      authToken: authToken,
+      parser: (json) => json,
+    );
+  }
+
+  /// Lists saved family/partner birth profiles from PostgreSQL.
+  Future<ApiResult<List<Map<String, dynamic>>>> getBirthProfiles({
+    required String authToken,
+  }) async {
+    return _get<List<Map<String, dynamic>>>(
+      '/profiles',
+      authToken: authToken,
+      parser: (json) {
+        final raw = json['data'];
+        if (raw is List) {
+          return raw.whereType<Map<String, dynamic>>().toList();
+        }
+        return const [];
+      },
+    );
+  }
+
+  /// Updates an existing family/partner birth profile in PostgreSQL.
+  Future<ApiResult<Map<String, dynamic>>> updateBirthProfile({
+    required String authToken,
+    required String id,
+    required Map<String, dynamic> profileData,
+  }) async {
+    return _sendRequest<Map<String, dynamic>>(
+      'PATCH',
+      '/profiles/$id',
+      body: profileData,
+      authToken: authToken,
+      parser: (json) => json,
+    );
+  }
+
+  /// Marks a saved birth profile as primary in PostgreSQL.
+  Future<ApiResult<Map<String, dynamic>>> setPrimaryBirthProfile({
+    required String authToken,
+    required String id,
+  }) async {
+    return _sendRequest<Map<String, dynamic>>(
+      'PATCH',
+      '/profiles/$id/set-primary',
+      authToken: authToken,
+      parser: (json) => json,
+    );
+  }
+
+  /// Deletes a family/partner birth profile in PostgreSQL.
+  Future<ApiResult<Map<String, dynamic>>> deleteBirthProfile({
+    required String authToken,
+    required String id,
+  }) async {
+    return _sendRequest<Map<String, dynamic>>(
+      'DELETE',
+      '/profiles/$id',
+      authToken: authToken,
+      parser: (json) => json,
+    );
+  }
+
   /// Play Store compliant self-service account & data deletion.
   Future<ApiResult<Map<String, dynamic>>> deleteAccount({
     required String authToken,

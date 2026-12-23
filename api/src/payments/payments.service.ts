@@ -112,7 +112,7 @@ export class PaymentsService {
         if (cfg.plan1yInr > 0) p12 = cfg.plan1yInr;
         if (cfg.aiFreeDailyLimit >= 0) freeAiChatLimit = cfg.aiFreeDailyLimit;
       }
-    } catch (_) {}
+    } catch (_) { }
     const plans = SUBSCRIPTION_PLANS.map((p) => {
       if (p.id === 'plan_1m') return { ...p, amountInr: p1 };
       if (p.id === 'plan_3m') return { ...p, amountInr: p3 };
@@ -194,6 +194,9 @@ export class PaymentsService {
         amountInr: plan.amountInr,
         userId: user.uid,
         userEmail: user.email || '',
+        actorUid: user.uid,
+        actorEmail: user.email || '',
+        summary: `Started Razorpay checkout for ${plan.name} (₹${plan.amountInr})`,
       });
 
       return {
@@ -270,6 +273,9 @@ export class PaymentsService {
         orderId,
         paymentId,
         userId: user.uid,
+        actorUid: user.uid,
+        actorEmail: user.email || '',
+        summary: `Payment signature verification failed for order ${orderId}`,
       });
       throw new BadRequestException('Invalid Razorpay signature.');
     }
@@ -303,7 +309,10 @@ export class PaymentsService {
       amountInr: order.amountInr,
       userId: user.uid,
       userEmail: order.userEmail,
+      actorUid: user.uid,
+      actorEmail: order.userEmail || '',
       validUntil: validUntil.toISOString(),
+      summary: `Completed ₹${order.amountInr} payment for ${order.planName}`,
     });
 
     return {

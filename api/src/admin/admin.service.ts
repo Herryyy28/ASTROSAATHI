@@ -7,6 +7,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from '../database/entities/user.entity';
 import { UserProfile } from '../database/entities/profile.entity';
+import { BirthProfile } from '../database/entities/birth_profile.entity';
 import { AuditBlock } from '../database/entities/audit_block.entity';
 import { FeedbackItem } from '../database/entities/feedback_item.entity';
 import { AppConfigEntity } from '../database/entities/app_config.entity';
@@ -15,12 +16,19 @@ import { SubscriptionOrder } from '../database/entities/subscription_order.entit
 import { ContentReport } from '../database/entities/content_report.entity';
 import { BlockchainService } from '../database/services/blockchain.service';
 
+export interface AdminActor {
+  uid: string;
+  email?: string;
+}
+
 @Injectable()
 export class AdminService {
   constructor(
     @InjectRepository(User) private readonly userRepo: Repository<User>,
     @InjectRepository(UserProfile)
     private readonly profileRepo: Repository<UserProfile>,
+    @InjectRepository(BirthProfile)
+    private readonly birthProfileRepo: Repository<BirthProfile>,
     @InjectRepository(AuditBlock)
     private readonly auditRepo: Repository<AuditBlock>,
     @InjectRepository(FeedbackItem)
@@ -65,13 +73,19 @@ export class AdminService {
     authProvider?: string;
     details?: any;
   }) {
+    const actorEmail = dto.userEmail?.trim() || '';
     const block = await this.blockchainService.recordBlock(dto.actionType, {
+      actorUid: dto.userId,
+      actorEmail,
       userId: dto.userId,
-      email: dto.userEmail || '',
+      email: actorEmail,
       phoneNumber: dto.phoneNumber || '',
       name: dto.name || '',
       authProvider: dto.authProvider || '',
       details: dto.details || {},
+      summary:
+        dto.details?.summary ||
+        `${dto.actionType} by ${dto.name || actorEmail || dto.phoneNumber || dto.userId}`,
       loggedAt: new Date().toISOString(),
     });
 
@@ -245,20 +259,106 @@ export class AdminService {
     };
   }
 
-  async getRecentActivity(limit = 50) {
-    const blocks = await this.auditRepo.find({
-      order: { blockIndex: 'DESC' },
-      take: limit,
-    });
+  private parseAuditBlock(b: AuditBlock) {
+    let details: Record<string, any> = {};
+    try {
+      const parsed = JSON.parse(b.dataPayload || '{}');
+      if (parsed && typeof parsed === 'object') details = parsed;
+    } catch {
+      details = { raw: b.dataPayload };
+    }
+    const actor = String(
+      details.byAdminEmail ||
+        details.actorEmail ||
+        details.email ||
+        details.userEmail ||
+        details.byAdminUid ||
+        details.actorUid ||
+        details.userId ||
+        'System',
+    ).trim();
+    const target = String(
+      details.targetEmail ||
+        details.deletedEmail ||
+        details.targetUserId ||
+        details.deletedUserId ||
+        details.code ||
+        details.orderId ||
+        details.festivalId ||
+        details.reportId ||
+        details.feedbackId ||
+        details.bannerId ||
+        details.campaignId ||
+        details.profileId ||
+        details.targetResource ||
+        '',
+    ).trim();
+    const summary = String(
+      details.summary ||
+        details.note ||
+        `${b.actionType}${target ? ` · ${target}` : ''}`,
+    ).trim();
+
     return {
-      total: blocks.length,
-      items: blocks.map((b) => ({
-        blockIndex: b.blockIndex,
-        actionType: b.actionType,
-        dataPayload: b.dataPayload,
-        hashShort: (b.hash || '').slice(0, 12),
-        timestamp: b.timestamp,
-      })),
+      id: b.id,
+      blockIndex: b.blockIndex,
+      actionType: b.actionType,
+      actor,
+      target,
+      summary,
+      details,
+      dataPayload: b.dataPayload,
+      hashShort: (b.hash || '').slice(0, 12),
+      previousHashShort: (b.previousHash || '').slice(0, 12),
+      timestamp: b.timestamp,
+    };
+  }
+
+  async getRecentActivity(
+    limit = 100,
+    filters?: { actionType?: string; search?: string },
+  ) {
+    const fetchLimit = Math.min(Math.max(limit * 3, 200), 600);
+    const [blocks, totalStored, chainIntegrity] = await Promise.all([
+      this.auditRepo.find({
+        order: { blockIndex: 'DESC' },
+        take: fetchLimit,
+      }),
+      this.auditRepo.count(),
+      this.blockchainService.verifyChainIntegrity(),
+    ]);
+
+    const actionFilter = (filters?.actionType || '').trim().toUpperCase();
+    const search = (filters?.search || '').trim().toLowerCase();
+
+    let items = blocks.map((b) => this.parseAuditBlock(b));
+    if (actionFilter && actionFilter !== 'ALL') {
+      items = items.filter((item) => {
+        if (actionFilter === 'ADMIN') return item.actionType.startsWith('ADMIN_');
+        if (actionFilter === 'USER') return item.actionType.startsWith('USER_');
+        if (actionFilter === 'PROFILE') return item.actionType.includes('PROFILE');
+        if (actionFilter === 'PAYMENT') {
+          return item.actionType.includes('PAYMENT') || item.actionType.includes('PRO') || item.actionType.includes('PROMO');
+        }
+        return item.actionType.toUpperCase().includes(actionFilter);
+      });
+    }
+    if (search) {
+      items = items.filter((item) =>
+        [item.actionType, item.actor, item.target, item.summary, item.dataPayload]
+          .join(' ')
+          .toLowerCase()
+          .includes(search),
+      );
+    }
+
+    const sliced = items.slice(0, limit);
+    return {
+      total: sliced.length,
+      filteredTotal: items.length,
+      totalStored,
+      chainIntegrity,
+      items: sliced,
     };
   }
 
@@ -269,11 +369,25 @@ export class AdminService {
     language?: string;
     hasProfile?: string;
     city?: string;
+    plan?: string;
   }) {
-    const users = await this.userRepo.find({
-      relations: ['profiles'],
-      order: { createdAt: 'DESC' },
-    });
+    const [users, paidOrders] = await Promise.all([
+      this.userRepo.find({
+        relations: ['profiles', 'birthProfiles'],
+        order: { createdAt: 'DESC' },
+      }),
+      this.orderRepo.find({ where: { status: 'PAID' } }),
+    ]);
+
+    const now = new Date();
+    const activeProByUid = new Map<string, string>();
+    for (const o of paidOrders) {
+      if (o.validUntil && new Date(o.validUntil) > now) {
+        if (!activeProByUid.has(o.userId)) {
+          activeProByUid.set(o.userId, o.planName || 'Pro');
+        }
+      }
+    }
 
     const search = (filters?.search || '').trim().toLowerCase();
     const provider = (filters?.provider || '').trim().toUpperCase();
@@ -281,9 +395,11 @@ export class AdminService {
     const language = (filters?.language || '').trim().toLowerCase();
     const hasProfile = (filters?.hasProfile || '').trim().toUpperCase();
     const city = (filters?.city || '').trim().toLowerCase();
+    const plan = (filters?.plan || '').trim().toUpperCase();
 
     const filtered = users.filter((u) => {
       const p0 = u.profiles && u.profiles.length > 0 ? u.profiles[0] : null;
+      const isPro = activeProByUid.has(u.firebaseUid);
       if (provider && provider !== 'ALL') {
         if (!(u.authProvider || '').toUpperCase().includes(provider)) return false;
       }
@@ -295,6 +411,8 @@ export class AdminService {
       }
       if (hasProfile === 'YES' && !p0) return false;
       if (hasProfile === 'NO' && p0) return false;
+      if (plan === 'PRO' && !isPro) return false;
+      if (plan === 'FREE' && isPro) return false;
       if (city && !(p0?.birthCity || '').toLowerCase().includes(city)) return false;
       if (search) {
         const hay = [
@@ -303,6 +421,7 @@ export class AdminService {
           u.phoneNumber || '',
           u.firebaseUid || '',
           u.id || '',
+          u.adminTags || '',
           p0?.birthCity || '',
         ]
           .join(' ')
@@ -326,8 +445,12 @@ export class AdminService {
           role: u.role || 'USER',
           status: u.status || 'ACTIVE',
           profilesCount: u.profiles?.length || 0,
+          familyCount: u.birthProfiles?.length || 0,
           birthCity: p0?.birthCity || '',
           language: p0?.language || '',
+          isPro: activeProByUid.has(u.firebaseUid),
+          activePlanName: activeProByUid.get(u.firebaseUid) || '',
+          adminTags: u.adminTags || '',
           createdAt: u.createdAt,
           lastLoginAt: u.lastLoginAt,
         };
@@ -342,6 +465,34 @@ export class AdminService {
     });
     if (!user) throw new NotFoundException('User not found');
 
+    const [orders, recentBlocks] = await Promise.all([
+      this.orderRepo.find({
+        where: { userId: user.firebaseUid },
+        order: { createdAt: 'DESC' },
+        take: 15,
+      }),
+      this.auditRepo.find({
+        order: { blockIndex: 'DESC' },
+        take: 250,
+      }),
+    ]);
+
+    const now = new Date();
+    const activeSub = orders.find(
+      (o) => o.status === 'PAID' && o.validUntil && new Date(o.validUntil) > now,
+    );
+
+    const needles = [user.id, user.firebaseUid, user.email || '']
+      .map((s) => s.toLowerCase())
+      .filter((s) => s.length > 3);
+    const recentActivity = recentBlocks
+      .filter((b) => {
+        const lower = (b.dataPayload || '').toLowerCase();
+        return needles.some((n) => lower.includes(n));
+      })
+      .slice(0, 25)
+      .map((b) => this.parseAuditBlock(b));
+
     return {
       id: user.id,
       firebaseUid: user.firebaseUid,
@@ -351,6 +502,13 @@ export class AdminService {
       authProvider: user.authProvider || 'UNKNOWN',
       role: user.role || 'USER',
       status: user.status || 'ACTIVE',
+      adminNotes: user.adminNotes || '',
+      adminTags: user.adminTags || '',
+      referralCode: user.referralCode || '',
+      referredBy: user.referredBy || '',
+      isPro: Boolean(activeSub),
+      activePlanName: activeSub?.planName || '',
+      activeValidUntil: activeSub?.validUntil || null,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
       lastLoginAt: user.lastLoginAt,
@@ -364,62 +522,341 @@ export class AdminService {
         birthLatitude: p.birthLatitude,
         birthLongitude: p.birthLongitude,
         birthTimeZone: p.birthTimeZone,
+        focusWeights: p.focusWeights || {},
         createdAt: p.createdAt,
+        updatedAt: p.updatedAt,
       })),
       birthProfiles: (user.birthProfiles || []).map((bp) => ({
         id: bp.id,
         name: bp.name,
+        relationship: bp.relationship,
         relation: bp.relationship,
         dob: bp.dob,
         birthTime: bp.birthTime,
         birthPlace: bp.birthPlace,
+        latitude: bp.latitude,
+        longitude: bp.longitude,
+        timezone: bp.timezone,
+        isPrimary: Boolean(bp.isPrimary),
       })),
+      subscriptions: orders.map((o) => ({
+        id: o.id,
+        planId: o.planId,
+        planName: o.planName,
+        amountInr: o.amountInr,
+        status: o.status,
+        paymentMethod: o.paymentMethod || '',
+        validUntil: o.validUntil,
+        createdAt: o.createdAt,
+      })),
+      recentActivity,
     };
   }
 
-  async updateUserStatus(id: string, status: string, adminUid: string) {
+  async updateUserDetails(
+    id: string,
+    input: {
+      displayName?: string;
+      email?: string;
+      phoneNumber?: string;
+      authProvider?: string;
+      adminNotes?: string;
+      adminTags?: string;
+    },
+    actor: AdminActor,
+  ) {
+    const user = await this.userRepo.findOne({ where: { id } });
+    if (!user) throw new NotFoundException('User not found');
+
+    const before: Record<string, unknown> = {
+      displayName: user.displayName || '',
+      email: user.email || '',
+      phoneNumber: user.phoneNumber || '',
+      authProvider: user.authProvider || '',
+      adminTags: user.adminTags || '',
+    };
+
+    if (typeof input.displayName === 'string') {
+      user.displayName = input.displayName.trim().slice(0, 140) || null;
+    }
+    if (typeof input.email === 'string') {
+      user.email = input.email.trim().slice(0, 180) || null;
+    }
+    if (typeof input.phoneNumber === 'string') {
+      user.phoneNumber = input.phoneNumber.trim().slice(0, 40) || null;
+    }
+    if (typeof input.authProvider === 'string' && input.authProvider.trim()) {
+      user.authProvider = input.authProvider.trim().toUpperCase().slice(0, 40);
+    }
+    if (typeof input.adminNotes === 'string') {
+      user.adminNotes = input.adminNotes.trim().slice(0, 2000);
+    }
+    if (typeof input.adminTags === 'string') {
+      user.adminTags = input.adminTags.trim().slice(0, 240);
+    }
+
+    await this.userRepo.save(user);
+    const after: Record<string, unknown> = {
+      displayName: user.displayName || '',
+      email: user.email || '',
+      phoneNumber: user.phoneNumber || '',
+      authProvider: user.authProvider || '',
+      adminTags: user.adminTags || '',
+    };
+
+    await this.blockchainService.recordBlock('ADMIN_USER_EDITED', {
+      targetUserId: user.id,
+      targetEmail: user.email || '',
+      byAdminUid: actor.uid,
+      byAdminEmail: actor.email || actor.uid,
+      before,
+      after,
+      summary: `Edited user "${user.displayName || user.email || user.id}"`,
+    });
+
+    return this.getUserDetail(id);
+  }
+
+  async upsertUserProfileByAdmin(
+    userId: string,
+    profileId: string | null,
+    input: {
+      name?: string;
+      dob?: string;
+      birthTime?: string;
+      birthCity?: string;
+      birthTimeZone?: string;
+      birthLatitude?: number;
+      birthLongitude?: number;
+      language?: string;
+    },
+    actor: AdminActor,
+  ) {
+    const user = await this.userRepo.findOne({
+      where: { id: userId },
+      relations: ['profiles'],
+    });
+    if (!user) throw new NotFoundException('User not found');
+
+    let profile: UserProfile | null = null;
+    if (profileId) {
+      profile = await this.profileRepo.findOne({ where: { id: profileId } });
+    } else if (user.profiles && user.profiles.length > 0) {
+      profile = user.profiles[0];
+    }
+
+    const before = profile
+      ? {
+          name: profile.name,
+          dob: profile.dob,
+          birthTime: profile.birthTime,
+          birthCity: profile.birthCity || '',
+          birthTimeZone: profile.birthTimeZone,
+          language: profile.language || 'en',
+        }
+      : null;
+
+    if (!profile) {
+      profile = this.profileRepo.create({
+        user,
+        name: String(input.name || user.displayName || 'AstroSaathi User').trim(),
+        dob: (input.dob ? new Date(input.dob) : new Date('1995-01-01')) as any,
+        birthTime: String(input.birthTime || '12:00:00').trim(),
+        birthLatitude: Number.isFinite(Number(input.birthLatitude))
+          ? Number(input.birthLatitude)
+          : 28.6139,
+        birthLongitude: Number.isFinite(Number(input.birthLongitude))
+          ? Number(input.birthLongitude)
+          : 77.209,
+        birthTimeZone: String(input.birthTimeZone || '5.5').trim(),
+        birthCity: String(input.birthCity || 'New Delhi, India').trim().slice(0, 200),
+        language: String(input.language || 'en').trim().toLowerCase().slice(0, 10),
+      });
+    } else {
+      if (typeof input.name === 'string' && input.name.trim()) {
+        profile.name = input.name.trim().slice(0, 255);
+      }
+      if (typeof input.dob === 'string' && input.dob.trim()) {
+        profile.dob = input.dob.trim() as any;
+      }
+      if (typeof input.birthTime === 'string' && input.birthTime.trim()) {
+        profile.birthTime = input.birthTime.trim().slice(0, 24);
+      }
+      if (typeof input.birthCity === 'string') {
+        profile.birthCity = input.birthCity.trim().slice(0, 200);
+      }
+      if (typeof input.birthTimeZone === 'string' && input.birthTimeZone.trim()) {
+        profile.birthTimeZone = input.birthTimeZone.trim().slice(0, 100);
+      }
+      if (Number.isFinite(Number(input.birthLatitude))) {
+        profile.birthLatitude = Number(input.birthLatitude);
+      }
+      if (Number.isFinite(Number(input.birthLongitude))) {
+        profile.birthLongitude = Number(input.birthLongitude);
+      }
+      if (typeof input.language === 'string' && input.language.trim()) {
+        profile.language = input.language.trim().toLowerCase().slice(0, 10);
+      }
+    }
+
+    if (profile.name && profile.name !== (user.displayName || '')) {
+      user.displayName = profile.name;
+      await this.userRepo.save(user);
+    }
+
+    const saved = await this.profileRepo.save(profile);
+    await this.blockchainService.recordBlock('ADMIN_USER_PROFILE_EDITED', {
+      targetUserId: user.id,
+      targetEmail: user.email || '',
+      profileId: saved.id,
+      byAdminUid: actor.uid,
+      byAdminEmail: actor.email || actor.uid,
+      before,
+      after: {
+        name: saved.name,
+        dob: saved.dob,
+        birthTime: saved.birthTime,
+        birthCity: saved.birthCity || '',
+        birthTimeZone: saved.birthTimeZone,
+        language: saved.language || 'en',
+      },
+      summary: `Edited birth profile for ${saved.name}${saved.birthCity ? ` (${saved.birthCity})` : ''}`,
+    });
+
+    return this.getUserDetail(userId);
+  }
+
+  async updateFamilyProfileByAdmin(
+    userId: string,
+    bpId: string,
+    input: {
+      name?: string;
+      relationship?: string;
+      dob?: string;
+      birthTime?: string;
+      birthPlace?: string;
+      timezone?: string;
+      isPrimary?: boolean;
+    },
+    actor: AdminActor,
+  ) {
+    const bp = await this.birthProfileRepo.findOne({
+      where: { id: bpId, userId },
+    });
+    if (!bp) throw new NotFoundException('Family birth profile not found');
+
+    const before = {
+      name: bp.name,
+      relationship: bp.relationship,
+      dob: bp.dob,
+      birthTime: bp.birthTime,
+      birthPlace: bp.birthPlace,
+    };
+
+    if (typeof input.name === 'string' && input.name.trim()) {
+      bp.name = input.name.trim().slice(0, 120);
+    }
+    if (typeof input.relationship === 'string' && input.relationship.trim()) {
+      bp.relationship = input.relationship.trim().slice(0, 40);
+    }
+    if (typeof input.dob === 'string' && input.dob.trim()) {
+      bp.dob = input.dob.trim().slice(0, 20);
+    }
+    if (typeof input.birthTime === 'string' && input.birthTime.trim()) {
+      bp.birthTime = input.birthTime.trim().slice(0, 24);
+    }
+    if (typeof input.birthPlace === 'string' && input.birthPlace.trim()) {
+      bp.birthPlace = input.birthPlace.trim().slice(0, 160);
+    }
+    if (typeof input.timezone === 'string' && input.timezone.trim()) {
+      bp.timezone = input.timezone.trim().slice(0, 32);
+    }
+    if (typeof input.isPrimary === 'boolean') {
+      if (input.isPrimary) {
+        await this.birthProfileRepo.update({ userId }, { isPrimary: false });
+      }
+      bp.isPrimary = input.isPrimary;
+    }
+
+    await this.birthProfileRepo.save(bp);
+    await this.blockchainService.recordBlock('ADMIN_FAMILY_PROFILE_EDITED', {
+      targetUserId: userId,
+      profileId: bp.id,
+      byAdminUid: actor.uid,
+      byAdminEmail: actor.email || actor.uid,
+      before,
+      after: {
+        name: bp.name,
+        relationship: bp.relationship,
+        dob: bp.dob,
+        birthTime: bp.birthTime,
+        birthPlace: bp.birthPlace,
+      },
+      summary: `Edited family profile "${bp.name}" (${bp.relationship})`,
+    });
+
+    return this.getUserDetail(userId);
+  }
+
+  async updateUserStatus(id: string, status: string, actor: AdminActor | string) {
     const normalized = String(status || '').trim().toUpperCase();
     if (normalized !== 'ACTIVE' && normalized !== 'BLOCKED') {
       throw new BadRequestException('Status must be ACTIVE or BLOCKED');
     }
+    const adminUid = typeof actor === 'string' ? actor : actor.uid;
+    const adminEmail = typeof actor === 'string' ? actor : actor.email || actor.uid;
     const user = await this.userRepo.findOne({ where: { id } });
     if (!user) throw new NotFoundException('User not found');
     if (user.firebaseUid === adminUid && normalized === 'BLOCKED') {
       throw new BadRequestException('You cannot block your own admin account.');
     }
 
+    const previous = user.status || 'ACTIVE';
     user.status = normalized;
     await this.userRepo.save(user);
     await this.blockchainService.recordBlock('ADMIN_USER_STATUS', {
       targetUserId: user.id,
+      targetEmail: user.email || '',
+      previousStatus: previous,
       status: normalized,
       byAdminUid: adminUid,
+      byAdminEmail: adminEmail,
+      summary: `Changed status of ${user.displayName || user.email || user.id}: ${previous} → ${normalized}`,
     });
     return { success: true, id: user.id, status: user.status };
   }
 
-  async updateUserRole(id: string, role: string, adminUid: string) {
+  async updateUserRole(id: string, role: string, actor: AdminActor | string) {
     const normalized = String(role || '').trim().toUpperCase();
     if (normalized !== 'USER' && normalized !== 'ADMIN') {
       throw new BadRequestException('Role must be USER or ADMIN');
     }
+    const adminUid = typeof actor === 'string' ? actor : actor.uid;
+    const adminEmail = typeof actor === 'string' ? actor : actor.email || actor.uid;
     const user = await this.userRepo.findOne({ where: { id } });
     if (!user) throw new NotFoundException('User not found');
     if (user.firebaseUid === adminUid && normalized !== 'ADMIN') {
       throw new BadRequestException('You cannot remove your own admin role.');
     }
 
+    const previous = user.role || 'USER';
     user.role = normalized;
     await this.userRepo.save(user);
     await this.blockchainService.recordBlock('ADMIN_USER_ROLE', {
       targetUserId: user.id,
+      targetEmail: user.email || '',
+      previousRole: previous,
       role: normalized,
       byAdminUid: adminUid,
+      byAdminEmail: adminEmail,
+      summary: `Changed role of ${user.displayName || user.email || user.id}: ${previous} → ${normalized}`,
     });
     return { success: true, id: user.id, role: user.role };
   }
 
-  async deleteUser(id: string, adminUid: string) {
+  async deleteUser(id: string, actor: AdminActor | string) {
+    const adminUid = typeof actor === 'string' ? actor : actor.uid;
+    const adminEmail = typeof actor === 'string' ? actor : actor.email || actor.uid;
     const user = await this.userRepo.findOne({
       where: { id },
       relations: ['profiles', 'birthProfiles'],
@@ -429,14 +866,19 @@ export class AdminService {
       throw new BadRequestException('You cannot delete your own admin account.');
     }
 
+    const deletedEmail = user.email || '';
+    const deletedName = user.displayName || '';
     if (user.profiles?.length) {
       await this.profileRepo.remove(user.profiles);
     }
     await this.userRepo.remove(user);
     await this.blockchainService.recordBlock('ADMIN_USER_DELETED', {
       deletedUserId: id,
-      deletedEmail: user.email || '',
+      deletedEmail,
+      deletedName,
       byAdminUid: adminUid,
+      byAdminEmail: adminEmail,
+      summary: `Deleted user "${deletedName || deletedEmail || id}" & associated data`,
     });
     return { success: true, deletedId: id };
   }
@@ -517,8 +959,10 @@ export class AdminService {
 
   async updateAppConfig(
     input: Partial<AppConfigEntity>,
-    adminUid: string,
+    actor: AdminActor | string,
   ): Promise<AppConfigEntity> {
+    const adminUid = typeof actor === 'string' ? actor : actor.uid;
+    const adminEmail = typeof actor === 'string' ? actor : actor.email || actor.uid;
     const cfg = await this.getAppConfig();
     if (typeof input.maintenanceEnabled === 'boolean') {
       cfg.maintenanceEnabled = input.maintenanceEnabled;
@@ -541,7 +985,7 @@ export class AdminService {
     if (typeof input.aiChatEnabled === 'boolean') {
       cfg.aiChatEnabled = input.aiChatEnabled;
     }
-    cfg.updatedBy = adminUid;
+    cfg.updatedBy = adminEmail;
     await this.appConfigRepo.save(cfg);
     await this.blockchainService.recordBlock('ADMIN_APP_CONFIG', {
       maintenanceEnabled: cfg.maintenanceEnabled,
@@ -550,7 +994,10 @@ export class AdminService {
       bannerTitle: cfg.bannerTitle,
       bannerBody: cfg.bannerBody,
       minAppVersion: cfg.minAppVersion,
+      aiChatEnabled: cfg.aiChatEnabled,
       byAdminUid: adminUid,
+      byAdminEmail: adminEmail,
+      summary: `Updated live app config (banner=${cfg.bannerEnabled}, maint=${cfg.maintenanceEnabled}, minVer=${cfg.minAppVersion})`,
     });
     return cfg;
   }
@@ -595,8 +1042,10 @@ export class AdminService {
       description?: string;
       kind?: string;
     },
-    adminUid: string,
+    actor: AdminActor | string,
   ) {
+    const adminUid = typeof actor === 'string' ? actor : actor.uid;
+    const adminEmail = typeof actor === 'string' ? actor : actor.email || actor.uid;
     const date = String(input.date || '').trim();
     const titleEn = String(input.titleEn || '').trim().slice(0, 120);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !titleEn) {
@@ -617,7 +1066,10 @@ export class AdminService {
       festivalId: item.id,
       date: item.date,
       titleEn: item.titleEn,
+      kind: item.kind,
       byAdminUid: adminUid,
+      byAdminEmail: adminEmail,
+      summary: `Added festival "${item.titleEn}" (${item.date})`,
     });
     return { success: true, item };
   }
@@ -676,7 +1128,9 @@ export class AdminService {
     };
   }
 
-  async deleteFestival(id: string, adminUid: string) {
+  async deleteFestival(id: string, actor: AdminActor | string) {
+    const adminUid = typeof actor === 'string' ? actor : actor.uid;
+    const adminEmail = typeof actor === 'string' ? actor : actor.email || actor.uid;
     const item = await this.festivalRepo.findOne({ where: { id } });
     if (!item) throw new NotFoundException('Festival not found');
     await this.festivalRepo.remove(item);
@@ -684,6 +1138,8 @@ export class AdminService {
       festivalId: id,
       titleEn: item.titleEn,
       byAdminUid: adminUid,
+      byAdminEmail: adminEmail,
+      summary: `Deleted festival "${item.titleEn}"`,
     });
     return { success: true, deletedId: id };
   }
@@ -698,8 +1154,10 @@ export class AdminService {
       description?: string;
       kind?: string;
     },
-    adminUid: string,
+    actor: AdminActor | string,
   ) {
+    const adminUid = typeof actor === 'string' ? actor : actor.uid;
+    const adminEmail = typeof actor === 'string' ? actor : actor.email || actor.uid;
     const item = await this.festivalRepo.findOne({ where: { id } });
     if (!item) throw new NotFoundException('Festival not found');
     if (input.date && /^\d{4}-\d{2}-\d{2}$/.test(input.date.trim())) {
@@ -721,7 +1179,10 @@ export class AdminService {
     await this.blockchainService.recordBlock('ADMIN_FESTIVAL_UPDATE', {
       festivalId: id,
       titleEn: item.titleEn,
+      date: item.date,
       byAdminUid: adminUid,
+      byAdminEmail: adminEmail,
+      summary: `Updated festival "${item.titleEn}" (${item.date})`,
     });
     return { success: true, item };
   }
@@ -761,7 +1222,9 @@ export class AdminService {
     return { success: true, added };
   }
 
-  async grantProPass(userId: string, durationDays: number, adminUid: string) {
+  async grantProPass(userId: string, durationDays: number, actor: AdminActor | string) {
+    const adminUid = typeof actor === 'string' ? actor : actor.uid;
+    const adminEmail = typeof actor === 'string' ? actor : actor.email || actor.uid;
     const user = await this.userRepo.findOne({ where: { id: userId } });
     if (!user) throw new NotFoundException('User not found');
     const days = Math.min(Math.max(Math.round(Number(durationDays) || 30), 1), 3650);
@@ -787,14 +1250,19 @@ export class AdminService {
     await this.orderRepo.save(order);
     await this.blockchainService.recordBlock('ADMIN_GRANT_PRO', {
       targetUserId: user.id,
+      targetEmail: user.email || '',
       days,
       validUntil: validUntil.toISOString(),
       byAdminUid: adminUid,
+      byAdminEmail: adminEmail,
+      summary: `Granted ${days}-day Pro pass to ${user.displayName || user.email || user.id}`,
     });
     return { success: true, order };
   }
 
-  async revokeProPass(userId: string, adminUid: string) {
+  async revokeProPass(userId: string, actor: AdminActor | string) {
+    const adminUid = typeof actor === 'string' ? actor : actor.uid;
+    const adminEmail = typeof actor === 'string' ? actor : actor.email || actor.uid;
     const user = await this.userRepo.findOne({ where: { id: userId } });
     if (!user) throw new NotFoundException('User not found');
     const active = await this.orderRepo.find({
@@ -811,8 +1279,11 @@ export class AdminService {
     }
     await this.blockchainService.recordBlock('ADMIN_REVOKE_PRO', {
       targetUserId: user.id,
+      targetEmail: user.email || '',
       revoked,
       byAdminUid: adminUid,
+      byAdminEmail: adminEmail,
+      summary: `Revoked Pro pass (${revoked} active pass(es)) for ${user.displayName || user.email || user.id}`,
     });
     return { success: true, revoked };
   }
@@ -893,6 +1364,14 @@ export class AdminService {
       aiTriageNote,
     });
     await this.reportRepo.save(item);
+    await this.blockchainService.recordBlock('CONTENT_REPORT_SUBMITTED', {
+      reportId: item.id,
+      actorUid: item.userId || '',
+      actorEmail: item.userEmail || '',
+      riskLevel: item.aiRiskLevel,
+      reason: item.reason,
+      summary: `User flagged AI content (${item.aiRiskLevel} risk): ${item.reason}`,
+    });
     return { success: true, id: item.id };
   }
 
@@ -909,7 +1388,13 @@ export class AdminService {
     return { total: filtered.length, items: filtered };
   }
 
-  async updateContentReportStatus(id: string, status: string, adminUid: string) {
+  async updateContentReportStatus(
+    id: string,
+    status: string,
+    actor: AdminActor | string,
+  ) {
+    const adminUid = typeof actor === 'string' ? actor : actor.uid;
+    const adminEmail = typeof actor === 'string' ? actor : actor.email || actor.uid;
     const norm = String(status || '').trim().toUpperCase();
     if (!['OPEN', 'REVIEWED', 'DISMISSED'].includes(norm)) {
       throw new BadRequestException('Status must be OPEN, REVIEWED, or DISMISSED');
@@ -922,6 +1407,8 @@ export class AdminService {
       reportId: id,
       status: norm,
       byAdminUid: adminUid,
+      byAdminEmail: adminEmail,
+      summary: `Marked content report ${id.slice(0, 8)} → ${norm}`,
     });
     return { success: true, id: item.id, status: item.status };
   }
@@ -949,6 +1436,14 @@ export class AdminService {
       status: 'OPEN',
     });
     await this.feedbackRepo.save(item);
+    await this.blockchainService.recordBlock('USER_FEEDBACK_SUBMITTED', {
+      feedbackId: item.id,
+      actorUid: item.userId || '',
+      actorEmail: item.userEmail || '',
+      category: item.category,
+      cityName: item.cityName || '',
+      summary: `User submitted ${item.category}${item.cityName ? ` (${item.cityName})` : ''}`,
+    });
     return { success: true, id: item.id };
   }
 
@@ -965,7 +1460,13 @@ export class AdminService {
     return { total: filtered.length, items: filtered };
   }
 
-  async updateFeedbackStatus(id: string, status: string, adminUid: string) {
+  async updateFeedbackStatus(
+    id: string,
+    status: string,
+    actor: AdminActor | string,
+  ) {
+    const adminUid = typeof actor === 'string' ? actor : actor.uid;
+    const adminEmail = typeof actor === 'string' ? actor : actor.email || actor.uid;
     const norm = String(status || '').trim().toUpperCase();
     if (!['OPEN', 'IN_PROGRESS', 'RESOLVED'].includes(norm)) {
       throw new BadRequestException('Status must be OPEN, IN_PROGRESS, or RESOLVED');
@@ -978,6 +1479,8 @@ export class AdminService {
       feedbackId: item.id,
       status: norm,
       byAdminUid: adminUid,
+      byAdminEmail: adminEmail,
+      summary: `Marked feedback ${item.id.slice(0, 8)} (${item.category}) → ${norm}`,
     });
     return { success: true, id: item.id, status: item.status };
   }

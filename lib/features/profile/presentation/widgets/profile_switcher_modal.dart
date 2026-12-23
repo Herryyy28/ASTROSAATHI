@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../../core/network/astro_api_client.dart';
 import '../../../../core/providers/profile_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/glass_card.dart';
+import '../../../auth/data/auth_repository.dart';
 
 class ProfileSwitcherModal extends ConsumerWidget {
   const ProfileSwitcherModal({super.key});
@@ -256,7 +258,7 @@ class ProfileSwitcherModal extends ConsumerWidget {
                                 Icons.more_vert_rounded,
                                 color: AppColors.getTextMuted(context),
                               ),
-                              onSelected: (val) {
+                              onSelected: (val) async {
                                 if (val == 'select') {
                                   ref
                                           .read(
@@ -266,7 +268,7 @@ class ProfileSwitcherModal extends ConsumerWidget {
                                       index;
                                   Navigator.pop(context);
                                 } else if (val == 'set_primary') {
-                                  ref
+                                  await ref
                                       .read(profilesListProvider.notifier)
                                       .setPrimary(profile.id);
                                   ref
@@ -275,6 +277,38 @@ class ProfileSwitcherModal extends ConsumerWidget {
                                           )
                                           .state =
                                       index;
+                                  try {
+                                    final token = await ref
+                                        .read(authRepositoryProvider)
+                                        .getAuthToken();
+                                    if (token != null && token.isNotEmpty) {
+                                      await AstroApiClient()
+                                          .setPrimaryBirthProfile(
+                                            authToken: token,
+                                            id: profile.id,
+                                          );
+                                    }
+                                  } catch (_) {}
+                                } else if (val == 'delete') {
+                                  await ref
+                                      .read(profilesListProvider.notifier)
+                                      .deleteProfile(profile.id);
+                                  ref
+                                      .read(
+                                        activeProfileIndexProvider.notifier,
+                                      )
+                                      .state = 0;
+                                  try {
+                                    final token = await ref
+                                        .read(authRepositoryProvider)
+                                        .getAuthToken();
+                                    if (token != null && token.isNotEmpty) {
+                                      await AstroApiClient().deleteBirthProfile(
+                                        authToken: token,
+                                        id: profile.id,
+                                      );
+                                    }
+                                  } catch (_) {}
                                 }
                               },
                               itemBuilder: (context) => [
@@ -296,6 +330,16 @@ class ProfileSwitcherModal extends ConsumerWidget {
                                         color: AppColors.getTextPrimary(
                                           context,
                                         ),
+                                      ),
+                                    ),
+                                  ),
+                                if (!isPrimary)
+                                  PopupMenuItem(
+                                    value: 'delete',
+                                    child: Text(
+                                      'Delete Profile',
+                                      style: TextStyle(
+                                        color: AppColors.error,
                                       ),
                                     ),
                                   ),

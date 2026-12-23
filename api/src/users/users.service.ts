@@ -3,6 +3,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from '../database/entities/user.entity';
 import { UserProfile } from '../database/entities/profile.entity';
+import { BirthProfile } from '../database/entities/birth_profile.entity';
+import { BlockchainService } from '../database/services/blockchain.service';
 
 export interface SyncUserInput {
   firebaseUid: string;
@@ -17,12 +19,17 @@ export class UsersService {
   private readonly logger = new Logger(UsersService.name);
 
   constructor(
-    @InjectRepository(User) private readonly userRepository: Repository<User>,
-    @InjectRepository(UserProfile) private readonly profileRepository: Repository<UserProfile>,
-  ) {}
+    @InjectRepository(User)
+    private userRepository: Repository<User>,
+    @InjectRepository(UserProfile)
+    private profileRepository: Repository<UserProfile>,
+    @InjectRepository(BirthProfile)
+    private birthProfileRepository: Repository<BirthProfile>,
+    private readonly blockchainService: BlockchainService,
+  ) { }
 
   async findOrCreateUser(input: SyncUserInput): Promise<User> {
-    const provider = input.authProvider || 'GOOGLE';
+    const incomingProvider = (input.authProvider || 'GOOGLE').trim().toUpperCase();
     let user = await this.userRepository.findOne({
       where: { firebaseUid: input.firebaseUid },
     });
@@ -34,21 +41,90 @@ export class UsersService {
         email: input.email?.trim() || null,
         phoneNumber: input.phoneNumber?.trim() || null,
         displayName: input.displayName?.trim() || null,
-        authProvider: provider,
+        authProvider: incomingProvider,
         role: 'USER',
         lastLoginAt: now,
       });
       await this.userRepository.save(user);
-      this.logger.log(`Created new user via ${provider}: ${user.id}`);
+      this.logger.log(`Created new user via ${incomingProvider}: ${user.id}`);
+
+      await this.blockchainService.recordBlock('USER_REGISTERED', {
+        actorUid: user.firebaseUid,
+        actorEmail: user.email || '',
+        phoneNumber: user.phoneNumber || '',
+        displayName: user.displayName || '',
+        authProvider: user.authProvider,
+        targetUserId: user.id,
+        summary: `New user registered via ${user.authProvider}: ${user.displayName || user.email || user.phoneNumber || user.id}`,
+      });
     } else {
-      if (input.email?.trim()) user.email = input.email.trim();
-      if (input.phoneNumber?.trim()) user.phoneNumber = input.phoneNumber.trim();
-      if (input.displayName?.trim()) user.displayName = input.displayName.trim();
-      if (provider && user.authProvider !== provider) {
-        user.authProvider = provider;
+      const changes: Record<string, { before: unknown; after: unknown }> = {};
+      const prevLogin = user.lastLoginAt ? new Date(user.lastLoginAt) : null;
+
+      const nextEmail = input.email?.trim();
+      if (nextEmail && nextEmail !== (user.email || '')) {
+        changes.email = { before: user.email || '', after: nextEmail };
+        user.email = nextEmail;
       }
+
+      const nextPhone = input.phoneNumber?.trim();
+      if (nextPhone && nextPhone !== (user.phoneNumber || '')) {
+        changes.phoneNumber = { before: user.phoneNumber || '', after: nextPhone };
+        user.phoneNumber = nextPhone;
+      }
+
+      const nextName = input.displayName?.trim();
+      if (nextName && nextName !== (user.displayName || '')) {
+        changes.displayName = { before: user.displayName || '', after: nextName };
+        user.displayName = nextName;
+      }
+
+      // Preserve EMAIL_PASSWORD base if incoming fallback omitted it unless verified Google
+      let resolvedProvider = incomingProvider;
+      if (
+        (user.authProvider || '').startsWith('EMAIL_PASSWORD') &&
+        incomingProvider === 'GOOGLE+PHONE'
+      ) {
+        resolvedProvider = 'EMAIL_PASSWORD+PHONE';
+      } else if (
+        (user.authProvider || '').startsWith('EMAIL_PASSWORD') &&
+        incomingProvider === 'GOOGLE'
+      ) {
+        resolvedProvider = user.authProvider;
+      }
+      if (resolvedProvider && user.authProvider !== resolvedProvider) {
+        changes.authProvider = {
+          before: user.authProvider || '',
+          after: resolvedProvider,
+        };
+        user.authProvider = resolvedProvider;
+      }
+
       user.lastLoginAt = now;
       await this.userRepository.save(user);
+
+      const changedFields = Object.keys(changes);
+      const isNewSession =
+        !prevLogin || now.getTime() - prevLogin.getTime() > 5 * 60 * 1000;
+      if (changedFields.length > 0) {
+        await this.blockchainService.recordBlock('USER_ACCOUNT_UPDATED', {
+          actorUid: user.firebaseUid,
+          actorEmail: user.email || '',
+          targetUserId: user.id,
+          authProvider: user.authProvider,
+          changedFields,
+          changes,
+          summary: `Updated account (${changedFields.join(', ')}) for ${user.displayName || user.email || user.id}`,
+        });
+      } else if (isNewSession) {
+        await this.blockchainService.recordBlock('USER_LOGIN', {
+          actorUid: user.firebaseUid,
+          actorEmail: user.email || '',
+          targetUserId: user.id,
+          authProvider: user.authProvider,
+          summary: `User signed in via ${user.authProvider}: ${user.displayName || user.email || user.phoneNumber || user.id}`,
+        });
+      }
     }
 
     return user;
@@ -56,7 +132,7 @@ export class UsersService {
 
   async upsertProfile(
     firebaseUid: string,
-    profileData: Partial<UserProfile>,
+    profileData: Partial<UserProfile> & { focusAreas?: string[] },
   ): Promise<UserProfile> {
     const user = await this.userRepository.findOne({
       where: { firebaseUid },
@@ -66,8 +142,19 @@ export class UsersService {
       throw new NotFoundException('User not found');
     }
 
+    let resolvedFocusWeights = profileData.focusWeights;
+    if (!resolvedFocusWeights && Array.isArray(profileData.focusAreas)) {
+      resolvedFocusWeights = {};
+      for (const area of profileData.focusAreas) {
+        const clean = String(area || '').trim();
+        if (clean) resolvedFocusWeights[clean] = 1;
+      }
+    }
+
+    const cleanName =
+      profileData.name !== undefined ? String(profileData.name).trim() : undefined;
     const normalizedData: Partial<UserProfile> = {
-      ...(profileData.name !== undefined ? { name: String(profileData.name).trim() } : {}),
+      ...(cleanName ? { name: cleanName } : {}),
       ...(profileData.dob !== undefined ? { dob: profileData.dob } : {}),
       ...(profileData.birthTime !== undefined
         ? { birthTime: this.normalizeTimeTo24h(String(profileData.birthTime)) }
@@ -85,14 +172,31 @@ export class UsersService {
         ? { birthCity: String(profileData.birthCity).trim().slice(0, 200) }
         : {}),
       ...(profileData.language !== undefined
-        ? { language: String(profileData.language).trim().toLowerCase().slice(0, 10) }
+        ? {
+          language: String(profileData.language)
+            .trim()
+            .toLowerCase()
+            .slice(0, 10),
+        }
         : {}),
-      ...(profileData.focusWeights !== undefined
-        ? { focusWeights: profileData.focusWeights }
+      ...(resolvedFocusWeights !== undefined
+        ? { focusWeights: resolvedFocusWeights }
         : {}),
     };
 
     let profile = user.profiles.length > 0 ? user.profiles[0] : null;
+    const isNew = !profile;
+    const beforeSnapshot = profile
+      ? {
+        name: profile.name,
+        dob: profile.dob,
+        birthTime: profile.birthTime,
+        birthCity: profile.birthCity || '',
+        birthTimeZone: profile.birthTimeZone,
+        language: profile.language || 'en',
+      }
+      : null;
+
     if (profile) {
       Object.assign(profile, normalizedData);
     } else {
@@ -102,7 +206,32 @@ export class UsersService {
       });
     }
 
-    return this.profileRepository.save(profile);
+    if (cleanName && cleanName !== (user.displayName || '')) {
+      user.displayName = cleanName;
+      await this.userRepository.save(user);
+    }
+
+    const saved = await this.profileRepository.save(profile);
+
+    await this.blockchainService.recordBlock(
+      isNew ? 'USER_PROFILE_CREATED' : 'USER_PROFILE_UPDATED',
+      {
+        actorUid: user.firebaseUid,
+        actorEmail: user.email || '',
+        targetUserId: user.id,
+        profileId: saved.id,
+        name: saved.name,
+        dob: saved.dob,
+        birthTime: saved.birthTime,
+        birthCity: saved.birthCity || '',
+        birthTimeZone: saved.birthTimeZone,
+        language: saved.language || 'en',
+        ...(beforeSnapshot ? { before: beforeSnapshot } : {}),
+        summary: `${isNew ? 'Completed' : 'Updated'} birth profile for ${saved.name}${saved.birthCity ? ` (${saved.birthCity})` : ''}`,
+      },
+    );
+
+    return saved;
   }
 
   private normalizeTimeTo24h(raw: string): string {
@@ -131,13 +260,65 @@ export class UsersService {
     return user.profiles[0];
   }
 
+  async getFullAccountState(firebaseUid: string) {
+    const user = await this.userRepository.findOne({
+      where: { firebaseUid },
+      relations: ['profiles'],
+    });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+    const birthProfiles = await this.birthProfileRepository.find({
+      where: { userId: user.id },
+      order: { isPrimary: 'DESC', createdAt: 'ASC' },
+    });
+    const p0 = user.profiles && user.profiles.length > 0 ? user.profiles[0] : null;
+    return {
+      user: {
+        id: user.id,
+        firebaseUid: user.firebaseUid,
+        displayName: user.displayName || '',
+        email: user.email || '',
+        phoneNumber: user.phoneNumber || '',
+        authProvider: user.authProvider || 'UNKNOWN',
+        role: user.role || 'USER',
+        status: user.status || 'ACTIVE',
+      },
+      profile: p0
+        ? {
+          id: p0.id,
+          name: p0.name,
+          dob: p0.dob,
+          birthTime: p0.birthTime,
+          birthLatitude: p0.birthLatitude,
+          birthLongitude: p0.birthLongitude,
+          birthTimeZone: p0.birthTimeZone,
+          birthCity: p0.birthCity || '',
+          language: p0.language || 'en',
+          focusWeights: p0.focusWeights || {},
+          updatedAt: p0.updatedAt,
+        }
+        : null,
+      birthProfiles,
+    };
+  }
+
   async deleteUserByFirebaseUid(firebaseUid: string) {
     const user = await this.userRepository.findOne({ where: { firebaseUid } });
     if (!user) {
       return { success: true, deleted: false };
     }
+    const snapshot = {
+      actorUid: firebaseUid,
+      actorEmail: user.email || '',
+      targetUserId: user.id,
+      displayName: user.displayName || '',
+      phoneNumber: user.phoneNumber || '',
+      summary: `User self-deleted account (${user.email || user.phoneNumber || user.id})`,
+    };
     await this.userRepository.remove(user);
-    this.logger.log(`User self-deleted account: ${user.id}`);
-    return { success: true, deleted: true, id: user.id };
+    await this.blockchainService.recordBlock('USER_SELF_DELETED', snapshot);
+    this.logger.log(`User self-deleted account: ${snapshot.targetUserId}`);
+    return { success: true, deleted: true, id: snapshot.targetUserId };
   }
 }

@@ -401,13 +401,18 @@
             <option value="YES">Has Birth Profile</option>
             <option value="NO">Missing Profile</option>
           </select>
+          <select id="planFilterSelect">
+            <option value="ALL">All Plans</option>
+            <option value="PRO">Pro Active</option>
+            <option value="FREE">Free Plan</option>
+          </select>
           <button class="btn btn-sm" type="submit">Apply</button>
         </form>
 
         <div class="card">
           <div class="card-hdr">
             <h2 id="usersHeading">Users (0)</h2>
-            <span class="meta">Click any user row to inspect profiles, block/unblock, or delete</span>
+            <span class="meta">Click any user row to view, edit, block/unblock, or delete</span>
           </div>
           <div class="table-wrap">
             <div id="tableContainer" class="empty">Loading users…</div>
@@ -422,7 +427,7 @@
           <div class="kpi blue"><div class="num" id="sActive">0</div><div class="lbl">Active Subscribers</div></div>
           <div class="kpi"><div class="num" id="sPaid">0</div><div class="lbl">Paid Orders</div></div>
           <div class="kpi"><div class="num" id="s1m">0</div><div class="lbl">1M (₹49)</div></div>
-          <div class="kpi"><div class="num" id="s3m">0</div><div class="lbl">3M (₹199)</div></div>
+          <div class="kpi"><div class="num" id="s3m">0</div><div class="lbl">3M Plan</div></div>
           <div class="kpi amber"><div class="num" id="s1y">0</div><div class="lbl">1Y (₹499)</div></div>
         </div>
         <div class="toolbar">
@@ -738,10 +743,24 @@
 
       <!-- TAB: Activity Log -->
       <section id="tab-activity" class="hidden">
+        <form id="actFilterForm" class="toolbar">
+          <input id="actSearchInput" type="text" placeholder="Search email, action, summary, ID, or payload…" />
+          <select id="actCategorySelect">
+            <option value="ALL">All Events</option>
+            <option value="ADMIN">Admin Actions</option>
+            <option value="USER">User Auth &amp; Updates</option>
+            <option value="PROFILE">Birth &amp; Family Profiles</option>
+            <option value="PAYMENT">Payments, Pro &amp; Promos</option>
+          </select>
+          <button class="btn btn-sm" type="submit">Filter</button>
+        </form>
         <div class="card">
           <div class="card-hdr">
-            <h2 id="activityHeading">Activity &amp; Admin Audit Log</h2>
-            <span class="meta">Newest 50 recorded events</span>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <h2 id="activityHeading">Activity &amp; Admin Audit Log</h2>
+              <span id="actChainBadge" class="badge">Checking ledger…</span>
+            </div>
+            <span class="meta">Click Inspect on any row for full before/after &amp; JSON details</span>
           </div>
           <div class="table-wrap">
             <div id="activityContainer" class="empty">Loading activity log…</div>
@@ -759,7 +778,10 @@
           <h3 id="dName">User Detail</h3>
           <div id="dBadges" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;"></div>
         </div>
-        <button id="drawerClose" class="close-btn" type="button" aria-label="Close">×</button>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button id="drawerRefreshBtn" class="btn btn-sm btn-ghost" type="button" title="Refresh user detail">↻</button>
+          <button id="drawerClose" class="close-btn" type="button" aria-label="Close">×</button>
+        </div>
       </div>
       <div id="drawerBody" class="drawer-body">
         <div class="empty">Loading user details…</div>
@@ -818,6 +840,7 @@
     let currentTab = 'overview';
     let liveEnabled = true;
     let liveTimer = null;
+    let activeDrawerUserId = null;
 
     function syncLiveTimer() {
       if (liveTimer) {
@@ -828,9 +851,15 @@
       if (btn) btn.textContent = liveEnabled ? '● Live: ON (15s)' : '○ Live: OFF';
       if (liveEnabled && !$('dashView').classList.contains('hidden')) {
         liveTimer = setInterval(() => {
-          if (document.visibilityState === 'visible' && $('drawerScrim').classList.contains('hidden')) {
-            refreshActiveTab().catch(() => {});
+          if (document.visibilityState !== 'visible') return;
+          const activeEl = document.activeElement;
+          const isEditingField =
+            activeEl && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl.tagName);
+          if (isEditingField) return;
+          if (!$('drawerScrim').classList.contains('hidden') && activeDrawerUserId) {
+            openUserDrawer(activeDrawerUserId, true).catch(() => {});
           }
+          refreshActiveTab().catch(() => {});
         }, 15000);
       }
     }
@@ -1265,12 +1294,14 @@
       const status = $('statusSelect').value;
       const language = $('langSelect')?.value || 'ALL';
       const hasProfile = $('profileFilterSelect')?.value || 'ALL';
+      const plan = $('planFilterSelect')?.value || 'ALL';
       const qs = new URLSearchParams();
       if (search) qs.set('search', search);
       if (provider && provider !== 'ALL') qs.set('provider', provider);
       if (status && status !== 'ALL') qs.set('status', status);
       if (language !== 'ALL') qs.set('language', language);
       if (hasProfile !== 'ALL') qs.set('hasProfile', hasProfile);
+      if (plan !== 'ALL') qs.set('plan', plan);
 
       const res = await apiFetch(`/admin/users?${qs.toString()}`);
       const data = await res.json();
@@ -1288,8 +1319,8 @@
               <th>Mobile</th>
               <th>Email</th>
               <th>Provider</th>
+              <th>Plan</th>
               <th>Status</th>
-              <th>Role</th>
               <th>Profiles</th>
               <th>Last Login</th>
             </tr>
@@ -1297,13 +1328,17 @@
           <tbody>
             ${users.map((u) => `
               <tr class="clickable" data-uid="${esc(u.id)}">
-                <td><strong>${esc(u.displayName || '—')}</strong></td>
+                <td>
+                  <strong>${esc(u.displayName || '—')}</strong>
+                  ${u.role && String(u.role).toUpperCase() === 'ADMIN' ? ' <span class="badge b-admin">Admin</span>' : ''}
+                  ${u.adminTags ? `<br/><span class="meta">${esc(u.adminTags)}</span>` : ''}
+                </td>
                 <td class="mono">${esc(u.phoneNumber || '—')}</td>
                 <td>${esc(u.email || '—')}</td>
                 <td>${providerBadge(u.authProvider)}</td>
+                <td>${u.isPro ? '<span class="badge b-active">Pro</span>' : '<span class="meta">Free</span>'}</td>
                 <td>${statusBadge(u.status)}</td>
-                <td>${String(u.role).toUpperCase() === 'ADMIN' ? '<span class="badge b-admin">Admin</span>' : '<span class="meta">User</span>'}</td>
-                <td>${Number(u.profilesCount || 0)}</td>
+                <td>${Number(u.profilesCount || 0)}${u.familyCount ? ` + ${Number(u.familyCount)} fam` : ''}${u.birthCity ? `<br/><span class="meta">${esc(u.birthCity.split(',')[0])}</span>` : ''}</td>
                 <td>${esc(fmtDate(u.lastLoginAt || u.createdAt))}</td>
               </tr>`).join('')}
           </tbody>
@@ -1314,68 +1349,144 @@
     }
 
     async function loadActivity() {
-      const res = await apiFetch('/admin/activity?limit=50');
+      const search = $('actSearchInput')?.value.trim() || '';
+      const category = $('actCategorySelect')?.value || 'ALL';
+      const qs = new URLSearchParams({ limit: '120' });
+      if (category && category !== 'ALL') qs.set('actionType', category);
+      if (search) qs.set('search', search);
+
+      const res = await apiFetch(`/admin/activity?${qs.toString()}`);
       const data = await res.json();
-      $('activityHeading').textContent = `Activity & Admin Audit Log (${data.total ?? 0})`;
+      const totalStored = data.totalStored ?? data.total ?? 0;
+      const filteredTotal = data.filteredTotal ?? data.total ?? 0;
+      $('activityHeading').textContent = `Activity & Admin Audit Log (${filteredTotal} / ${totalStored})`;
+
+      const badge = $('actChainBadge');
+      if (badge && data.chainIntegrity) {
+        const valid = Boolean(data.chainIntegrity.valid);
+        badge.className = valid ? 'badge b-active' : 'badge b-blocked';
+        badge.textContent = valid
+          ? `✓ Ledger Verified · ${data.chainIntegrity.totalBlocks ?? totalStored} blocks`
+          : `⚠ Integrity Issue at #${data.chainIntegrity.brokenAtBlock ?? '?'}`;
+      }
+
       const items = data.items || [];
       if (items.length === 0) {
-        $('activityContainer').innerHTML = '<div class="empty">No activity logs yet.</div>';
+        $('activityContainer').innerHTML = '<div class="empty">No activity logs match this filter yet.</div>';
         return;
       }
       $('activityContainer').innerHTML = `
         <table>
-          <thead><tr><th>#</th><th>Action</th><th>Payload</th><th>Time</th></tr></thead>
+          <thead><tr><th>#</th><th>Action</th><th>Actor</th><th>Summary &amp; Target</th><th>Time</th><th></th></tr></thead>
           <tbody>
-            ${items.map((b) => `
+            ${items.map((b, i) => `
               <tr>
-                <td class="mono">#${Number(b.blockIndex)}</td>
+                <td class="mono">#${Number(b.blockIndex)}<br/><span class="meta">${esc(b.hashShort || '')}</span></td>
                 <td><span class="badge">${esc(b.actionType)}</span></td>
-                <td class="mono">${esc((b.dataPayload || '').slice(0, 140))}</td>
-                <td>${esc(fmtDate(b.timestamp))}</td>
+                <td class="mono" style="max-width:190px;word-break:break-word;">${esc(b.actor || 'System')}</td>
+                <td>
+                  <strong>${esc(b.summary || b.actionType)}</strong>
+                  ${b.target ? `<br/><span class="meta mono">Target: ${esc(b.target)}</span>` : ''}
+                </td>
+                <td style="white-space:nowrap;">${esc(fmtDate(b.timestamp))}</td>
+                <td><button class="btn btn-sm btn-ghost act-inspect" data-idx="${i}" type="button">Inspect</button></td>
+              </tr>
+              <tr id="actDetail-${i}" class="hidden">
+                <td colspan="6" style="background:#f7f8ff;padding:10px 14px;">
+                  <pre class="mono" style="margin:0;white-space:pre-wrap;word-break:break-word;font-size:12px;color:#27294a;">${esc(JSON.stringify(b.details || b.dataPayload || {}, null, 2))}</pre>
+                </td>
               </tr>`).join('')}
           </tbody>
         </table>`;
+      $('activityContainer').querySelectorAll('.act-inspect').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const row = $(`actDetail-${btn.dataset.idx}`);
+          if (!row) return;
+          const hidden = row.classList.toggle('hidden');
+          btn.textContent = hidden ? 'Inspect' : 'Hide';
+        });
+      });
     }
 
-    async function openUserDrawer(userId) {
+    async function openUserDrawer(userId, silentRefresh = false) {
+      activeDrawerUserId = userId;
       $('drawerScrim').classList.remove('hidden');
-      $('dName').textContent = 'Loading…';
-      $('dBadges').innerHTML = '';
-      $('drawerBody').innerHTML = '<div class="empty">Fetching user detail…</div>';
+      if (!silentRefresh) {
+        $('dName').textContent = 'Loading…';
+        $('dBadges').innerHTML = '';
+        $('drawerBody').innerHTML = '<div class="empty">Fetching user detail…</div>';
+      }
 
       try {
         const res = await apiFetch(`/admin/users/${encodeURIComponent(userId)}`);
         const u = await res.json();
+        if (activeDrawerUserId !== userId) return;
         const isBlocked = String(u.status || 'ACTIVE').toUpperCase() === 'BLOCKED';
         const isAdmin = String(u.role || 'USER').toUpperCase() === 'ADMIN';
+        const p0 = (u.profiles || [])[0] || null;
 
         $('dName').textContent = u.displayName || u.email || u.phoneNumber || 'User';
-        $('dBadges').innerHTML = `${providerBadge(u.authProvider)} ${statusBadge(u.status)} ${isAdmin ? '<span class="badge b-admin">Admin</span>' : ''}`;
+        $('dBadges').innerHTML = `${providerBadge(u.authProvider)} ${statusBadge(u.status)} ${u.isPro ? `<span class="badge b-active">${esc(u.activePlanName || 'Pro')}</span>` : '<span class="badge">Free</span>'} ${isAdmin ? '<span class="badge b-admin">Admin</span>' : ''}`;
 
-        const profilesHtml = (u.profiles || []).length
-          ? u.profiles.map((p) => `
+        const bpList = u.birthProfiles || [];
+        const bpHtml = bpList.length
+          ? bpList.map((bp, idx) => `
               <div class="profile-box">
-                <strong>${esc(p.name || 'Unnamed')}</strong> (${esc((p.language || 'en').toUpperCase())})<br/>
-                <span class="meta">DOB: ${esc(p.dob || '—')} · Time: ${esc(p.birthTime || '—')} · TZ: ${esc(p.birthTimeZone || '—')}</span>
-                ${p.birthCity ? `<br/><span class="meta">City: ${esc(p.birthCity)}</span>` : ''}
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                  <div>
+                    <strong>${esc(bp.name || 'Unnamed')}</strong> (${esc(bp.relationship || bp.relation || 'Family')}) ${bp.isPrimary ? '<span class="badge b-active">Primary</span>' : ''}<br/>
+                    <span class="meta">${esc(bp.dob || '—')} · ${esc(bp.birthTime || '—')} · ${esc(bp.birthPlace || '—')}</span>
+                  </div>
+                  <button class="btn btn-sm btn-ghost bp-edit-toggle" data-idx="${idx}" type="button">Edit</button>
+                </div>
+                <form id="bpForm-${idx}" class="hidden" style="display:grid;gap:6px;margin-top:10px;">
+                  <input id="bpName-${idx}" type="text" placeholder="Name" value="${esc(bp.name || '')}" />
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                    <input id="bpRel-${idx}" type="text" placeholder="Relationship" value="${esc(bp.relationship || bp.relation || 'Family')}" />
+                    <input id="bpDob-${idx}" type="text" placeholder="YYYY-MM-DD" value="${esc(bp.dob || '')}" />
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                    <input id="bpTime-${idx}" type="text" placeholder="Time" value="${esc(bp.birthTime || '')}" />
+                    <input id="bpPlace-${idx}" type="text" placeholder="Birth Place" value="${esc(bp.birthPlace || '')}" />
+                  </div>
+                  <button class="btn btn-sm btn-primary bp-save-btn" data-id="${esc(bp.id)}" data-idx="${idx}" type="button">Save Family Profile</button>
+                </form>
               </div>`).join('')
-          : '<div class="meta">No saved profiles yet.</div>';
+          : '<div class="meta">No family profiles added yet.</div>';
 
-        const bpHtml = (u.birthProfiles || []).length
-          ? u.birthProfiles.map((bp) => `
+        const subsHtml = (u.subscriptions || []).length
+          ? u.subscriptions.map((s) => `
               <div class="profile-box">
-                <strong>${esc(bp.name || 'Unnamed')}</strong> (${esc(bp.relation || 'Family')})<br/>
-                <span class="meta">${esc(bp.dob || '—')} · ${esc(bp.birthTime || '—')} · ${esc(bp.birthPlace || '—')}</span>
+                <strong>${esc(s.planName || s.planId)}</strong> — ₹${Number(s.amountInr || 0)} · <span class="badge ${s.status === 'PAID' ? 'b-active' : 'b-blocked'}">${esc(s.status)}</span><br/>
+                <span class="meta">${esc(s.paymentMethod || 'Online')} · Valid until: ${esc(fmtDate(s.validUntil))}</span>
               </div>`).join('')
-          : '';
+          : '<div class="meta">No subscription orders yet.</div>';
+
+        const actHtml = (u.recentActivity || []).length
+          ? u.recentActivity.map((a) => `
+              <div class="profile-box" style="padding:8px 10px;">
+                <span class="badge">${esc(a.actionType)}</span> <span class="meta">${esc(fmtDate(a.timestamp))}</span><br/>
+                <span style="font-size:12.5px;">${esc(a.summary || a.actionType)}</span>
+              </div>`).join('')
+          : '<div class="meta">No recorded events for this user yet.</div>';
+
+        const dobVal = p0?.dob ? String(p0.dob).slice(0, 10) : '';
 
         $('drawerBody').innerHTML = `
           <div class="kv"><span>User ID</span><span class="mono">${esc(u.id)}</span></div>
           <div class="kv"><span>Firebase UID</span><span class="mono">${esc(u.firebaseUid || '—')}</span></div>
-          <div class="kv"><span>Email</span><span>${esc(u.email || '—')}</span></div>
-          <div class="kv"><span>Mobile Number</span><span class="mono">${esc(u.phoneNumber || '—')}</span></div>
           <div class="kv"><span>Joined</span><span>${esc(fmtDate(u.createdAt))}</span></div>
           <div class="kv"><span>Last Login</span><span>${esc(fmtDate(u.lastLoginAt))}</span></div>
+          <div class="kv"><span>Pro Expiry</span><span>${u.activeValidUntil ? esc(fmtDate(u.activeValidUntil)) : '—'}</span></div>
+          <div class="kv"><span>Referral Code</span><span class="mono">${esc(u.referralCode || '—')}${u.referredBy ? ` (via ${esc(u.referredBy)})` : ''}</span></div>
+
+          <h4 style="margin:16px 0 6px;font-size:13px;">Edit Account Info (Syncs Live)</h4>
+          <form id="editUserForm" style="display:grid;gap:8px;margin-bottom:12px;">
+            <input id="editUserName" type="text" placeholder="Display Name" value="${esc(u.displayName || '')}" />
+            <input id="editUserPhone" type="text" placeholder="Mobile (+91...)" value="${esc(u.phoneNumber || '')}" />
+            <input id="editUserEmail" type="email" placeholder="Email Address" value="${esc(u.email || '')}" />
+            <button class="btn btn-sm btn-primary" type="submit">Save Account Info</button>
+          </form>
 
           <div class="drawer-actions">
             <button id="toggleStatusBtn" class="btn ${isBlocked ? 'btn-success' : 'btn-warn'}" type="button">
@@ -1390,21 +1501,114 @@
             <button id="revokeProBtn" class="btn btn-ghost" type="button">Revoke Pro</button>
           </div>
 
-          <h4 style="margin:20px 0 6px;font-size:13px;">Admin CRM Notes &amp; Tags</h4>
+          <h4 style="margin:18px 0 6px;font-size:13px;">${p0 ? 'Edit Primary Birth Profile' : 'Add Primary Birth Profile'}</h4>
+          <form id="editPrimaryProfileForm" style="display:grid;gap:8px;margin-bottom:14px;">
+            <input id="editProfName" type="text" placeholder="Full Name on Chart" value="${esc(p0?.name || u.displayName || '')}" />
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <input id="editProfDob" type="date" value="${esc(dobVal)}" />
+              <input id="editProfTime" type="text" placeholder="HH:mm:ss (24h)" value="${esc(p0?.birthTime || '12:00:00')}" />
+            </div>
+            <input id="editProfCity" type="text" placeholder="Birth City (e.g. Ahmedabad, Gujarat, India)" value="${esc(p0?.birthCity || '')}" />
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <input id="editProfTz" type="text" placeholder="Timezone (e.g. 5.5)" value="${esc(p0?.birthTimeZone || '5.5')}" />
+              <select id="editProfLang">
+                <option value="en" ${(p0?.language || 'en') === 'en' ? 'selected' : ''}>English (en)</option>
+                <option value="hi" ${p0?.language === 'hi' ? 'selected' : ''}>Hindi (hi)</option>
+                <option value="gu" ${p0?.language === 'gu' ? 'selected' : ''}>Gujarati (gu)</option>
+              </select>
+            </div>
+            <button class="btn btn-sm btn-primary" type="submit">${p0 ? 'Save Birth Profile' : 'Create Birth Profile'}</button>
+          </form>
+
+          <h4 style="margin:16px 0 6px;font-size:13px;">Admin CRM Notes &amp; Tags</h4>
           <div style="display:grid;gap:8px;margin-bottom:14px;">
             <input id="crmTagsInput" type="text" placeholder="e.g. VIP, Beta Tester, Surat" value="${esc(u.adminTags || '')}" />
-            <textarea id="crmNotesInput" rows="3" placeholder="Private founder notes about this user..." style="width:100%;padding:8px;border:1px solid #d7daf0;border-radius:8px;font:inherit;">${esc(u.adminNotes || '')}</textarea>
+            <textarea id="crmNotesInput" rows="2" placeholder="Private founder notes about this user..." style="width:100%;padding:8px;border:1px solid #d7daf0;border-radius:8px;font:inherit;">${esc(u.adminNotes || '')}</textarea>
             <button id="saveCrmBtn" class="btn btn-sm btn-primary" type="button">Save CRM Note</button>
           </div>
 
-          <h4 style="margin:14px 0 6px;font-size:13px;">Saved Profiles (${(u.profiles || []).length})</h4>
-          ${profilesHtml}
-          ${bpHtml ? `<h4 style="margin:16px 0 6px;font-size:13px;">Family Birth Profiles (${u.birthProfiles.length})</h4>${bpHtml}` : ''}
+          <h4 style="margin:14px 0 6px;font-size:13px;">Family Birth Profiles (${bpList.length})</h4>
+          ${bpHtml}
+
+          <h4 style="margin:16px 0 6px;font-size:13px;">Subscriptions &amp; Orders (${(u.subscriptions || []).length})</h4>
+          ${subsHtml}
+
+          <h4 style="margin:16px 0 6px;font-size:13px;">Recent User Activity (${(u.recentActivity || []).length})</h4>
+          ${actHtml}
 
           <div class="drawer-danger">
             <div class="meta" style="margin-bottom:8px;">Play Store compliance: permanently deletes user and saved profiles from PostgreSQL.</div>
             <button id="deleteUserBtn" class="btn btn-danger" style="width:100%;" type="button">Delete User &amp; Data</button>
           </div>`;
+
+        $('editUserForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          try {
+            await apiFetch(`/admin/users/${encodeURIComponent(u.id)}`, {
+              method: 'PATCH',
+              body: JSON.stringify({
+                displayName: $('editUserName').value.trim(),
+                phoneNumber: $('editUserPhone').value.trim(),
+                email: $('editUserEmail').value.trim(),
+              }),
+            });
+            toast('Account details updated & logged');
+            await openUserDrawer(u.id);
+            await refreshActiveTab();
+          } catch (err) { toast(err.message); }
+        });
+
+        $('editPrimaryProfileForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          try {
+            const url = p0
+              ? `/admin/users/${encodeURIComponent(u.id)}/profiles/${encodeURIComponent(p0.id)}`
+              : `/admin/users/${encodeURIComponent(u.id)}/profiles`;
+            const method = p0 ? 'PATCH' : 'POST';
+            await apiFetch(url, {
+              method,
+              body: JSON.stringify({
+                name: $('editProfName').value.trim(),
+                dob: $('editProfDob').value,
+                birthTime: $('editProfTime').value.trim(),
+                birthCity: $('editProfCity').value.trim(),
+                birthTimeZone: $('editProfTz').value.trim() || '5.5',
+                language: $('editProfLang').value,
+              }),
+            });
+            toast('Birth profile updated & logged');
+            await openUserDrawer(u.id);
+            await refreshActiveTab();
+          } catch (err) { toast(err.message); }
+        });
+
+        $('drawerBody').querySelectorAll('.bp-edit-toggle').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const form = $(`bpForm-${btn.dataset.idx}`);
+            if (form) form.classList.toggle('hidden');
+          });
+        });
+
+        $('drawerBody').querySelectorAll('.bp-save-btn').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const i = btn.dataset.idx;
+            try {
+              await apiFetch(`/admin/users/${encodeURIComponent(u.id)}/birth-profiles/${encodeURIComponent(btn.dataset.id)}`, {
+                method: 'PATCH',
+                body: JSON.stringify({
+                  name: $(`bpName-${i}`).value.trim(),
+                  relationship: $(`bpRel-${i}`).value.trim(),
+                  dob: $(`bpDob-${i}`).value.trim(),
+                  birthTime: $(`bpTime-${i}`).value.trim(),
+                  birthPlace: $(`bpPlace-${i}`).value.trim(),
+                }),
+              });
+              toast('Family profile updated!');
+              await openUserDrawer(u.id);
+              await refreshActiveTab();
+            } catch (err) { toast(err.message); }
+          });
+        });
 
         $('toggleStatusBtn').addEventListener('click', async () => {
           const next = isBlocked ? 'ACTIVE' : 'BLOCKED';
@@ -1444,6 +1648,7 @@
             });
             toast('Granted 30-day Pro pass!');
             await openUserDrawer(u.id);
+            await refreshActiveTab();
           } catch (err) { toast(err.message); }
         });
 
@@ -1452,6 +1657,7 @@
             await apiFetch(`/admin/users/${encodeURIComponent(u.id)}/revoke-pro`, { method: 'DELETE' });
             toast('Revoked active Pro pass');
             await openUserDrawer(u.id);
+            await refreshActiveTab();
           } catch (err) { toast(err.message); }
         });
 
@@ -1465,6 +1671,8 @@
               }),
             });
             toast('CRM note saved');
+            await openUserDrawer(u.id);
+            await refreshActiveTab();
           } catch (err) { toast(err.message); }
         });
 
@@ -1486,6 +1694,7 @@
     }
 
     function closeDrawer() {
+      activeDrawerUserId = null;
       $('drawerScrim').classList.add('hidden');
     }
 
@@ -1577,6 +1786,9 @@
       btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab'))),
     );
     $('daysSelect').addEventListener('change', () => loadOverview().catch(() => {}));
+    $('drawerRefreshBtn').addEventListener('click', () => {
+      if (activeDrawerUserId) openUserDrawer(activeDrawerUserId).catch((err) => toast(err.message));
+    });
     $('drawerClose').addEventListener('click', closeDrawer);
     $('drawerScrim').addEventListener('click', (e) => {
       if (e.target === $('drawerScrim')) closeDrawer();
@@ -1621,6 +1833,9 @@
     $('statusSelect').addEventListener('change', () => loadUsers().catch((err) => toast(err.message)));
     $('langSelect').addEventListener('change', () => loadUsers().catch((err) => toast(err.message)));
     $('profileFilterSelect').addEventListener('change', () => loadUsers().catch((err) => toast(err.message)));
+    $('planFilterSelect').addEventListener('change', () => loadUsers().catch((err) => toast(err.message)));
+    $('actFilterForm').addEventListener('submit', (e) => { e.preventDefault(); loadActivity().catch((err) => toast(err.message)); });
+    $('actCategorySelect').addEventListener('change', () => loadActivity().catch((err) => toast(err.message)));
     $('subStatusSelect').addEventListener('change', () => loadSubscriptions().catch((err) => toast(err.message)));
     $('exportSubsBtn').addEventListener('click', async () => {
       try {

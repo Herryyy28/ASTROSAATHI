@@ -202,6 +202,53 @@ class UserSessionNotifier extends StateNotifier<UserSessionState> {
     return true;
   }
 
+  Future<void> updateLocalProfileMeta({String? name}) async {
+    if (!state.isAuthenticated) return;
+    final cleanName = name?.trim();
+    if (cleanName == null || cleanName.isEmpty || cleanName == state.name) return;
+    final updated = UserSessionState(
+      isAuthenticated: true,
+      userId: state.userId,
+      email: state.email,
+      phoneNumber: state.phoneNumber,
+      name: cleanName,
+      token: state.token,
+      photoUrl: state.photoUrl,
+      authProvider: state.authProvider,
+      phoneVerified: state.phoneVerified,
+    );
+    await _repository.persistLocalSession(updated);
+    state = updated;
+  }
+
+  /// Applies edits pushed from Admin Panel / PostgreSQL onto the live session.
+  Future<void> applyServerUser(Map<String, dynamic> serverUser) async {
+    if (!state.isAuthenticated) return;
+    final nextName = (serverUser['displayName'] as String?)?.trim();
+    final nextEmail = (serverUser['email'] as String?)?.trim();
+    final nextPhone = (serverUser['phoneNumber'] as String?)?.trim();
+    final nextProvider = (serverUser['authProvider'] as String?)?.trim();
+
+    final updated = UserSessionState(
+      isAuthenticated: true,
+      userId: state.userId,
+      email: (nextEmail != null && nextEmail.isNotEmpty) ? nextEmail : state.email,
+      phoneNumber: (nextPhone != null && nextPhone.isNotEmpty)
+          ? nextPhone
+          : state.phoneNumber,
+      name: (nextName != null && nextName.isNotEmpty) ? nextName : state.name,
+      token: state.token,
+      photoUrl: state.photoUrl,
+      authProvider: (nextProvider != null && nextProvider.isNotEmpty)
+          ? nextProvider
+          : state.authProvider,
+      phoneVerified: state.phoneVerified ||
+          (nextPhone != null && nextPhone.isNotEmpty),
+    );
+    await _repository.persistLocalSession(updated);
+    state = updated;
+  }
+
   Future<void> logout() async {
     await _repository.clearLocalSession();
     state = const UserSessionState();
@@ -626,13 +673,16 @@ class AuthRepository {
     }
 
     if (!AppConfig.frontendOnly && idToken != null && idToken.isNotEmpty) {
+      final resolvedProvider = isPhoneVerified && email != null
+          ? (provider.startsWith('EMAIL') ? 'EMAIL_PASSWORD+PHONE' : 'GOOGLE+PHONE')
+          : provider;
       try {
         final syncRes = await _apiClient.syncUser(
           authToken: idToken,
           email: email,
           phoneNumber: phone,
           displayName: user.displayName,
-          authProvider: isPhoneVerified && email != null ? 'GOOGLE+PHONE' : provider,
+          authProvider: resolvedProvider,
         );
         if (syncRes.isSuccess) {
           debugPrint('Backend user sync OK (${user.uid})');
@@ -644,6 +694,10 @@ class AuthRepository {
       }
     }
 
+    final resolvedOutProvider = isPhoneVerified && email != null
+        ? (provider.startsWith('EMAIL') ? 'EMAIL_PASSWORD+PHONE' : 'GOOGLE+PHONE')
+        : provider;
+
     return {
       'success': true,
       'token': idToken,
@@ -653,7 +707,7 @@ class AuthRepository {
       'phoneVerified': isPhoneVerified,
       'name': user.displayName ?? 'AstroSaathi User',
       'photoUrl': user.photoURL,
-      'provider': isPhoneVerified && email != null ? 'GOOGLE+PHONE' : provider,
+      'provider': resolvedOutProvider,
     };
   }
 
@@ -912,7 +966,7 @@ class AuthRepository {
     return err;
   }
 
-  Future<void> saveProfileData({
+  Future<bool> saveProfileData({
     required String name,
     required String dob,
     required String time,
@@ -934,6 +988,10 @@ class AuthRepository {
     await prefs.setDouble('user_lon', longitude);
     await prefs.setString('user_tz', timeZone);
     await prefs.setStringList('user_focus_areas', focusWeights.keys.toList());
+    await prefs.setString(
+      'last_local_profile_edit_at',
+      DateTime.now().toUtc().toIso8601String(),
+    );
     if (gender != null) await prefs.setString('user_gender', gender);
     if (astrologyPreference != null) {
       await prefs.setString('user_astrology_preference', astrologyPreference);
@@ -946,13 +1004,21 @@ class AuthRepository {
           final idToken = await user.getIdToken(false);
           if (idToken != null && idToken.isNotEmpty) {
             final phone = user.phoneNumber ?? prefs.getString(_savedPhoneKey);
+            final existingSession = await readSession();
+            final existingProv = existingSession?.authProvider ?? '';
+            final isEmailUser = existingProv.startsWith('EMAIL') ||
+                user.providerData.any((p) => p.providerId == 'password') &&
+                    !user.providerData.any((p) => p.providerId == 'google.com');
+            final resolvedProv = isEmailUser
+                ? (phone != null ? 'EMAIL_PASSWORD+PHONE' : 'EMAIL_PASSWORD')
+                : (phone != null && user.email != null ? 'GOOGLE+PHONE' : 'GOOGLE');
+
             final userRes = await _apiClient.syncUser(
               authToken: idToken,
               email: user.email,
               phoneNumber: phone,
               displayName: name.isNotEmpty ? name : user.displayName,
-              authProvider:
-                  phone != null && user.email != null ? 'GOOGLE+PHONE' : 'GOOGLE',
+              authProvider: resolvedProv,
             );
             if (userRes.isFailure) {
               debugPrint(
@@ -974,18 +1040,43 @@ class AuthRepository {
               },
             );
             if (profRes.isSuccess) {
+              final data = profRes.dataOrNull?['data'];
+              if (data is Map && data['updatedAt'] != null) {
+                await prefs.setString(
+                  'last_local_profile_edit_at',
+                  data['updatedAt'].toString(),
+                );
+              }
               debugPrint('Backend profile sync OK (${user.uid})');
+              return true;
             } else {
               debugPrint(
                 'Backend profile sync FAILED: ${profRes.errorOrNull?.message}',
               );
+              return false;
             }
           }
         }
       } catch (e) {
         debugPrint('Backend profile sync skipped: $e');
+        return false;
       }
     }
+    return true;
+  }
+
+  /// Fetches live user account + primary profile + family profiles from server.
+  Future<Map<String, dynamic>?> fetchFullAccountState() async {
+    if (AppConfig.frontendOnly || !_firebaseReady) return null;
+    try {
+      final token = await getAuthToken();
+      if (token == null || token.isEmpty) return null;
+      final res = await _apiClient.getFullAccountState(authToken: token);
+      if (res.isSuccess) return res.dataOrNull;
+    } catch (e) {
+      debugPrint('fetchFullAccountState skipped: $e');
+    }
+    return null;
   }
 
   Future<String?> getAuthToken() async {

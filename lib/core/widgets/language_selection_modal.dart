@@ -8,7 +8,9 @@ import '../theme/app_colors.dart';
 import '../theme/design_tokens.dart';
 import '../providers/locale_provider.dart';
 import '../providers/astrology_provider.dart';
+import '../providers/profile_provider.dart';
 import '../../features/ai/presentation/providers/astro_baba_provider.dart';
+import '../../features/auth/data/auth_repository.dart';
 import '../../l10n/app_localizations.dart';
 
 class LanguageSelectionModal extends ConsumerWidget {
@@ -132,6 +134,26 @@ class LanguageSelectionModal extends ConsumerWidget {
                         ref.invalidate(panchangProvider);
                         ref.invalidate(birthChartProvider);
                         ref.invalidate(astroBabaProvider);
+                        if (ref.read(hasBirthProfileProvider)) {
+                          final profile = ref.read(activeProfileProvider);
+                          final authRepo = ref.read(authRepositoryProvider);
+                          if (profile.isPrimary) {
+                            authRepo.saveProfileData(
+                              name: profile.name,
+                              dob: profile.dob,
+                              time: profile.birthTime,
+                              place: profile.birthPlace,
+                              latitude: profile.latitude,
+                              longitude: profile.longitude,
+                              timeZone: profile.timezone,
+                              focusWeights: {
+                                for (final f in profile.focusAreas) f: 1.0,
+                              },
+                              gender: profile.gender,
+                              language: lang.code,
+                            );
+                          }
+                        }
                         Navigator.pop(context);
                       },
                       child: AnimatedContainer(

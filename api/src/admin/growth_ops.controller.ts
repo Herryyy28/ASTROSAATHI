@@ -73,20 +73,20 @@ export class GrowthOpsController {
 
   @Post('admin/promos')
   @UseGuards(AuthGuard, AdminGuard)
-  createPromo(@Body() body: any) {
-    return this.growth.createPromo(body);
+  createPromo(@Req() req: any, @Body() body: any) {
+    return this.growth.createPromo(body, req.user?.email || req.user?.uid || 'admin');
   }
 
   @Patch('admin/promos/:id')
   @UseGuards(AuthGuard, AdminGuard)
-  togglePromo(@Param('id') id: string, @Body() body: { active: boolean }) {
-    return this.growth.togglePromo(id, body?.active !== false);
+  togglePromo(@Req() req: any, @Param('id') id: string, @Body() body: { active: boolean }) {
+    return this.growth.togglePromo(id, body?.active !== false, req.user?.email || req.user?.uid || 'admin');
   }
 
   @Delete('admin/promos/:id')
   @UseGuards(AuthGuard, AdminGuard)
-  deletePromo(@Param('id') id: string) {
-    return this.growth.deletePromo(id);
+  deletePromo(@Req() req: any, @Param('id') id: string) {
+    return this.growth.deletePromo(id, req.user?.email || req.user?.uid || 'admin');
   }
 
   @Get('admin/funnel')
@@ -103,14 +103,18 @@ export class GrowthOpsController {
 
   @Post('admin/subscriptions/:orderId/grant-trial')
   @UseGuards(AuthGuard, AdminGuard)
-  grantTrial(@Param('orderId') orderId: string) {
-    return this.growth.grantRecoveryTrial(orderId);
+  grantTrial(@Req() req: any, @Param('orderId') orderId: string) {
+    return this.growth.grantRecoveryTrial(orderId, req.user?.email || req.user?.uid || 'admin');
   }
 
   @Patch('admin/users/:id/crm')
   @UseGuards(AuthGuard, AdminGuard)
-  updateCrm(@Param('id') id: string, @Body() body: { adminNotes?: string; adminTags?: string }) {
-    return this.growth.updateUserCrm(id, body || {});
+  updateCrm(
+    @Req() req: any,
+    @Param('id') id: string,
+    @Body() body: { adminNotes?: string; adminTags?: string },
+  ) {
+    return this.growth.updateUserCrm(id, body || {}, req.user?.email || req.user?.uid || 'admin');
   }
 
   @Get('admin/banners')
@@ -127,8 +131,8 @@ export class GrowthOpsController {
 
   @Delete('admin/banners/:id')
   @UseGuards(AuthGuard, AdminGuard)
-  deleteBanner(@Param('id') id: string) {
-    return this.growth.deleteBanner(id);
+  deleteBanner(@Req() req: any, @Param('id') id: string) {
+    return this.growth.deleteBanner(id, req.user?.email || req.user?.uid || 'admin');
   }
 
   @Get('admin/notifications/campaigns')
@@ -145,7 +149,7 @@ export class GrowthOpsController {
 
   @Delete('admin/notifications/campaigns/:id')
   @UseGuards(AuthGuard, AdminGuard)
-  deleteCampaign(@Param('id') id: string) {
-    return this.growth.deleteCampaign(id);
+  deleteCampaign(@Req() req: any, @Param('id') id: string) {
+    return this.growth.deleteCampaign(id, req.user?.email || req.user?.uid || 'admin');
   }
 }

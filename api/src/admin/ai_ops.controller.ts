@@ -53,14 +53,14 @@ export class AiOpsController {
 
   @Post('admin/knowledge')
   @UseGuards(AuthGuard, AdminGuard)
-  addKnowledge(@Body() body: any) {
-    return this.aiOps.addKnowledgeChunk(body);
+  addKnowledge(@Req() req: any, @Body() body: any) {
+    return this.aiOps.addKnowledgeChunk(body, req.user?.email || req.user?.uid || 'admin');
   }
 
   @Delete('admin/knowledge/:id')
   @UseGuards(AuthGuard, AdminGuard)
-  deleteKnowledge(@Param('id') id: string) {
-    return this.aiOps.deleteKnowledgeChunk(id);
+  deleteKnowledge(@Req() req: any, @Param('id') id: string) {
+    return this.aiOps.deleteKnowledgeChunk(id, req.user?.email || req.user?.uid || 'admin');
   }
 
   // ── User App AI Endpoints ───────────────────────────────────────────

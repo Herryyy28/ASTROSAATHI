@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/network/astro_api_client.dart';
 import '../../../../core/providers/locale_provider.dart';
 import '../../../../core/providers/profile_provider.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -66,22 +67,38 @@ class _EditPersonalInfoScreenState
           ),
         );
     await ref.read(localeProvider.notifier).setLanguage(_language);
+    await ref
+        .read(userSessionProvider.notifier)
+        .updateLocalProfileMeta(name: name);
     try {
-      await ref
-          .read(authRepositoryProvider)
-          .saveProfileData(
-            name: name,
-            dob: profile.dob,
-            time: profile.birthTime,
-            place: profile.birthPlace,
-            latitude: profile.latitude,
-            longitude: profile.longitude,
-            timeZone: profile.timezone,
-            focusWeights: {for (final f in profile.focusAreas) f: 1.0},
-            gender: _gender,
-            language: _language.code,
-          )
-          .timeout(const Duration(seconds: 3));
+      if (profile.isPrimary) {
+        await ref
+            .read(authRepositoryProvider)
+            .saveProfileData(
+              name: name,
+              dob: profile.dob,
+              time: profile.birthTime,
+              place: profile.birthPlace,
+              latitude: profile.latitude,
+              longitude: profile.longitude,
+              timeZone: profile.timezone,
+              focusWeights: {for (final f in profile.focusAreas) f: 1.0},
+              gender: _gender,
+              language: _language.code,
+            )
+            .timeout(const Duration(seconds: 8));
+      } else {
+        final token = await ref.read(authRepositoryProvider).getAuthToken();
+        if (token != null && token.isNotEmpty) {
+          await AstroApiClient()
+              .updateBirthProfile(
+                authToken: token,
+                id: profile.id,
+                profileData: {'name': name, 'relationship': _relationship},
+              )
+              .timeout(const Duration(seconds: 8));
+        }
+      }
     } catch (_) {}
     if (mounted) Navigator.pop(context, true);
   }
@@ -115,7 +132,10 @@ class _EditPersonalInfoScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       'Naam Rashi: ${rashi.englishName}',
@@ -125,7 +145,6 @@ class _EditPersonalInfoScreenState
                         color: AppColors.primaryLightMode,
                       ),
                     ),
-                    const SizedBox(width: 6),
                     Text(
                       '(${rashi.hindiName} / ${rashi.gujaratiName})',
                       style: GoogleFonts.inter(
@@ -190,15 +209,42 @@ class _EditPersonalInfoScreenState
         const _FieldLabel('Profile type'),
         DropdownButtonFormField<String>(
           isExpanded: true,
-          initialValue: _relationship,
+          initialValue: const [
+            'Self',
+            'Partner',
+            'Spouse',
+            'Child',
+            'Parent',
+            'Mother',
+            'Father',
+            'Brother',
+            'Sister',
+            'Family',
+            'Friend',
+            'Other',
+          ].contains(_relationship)
+              ? _relationship
+              : 'Other',
           decoration: _decoration(Icons.people_outline_rounded),
-          items:
-              const ['Self', 'Partner', 'Child', 'Parent', 'Family', 'Friend']
-                  .map(
-                    (value) =>
-                        DropdownMenuItem(value: value, child: Text(value)),
-                  )
-                  .toList(),
+          items: const [
+            'Self',
+            'Partner',
+            'Spouse',
+            'Child',
+            'Parent',
+            'Mother',
+            'Father',
+            'Brother',
+            'Sister',
+            'Family',
+            'Friend',
+            'Other',
+          ]
+              .map(
+                (value) =>
+                    DropdownMenuItem(value: value, child: Text(value)),
+              )
+              .toList(),
           onChanged: (value) => setState(() => _relationship = value!),
         ),
         const SizedBox(height: 22),
@@ -256,8 +302,15 @@ class _EditBirthDetailsScreenState
     _time = _parseTime(profile.birthTime);
     _unknownTime = profile.birthTimeUnknown;
     final initial = _locations.firstWhere(
-      (item) => item.fullName == profile.birthPlace,
-      orElse: () => _locations.first,
+      (item) =>
+          item.fullName.toLowerCase() == profile.birthPlace.toLowerCase(),
+      orElse: () => _locations.firstWhere(
+        (item) =>
+            profile.birthPlace.trim().isNotEmpty &&
+            item.city.toLowerCase() ==
+                profile.birthPlace.split(',').first.trim().toLowerCase(),
+        orElse: () => _locations.first,
+      ),
     );
     _country = initial.country;
     _stateName = initial.state;
@@ -299,8 +352,12 @@ class _EditBirthDetailsScreenState
     final location = _stateName.isEmpty
         ? '$_city, $_country'
         : '$_city, $_stateName, $_country';
-    final coordinates = demoBirthLocations[location]!;
-    final tzOffset = timeZoneForCity(location);
+    final coordinates = demoBirthLocations[location];
+    final lat = coordinates?.latitude ?? profile.latitude;
+    final lon = coordinates?.longitude ?? profile.longitude;
+    final tzOffset = coordinates != null
+        ? timeZoneForCity(location)
+        : profile.timezone;
     final date = DateFormat('yyyy-MM-dd').format(_dob);
     final time = _unknownTime ? '12:00 PM' : _formatTime(_time);
     await ref
@@ -311,28 +368,48 @@ class _EditBirthDetailsScreenState
             birthTime: time,
             birthTimeUnknown: _unknownTime,
             birthPlace: location,
-            latitude: coordinates.latitude,
-            longitude: coordinates.longitude,
+            latitude: lat,
+            longitude: lon,
             timezone: tzOffset,
           ),
         );
     try {
       final lang = ref.read(localeProvider);
-      await ref
-          .read(authRepositoryProvider)
-          .saveProfileData(
-            name: profile.name,
-            dob: date,
-            time: time,
-            place: location,
-            latitude: coordinates.latitude,
-            longitude: coordinates.longitude,
-            timeZone: tzOffset,
-            focusWeights: {for (final f in profile.focusAreas) f: 1.0},
-            gender: profile.gender,
-            language: lang.code,
-          )
-          .timeout(const Duration(seconds: 3));
+      if (profile.isPrimary) {
+        await ref
+            .read(authRepositoryProvider)
+            .saveProfileData(
+              name: profile.name,
+              dob: date,
+              time: time,
+              place: location,
+              latitude: lat,
+              longitude: lon,
+              timeZone: tzOffset,
+              focusWeights: {for (final f in profile.focusAreas) f: 1.0},
+              gender: profile.gender,
+              language: lang.code,
+            )
+            .timeout(const Duration(seconds: 8));
+      } else {
+        final token = await ref.read(authRepositoryProvider).getAuthToken();
+        if (token != null && token.isNotEmpty) {
+          await AstroApiClient()
+              .updateBirthProfile(
+                authToken: token,
+                id: profile.id,
+                profileData: {
+                  'dob': date,
+                  'birthTime': time,
+                  'birthPlace': location,
+                  'latitude': lat,
+                  'longitude': lon,
+                  'timezone': tzOffset,
+                },
+              )
+              .timeout(const Duration(seconds: 8));
+        }
+      }
     } catch (_) {}
     if (mounted) Navigator.pop(context, true);
   }
@@ -468,9 +545,30 @@ class _EditFocusAreasScreenState extends ConsumerState<EditFocusAreasScreen> {
   Future<void> _save() async {
     setState(() => _saving = true);
     final profile = ref.read(activeProfileProvider);
+    final selected = _selected.toList();
     await ref
         .read(profilesListProvider.notifier)
-        .updateProfile(profile.copyWith(focusAreas: _selected.toList()));
+        .updateProfile(profile.copyWith(focusAreas: selected));
+    if (profile.isPrimary) {
+      try {
+        final lang = ref.read(localeProvider);
+        await ref
+            .read(authRepositoryProvider)
+            .saveProfileData(
+              name: profile.name,
+              dob: profile.dob,
+              time: profile.birthTime,
+              place: profile.birthPlace,
+              latitude: profile.latitude,
+              longitude: profile.longitude,
+              timeZone: profile.timezone,
+              focusWeights: {for (final f in selected) f: 1.0},
+              gender: profile.gender,
+              language: lang.code,
+            )
+            .timeout(const Duration(seconds: 8));
+      } catch (_) {}
+    }
     if (mounted) Navigator.pop(context, true);
   }
 

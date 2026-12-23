@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, MoreThanOrEqual, LessThanOrEqual } from 'typeorm';
 import * as admin from 'firebase-admin';
+import { BlockchainService } from '../database/services/blockchain.service';
 import { AppConfigEntity } from '../database/entities/app_config.entity';
 import { AstroMessage } from '../database/entities/astro_message.entity';
 import { BirthProfile } from '../database/entities/birth_profile.entity';
@@ -20,6 +21,7 @@ export class GrowthOpsService {
 
   constructor(
     private readonly configService: ConfigService,
+    private readonly blockchainService: BlockchainService,
     @InjectRepository(PromoCode) private readonly promoRepo: Repository<PromoCode>,
     @InjectRepository(ScheduledBanner) private readonly bannerRepo: Repository<ScheduledBanner>,
     @InjectRepository(NotificationCampaign) private readonly notifRepo: Repository<NotificationCampaign>,
@@ -77,6 +79,13 @@ export class GrowthOpsService {
     }
     cfg.updatedBy = adminEmail;
     await this.configRepo.save(cfg);
+    await this.blockchainService.recordBlock('ADMIN_PRICING_UPDATED', {
+      actorEmail: adminEmail,
+      plan1mInr: cfg.plan1mInr,
+      plan3mInr: cfg.plan3mInr,
+      plan1yInr: cfg.plan1yInr,
+      summary: `Updated live pricing: 1M ₹${cfg.plan1mInr}, 3M ₹${cfg.plan3mInr}, 1Y ₹${cfg.plan1yInr}`,
+    });
     return this.getPricing();
   }
 
@@ -86,7 +95,7 @@ export class GrowthOpsService {
     return { total: items.length, items };
   }
 
-  async createPromo(body: any) {
+  async createPromo(body: any, adminEmail = 'admin') {
     const code = String(body?.code || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
     if (code.length < 3) throw new BadRequestException('Promo code must be at least 3 letters/digits.');
     const existing = await this.promoRepo.findOne({ where: { code } });
@@ -100,20 +109,45 @@ export class GrowthOpsService {
       active: body?.active !== false,
       note: String(body?.note || '').trim().slice(0, 200),
     });
-    return this.promoRepo.save(item);
+    const saved = await this.promoRepo.save(item);
+    await this.blockchainService.recordBlock('ADMIN_PROMO_CREATED', {
+      actorEmail: adminEmail,
+      promoId: saved.id,
+      code: saved.code,
+      discountPercent: saved.discountPercent,
+      freeProDays: saved.freeProDays,
+      maxUses: saved.maxUses,
+      summary: `Created promo ${saved.code} (${saved.freeProDays > 0 ? `${saved.freeProDays}d Pro` : `${saved.discountPercent}% off`})`,
+    });
+    return saved;
   }
 
-  async togglePromo(id: string, active: boolean) {
+  async togglePromo(id: string, active: boolean, adminEmail = 'admin') {
     const p = await this.promoRepo.findOne({ where: { id } });
     if (!p) throw new NotFoundException('Promo not found.');
     p.active = Boolean(active);
-    return this.promoRepo.save(p);
+    const saved = await this.promoRepo.save(p);
+    await this.blockchainService.recordBlock('ADMIN_PROMO_TOGGLED', {
+      actorEmail: adminEmail,
+      promoId: saved.id,
+      code: saved.code,
+      active: saved.active,
+      summary: `${saved.active ? 'Activated' : 'Paused'} promo code ${saved.code}`,
+    });
+    return saved;
   }
 
-  async deletePromo(id: string) {
+  async deletePromo(id: string, adminEmail = 'admin') {
     const p = await this.promoRepo.findOne({ where: { id } });
     if (!p) throw new NotFoundException('Promo not found.');
+    const code = p.code;
     await this.promoRepo.remove(p);
+    await this.blockchainService.recordBlock('ADMIN_PROMO_DELETED', {
+      actorEmail: adminEmail,
+      promoId: id,
+      code,
+      summary: `Deleted promo code ${code}`,
+    });
     return { deleted: true, id };
   }
 
@@ -150,6 +184,13 @@ export class GrowthOpsService {
           validUntil,
         }),
       );
+      await this.blockchainService.recordBlock('USER_PROMO_REDEEMED', {
+        actorUid: uid,
+        actorEmail: email || '',
+        code: promo.code,
+        freeProDays: promo.freeProDays,
+        summary: `Redeemed promo ${promo.code} for ${promo.freeProDays}d free Pro`,
+      });
       return {
         ok: true,
         type: 'FREE_PRO',
@@ -158,6 +199,13 @@ export class GrowthOpsService {
         message: `Unlocked ${promo.freeProDays} free Pro days!`,
       };
     }
+    await this.blockchainService.recordBlock('USER_PROMO_REDEEMED', {
+      actorUid: uid,
+      actorEmail: email || '',
+      code: promo.code,
+      discountPercent: promo.discountPercent,
+      summary: `Validated discount promo ${promo.code} (${promo.discountPercent}% off)`,
+    });
     return {
       ok: true,
       type: 'DISCOUNT',
@@ -199,7 +247,7 @@ export class GrowthOpsService {
     return { total: items.length, items };
   }
 
-  async grantRecoveryTrial(orderId: string) {
+  async grantRecoveryTrial(orderId: string, adminEmail = 'admin') {
     const order = await this.orderRepo.findOne({ where: { id: orderId } });
     if (!order) throw new NotFoundException('Order not found.');
     const now = new Date();
@@ -220,16 +268,35 @@ export class GrowthOpsService {
       validFrom: now,
       validUntil,
     });
-    return this.orderRepo.save(trial);
+    const saved = await this.orderRepo.save(trial);
+    await this.blockchainService.recordBlock('ADMIN_RECOVERY_TRIAL_GRANTED', {
+      actorEmail: adminEmail,
+      targetUserId: order.userId,
+      targetEmail: order.userEmail || '',
+      originalOrderId: order.id,
+      summary: `Granted 3-day recovery trial to ${order.userEmail || order.userName || order.userId}`,
+    });
+    return saved;
   }
 
   // ── Mini-CRM Notes & Tags ───────────────────────────────────────────
-  async updateUserCrm(userId: string, body: { adminNotes?: string; adminTags?: string }) {
+  async updateUserCrm(
+    userId: string,
+    body: { adminNotes?: string; adminTags?: string },
+    adminEmail = 'admin',
+  ) {
     const user = await this.userRepo.findOne({ where: { id: userId } });
     if (!user) throw new NotFoundException('User not found.');
     if (typeof body?.adminNotes === 'string') user.adminNotes = body.adminNotes.trim().slice(0, 2000);
     if (typeof body?.adminTags === 'string') user.adminTags = body.adminTags.trim().slice(0, 240);
     await this.userRepo.save(user);
+    await this.blockchainService.recordBlock('ADMIN_USER_CRM_UPDATED', {
+      actorEmail: adminEmail,
+      targetUserId: user.id,
+      targetEmail: user.email || '',
+      adminTags: user.adminTags || '',
+      summary: `Updated CRM notes/tags for ${user.displayName || user.email || user.id}`,
+    });
     return { id: user.id, adminNotes: user.adminNotes, adminTags: user.adminTags };
   }
 
@@ -266,13 +333,29 @@ export class GrowthOpsService {
       active: body?.active !== false,
       createdBy: adminEmail,
     });
-    return this.bannerRepo.save(item);
+    const saved = await this.bannerRepo.save(item);
+    await this.blockchainService.recordBlock('ADMIN_BANNER_CREATED', {
+      actorEmail: adminEmail,
+      bannerId: saved.id,
+      title: saved.title,
+      startsAt: saved.startsAt,
+      endsAt: saved.endsAt,
+      summary: `Scheduled banner "${saved.title}"`,
+    });
+    return saved;
   }
 
-  async deleteBanner(id: string) {
+  async deleteBanner(id: string, adminEmail = 'admin') {
     const b = await this.bannerRepo.findOne({ where: { id } });
     if (!b) throw new NotFoundException('Banner not found.');
+    const title = b.title;
     await this.bannerRepo.remove(b);
+    await this.blockchainService.recordBlock('ADMIN_BANNER_DELETED', {
+      actorEmail: adminEmail,
+      bannerId: id,
+      title,
+      summary: `Deleted scheduled banner "${title}"`,
+    });
     return { deleted: true, id };
   }
 
@@ -282,10 +365,17 @@ export class GrowthOpsService {
     return { total: items.length, items };
   }
 
-  async deleteCampaign(id: string) {
+  async deleteCampaign(id: string, adminEmail = 'admin') {
     const c = await this.notifRepo.findOne({ where: { id } });
     if (!c) throw new NotFoundException('Campaign not found.');
+    const title = c.title;
     await this.notifRepo.remove(c);
+    await this.blockchainService.recordBlock('ADMIN_NOTIFICATION_DELETED', {
+      actorEmail: adminEmail,
+      campaignId: id,
+      title,
+      summary: `Unpublished notification campaign "${title}"`,
+    });
     return { deleted: true, id };
   }
 
@@ -329,7 +419,16 @@ export class GrowthOpsService {
       note: note.slice(0, 240),
       sentBy: adminEmail,
     });
-    return this.notifRepo.save(row);
+    const saved = await this.notifRepo.save(row);
+    await this.blockchainService.recordBlock('ADMIN_NOTIFICATION_BROADCAST', {
+      actorEmail: adminEmail,
+      campaignId: saved.id,
+      title: saved.title,
+      audience: saved.audience,
+      status: saved.status,
+      summary: `Broadcast "${saved.title}" to ${saved.audience} (${saved.status})`,
+    });
+    return saved;
   }
 
   // ── Family Referral Codes ───────────────────────────────────────────
@@ -390,6 +489,14 @@ export class GrowthOpsService {
         }),
       );
     }
+    await this.blockchainService.recordBlock('USER_REFERRAL_APPLIED', {
+      actorUid: firebaseUid,
+      actorEmail: me.email || '',
+      referralCode: code,
+      inviterUserId: inviter.id,
+      inviterEmail: inviter.email || '',
+      summary: `Applied invite code ${code} (+3d Pro for both users)`,
+    });
     return { ok: true, message: 'Referral applied! Both of you unlocked 3 ad-free Pro days.' };
   }
 

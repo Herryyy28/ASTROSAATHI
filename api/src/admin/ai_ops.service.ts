@@ -3,6 +3,7 @@ import { Injectable, Logger, BadRequestException, NotFoundException } from '@nes
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { BlockchainService } from '../database/services/blockchain.service';
 import { AppConfigEntity } from '../database/entities/app_config.entity';
 import { AstroMessage } from '../database/entities/astro_message.entity';
 import { FeedbackItem } from '../database/entities/feedback_item.entity';
@@ -23,6 +24,7 @@ export class AiOpsService {
 
   constructor(
     private readonly configService: ConfigService,
+    private readonly blockchainService: BlockchainService,
     @InjectRepository(AppConfigEntity) private readonly configRepo: Repository<AppConfigEntity>,
     @InjectRepository(AstroMessage) private readonly msgRepo: Repository<AstroMessage>,
     @InjectRepository(FeedbackItem) private readonly feedbackRepo: Repository<FeedbackItem>,
@@ -122,6 +124,15 @@ export class AiOpsService {
     }
     cfg.updatedBy = adminEmail;
     await this.configRepo.save(cfg);
+    await this.blockchainService.recordBlock('ADMIN_AI_CONFIG', {
+      actorEmail: adminEmail,
+      targetResource: 'app_config:ai',
+      aiChatEnabled: cfg.aiChatEnabled,
+      aiFreeDailyLimit: cfg.aiFreeDailyLimit,
+      aiDailyRequestCap: cfg.aiDailyRequestCap,
+      aiTemperature: cfg.aiTemperature,
+      summary: `Updated AI settings (enabled=${cfg.aiChatEnabled}, freeLimit=${cfg.aiFreeDailyLimit}, cap=${cfg.aiDailyRequestCap})`,
+    });
     return this.getAiConfig();
   }
 
@@ -284,15 +295,18 @@ export class AiOpsService {
     return { total: items.length, items };
   }
 
-  async addKnowledgeChunk(body: {
-    bookTitle?: string;
-    author?: string;
-    chapter?: string;
-    shloka?: string;
-    translation?: string;
-    commentary?: string;
-    keywords?: string;
-  }) {
+  async addKnowledgeChunk(
+    body: {
+      bookTitle?: string;
+      author?: string;
+      chapter?: string;
+      shloka?: string;
+      translation?: string;
+      commentary?: string;
+      keywords?: string;
+    },
+    adminEmail = 'admin',
+  ) {
     const translation = String(body?.translation || '').trim();
     if (!translation) throw new BadRequestException('Translation / teaching text is required.');
     const bookTitle = String(body?.bookTitle || 'Verified Vedic Note').trim();
@@ -322,13 +336,28 @@ export class AiOpsService {
       content,
       hash,
     });
-    return this.chunkRepo.save(item);
+    const saved = await this.chunkRepo.save(item);
+    await this.blockchainService.recordBlock('ADMIN_KNOWLEDGE_ADDED', {
+      actorEmail: adminEmail,
+      chunkId: saved.id,
+      bookTitle: saved.bookTitle,
+      chapter: saved.chapter,
+      summary: `Added verified Vedic knowledge note "${saved.bookTitle} (${saved.chapter})"`,
+    });
+    return saved;
   }
 
-  async deleteKnowledgeChunk(id: string) {
+  async deleteKnowledgeChunk(id: string, adminEmail = 'admin') {
     const item = await this.chunkRepo.findOne({ where: { id } });
     if (!item) throw new NotFoundException('Knowledge note not found.');
+    const title = item.bookTitle;
     await this.chunkRepo.remove(item);
+    await this.blockchainService.recordBlock('ADMIN_KNOWLEDGE_DELETED', {
+      actorEmail: adminEmail,
+      chunkId: id,
+      bookTitle: title,
+      summary: `Deleted Vedic knowledge note "${title}"`,
+    });
     return { deleted: true, id };
   }
 
