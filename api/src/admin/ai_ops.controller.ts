@@ -1,4 +1,5 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { AdminGuard } from '../auth/admin.guard';
 import { AuthGuard } from '../auth/auth.guard';
 import { AiOpsService } from './ai_ops.service';
@@ -69,18 +70,21 @@ export class AiOpsController {
   }
 
   @Post('ai/daily-brief')
+  @Throttle({ default: { limit: 20, ttl: 60000 } })
   @UseGuards(AuthGuard)
   dailyBrief(@Body() body: any) {
     return this.aiOps.generateDailyBrief(body || {});
   }
 
   @Post('ai/year-heatmap')
+  @Throttle({ default: { limit: 20, ttl: 60000 } })
   @UseGuards(AuthGuard)
   yearHeatmap(@Body() body: any) {
     return this.aiOps.generateYearHeatmap(body || {});
   }
 
   @Post('ai/remedy-plan')
+  @Throttle({ default: { limit: 20, ttl: 60000 } })
   @UseGuards(AuthGuard)
   remedyPlan(@Body() body: any) {
     return this.aiOps.generateRemedyPlan(body || {});

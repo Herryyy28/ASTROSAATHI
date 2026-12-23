@@ -43,6 +43,16 @@ export class AiOpsService {
   private async callGeminiText(systemPrompt: string, userPrompt: string, temperature = 0.35): Promise<string | null> {
     if (!this.geminiKey) return null;
     try {
+      const cfg = await this.getOrCreateConfig();
+      const blocked = (cfg.aiBlockedTopics || '')
+        .split(',')
+        .map((t) => t.trim().toLowerCase())
+        .filter(Boolean);
+      const lowerPrompt = userPrompt.toLowerCase();
+      if (blocked.some((topic) => topic.length > 3 && lowerPrompt.includes(topic))) {
+        this.logger.warn('Blocked AI prompt due to configured safety topic.');
+        return null;
+      }
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${this.geminiModel}:generateContent?key=${this.geminiKey}`;
       const res = await fetch(endpoint, {
         method: 'POST',

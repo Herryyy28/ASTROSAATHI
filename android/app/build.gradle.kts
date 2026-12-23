@@ -61,6 +61,8 @@ android {
                     "Release signing keystore not found. Configure android/key.properties with a valid storeFile before building a release APK/AAB."
                 )
             }
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

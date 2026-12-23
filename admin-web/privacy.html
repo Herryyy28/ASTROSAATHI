@@ -16,37 +16,54 @@
 <body>
   <main>
     <h1>AstroSaathi Privacy Policy</h1>
-    <p class="meta">Effective date: December 22, 2026 · App package: com.astrosaathi.app</p>
+    <p class="meta">Effective date: December 23, 2026 · App package: com.astrosaathi.app</p>
 
-    <p>AstroSaathi ("we", "our", "us") respects your privacy. This policy explains what data we collect, why we collect it, and how you can export or permanently delete your account and data.</p>
+    <p>AstroSaathi ("we", "our", "us") respects your privacy. This policy explains what data we collect, why we collect it, how we protect it, and how you can permanently delete your account and data.</p>
 
     <h2>1. Information We Collect</h2>
     <ul>
       <li><strong>Account information:</strong> Name, verified email address (Google Sign-In), and verified mobile number (SMS OTP via Firebase Authentication).</li>
       <li><strong>Birth &amp; astrology profile data:</strong> Date of birth, time of birth (or "time unknown"), birth city, coordinates, timezone, and preferred language (English, Hindi, or Gujarati).</li>
       <li><strong>Optional family profiles:</strong> Partner or family member birth details you explicitly add for Kundli or matching calculations.</li>
-      <li><strong>Feedback &amp; safety reports:</strong> City requests, bug reports, or flagged content messages you submit in-app.</li>
+      <li><strong>Approximate location (optional):</strong> When you tap the GPS button for live Panchang &amp; Choghadiya, we access approximate city-level location only to match the nearest city. Continuous background location is never collected.</li>
+      <li><strong>Microphone / voice input (optional):</strong> When you tap the mic button in AI chat, speech is processed transiently on-device or by the platform speech recognizer to convert your voice to text. Raw audio recordings are not stored on our servers.</li>
+      <li><strong>AI chat messages &amp; prompts:</strong> Questions you send to AstroSaathi AI (along with relevant birth-chart summary context) to generate personalized Vedic guidance.</li>
+      <li><strong>Feedback &amp; safety reports:</strong> City requests, bug reports, or flagged AI responses you submit in-app for moderation and support.</li>
+      <li><strong>Diagnostics &amp; usage analytics:</strong> Anonymous crash reports, app-interaction events, and device identifiers collected via Firebase Crashlytics and Firebase Analytics to keep the app stable and reliable.</li>
       <li><strong>Subscription records:</strong> Order ID, payment ID, plan type, and validity dates when you purchase a subscription (processed securely by Razorpay — we never store card/UPI credentials).</li>
     </ul>
 
     <h2>2. How We Use Your Data</h2>
     <ul>
       <li>Authenticate your account securely with Google Sign-In and Mobile OTP.</li>
-      <li>Calculate Vedic Kundli, Panchang, Choghadiya, Dasha, Muhurat, and Gun Milan compatibility.</li>
-      <li>Sync your saved profiles and active subscription across your devices.</li>
-      <li>Respond to bug reports, city requests, and enforce platform safety.</li>
+      <li>Calculate Vedic Kundli, Panchang, Choghadiya, Hora, Dasha, Muhurat, Namakaran, and Gun Milan compatibility.</li>
+      <li>Generate personalized AI reflections, daily briefs, and festival guides when requested.</li>
+      <li>Sync your saved profiles, promo/referral credits, and active subscription across your devices.</li>
+      <li>Fix crashes, respond to feedback/city requests, and enforce AI safety &amp; moderation.</li>
     </ul>
 
     <h2>3. Ads &amp; Third-Party Services</h2>
-    <p>We use trusted infrastructure providers: <strong>Firebase Authentication</strong> (login), <strong>Render &amp; PostgreSQL</strong> (encrypted API &amp; database hosting), <strong>Razorpay</strong> (optional subscriptions), and <strong>Google AdMob</strong> (optional ads shown only to free users; paid subscribers see zero ads). We do <strong>not</strong> sell your personal data.</p>
+    <p>We work only with trusted service providers:</p>
+    <ul>
+      <li><strong>Firebase Authentication:</strong> Google Sign-In &amp; SMS OTP verification.</li>
+      <li><strong>Render &amp; PostgreSQL:</strong> Encrypted backend API &amp; database hosting.</li>
+      <li><strong>Google Gemini AI:</strong> Processes AI chat questions and festival/brief generation strictly on our server (API keys are never shipped inside the mobile app).</li>
+      <li><strong>Firebase Crashlytics &amp; Analytics:</strong> Crash diagnostics and anonymous feature-usage trends.</li>
+      <li><strong>Google AdMob:</strong> Displays banner, interstitial, or optional rewarded ads to free users only; paid subscribers see zero ads. AdMob may use device advertising IDs according to Google’s privacy policy.</li>
+      <li><strong>Razorpay:</strong> Secure payment processing for optional subscriptions.</li>
+    </ul>
+    <p>We do <strong>not</strong> sell your personal data to third parties.</p>
 
-    <h2>4. Data Retention &amp; Security</h2>
-    <p>All network traffic uses HTTPS/TLS encryption. Most astronomical calculations run locally on your device. We retain your data only while your account remains active.</p>
+    <h2>4. Important Disclaimer &amp; Children’s Privacy</h2>
+    <p>AstroSaathi provides traditional Vedic astrology and AI reflections for informational and cultural purposes only — not medical, legal, psychological, or financial advice. Our service is not directed at children under 13 years of age.</p>
 
-    <h2>5. Account &amp; Data Deletion</h2>
+    <h2>5. Data Retention &amp; Security</h2>
+    <p>All network traffic uses HTTPS/TLS encryption. We enforce authentication guards, rate limiting, security headers, and strict admin access controls on our servers. Most astronomical calculations run locally on your device. Android cloud auto-backup is disabled to keep your tokens and charts private. We retain your account data only while your account remains active.</p>
+
+    <h2>6. Account &amp; Data Deletion</h2>
     <p>You can permanently delete your account and all saved birth profiles at any time inside the app (<strong>Profile → Privacy → Delete Account &amp; Data</strong>) or by following the instructions on our <a href="/delete-account.html">Account Deletion page</a>.</p>
 
-    <h2>6. Contact Us</h2>
+    <h2>7. Contact Us</h2>
     <p>For privacy inquiries or data requests, email us at <a href="mailto:prajapatiharry.05@gmail.com">prajapatiharry.05@gmail.com</a>.</p>
   </main>
 </body>

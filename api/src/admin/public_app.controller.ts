@@ -1,4 +1,5 @@
 import { Controller, Get, Post, Body, Req, UseGuards } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { AdminService } from './admin.service';
 import { AuthGuard } from '../auth/auth.guard';
 
@@ -30,6 +31,7 @@ export class PublicAppController {
 
   /// Authenticated user submission for Bugs, City Requests, and Festival Ideas.
   @Post('feedback')
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   @UseGuards(AuthGuard)
   async submitFeedback(
     @Req() req: any,
@@ -46,6 +48,7 @@ export class PublicAppController {
 
   /// Play Store AI policy: report flagged AI / content response for moderation.
   @Post('reports/content')
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   @UseGuards(AuthGuard)
   async submitContentReport(
     @Req() req: any,

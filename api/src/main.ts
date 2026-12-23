@@ -1,4 +1,5 @@
 import { NestFactory } from '@nestjs/core';
+import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { FirebaseService } from './auth/firebase.service';
 
@@ -10,35 +11,60 @@ async function bootstrap() {
     .map((o) => o.trim())
     .filter(Boolean);
   const isProd = process.env.NODE_ENV === 'production';
+  const allowLocalhostInProd = process.env.ALLOW_LOCALHOST_CORS === 'true';
+
+  // Trust first proxy hop (Render / load balancer) so rate-limiting sees real client IP
+  const server = app.getHttpAdapter().getInstance();
+  if (server && typeof server.set === 'function') {
+    server.set('trust proxy', 1);
+  }
+
+  // Standard HTTP security headers (HSTS, X-Content-Type-Options, X-Frame-Options, etc.)
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    }),
+  );
 
   app.enableCors({
     origin: (
       origin: string | undefined,
       callback: (err: Error | null, allow?: boolean) => void,
     ) => {
-      // Allow non-browser clients (mobile apps, curl, server-to-server)
+      // Allow non-browser clients (mobile apps, server-to-server)
       if (!origin) return callback(null, true);
       if (corsOrigins.includes(origin)) return callback(null, true);
-      // Allow AstroSaathi Firebase Hosting & local Flutter Web dev origins
+      // Allow official AstroSaathi Admin Web Hosting origins
       if (
         origin === 'https://astrosaathi-5eeba.web.app' ||
-        origin === 'https://astrosaathi-5eeba.firebaseapp.com' ||
+        origin === 'https://astrosaathi-5eeba.firebaseapp.com'
+      ) {
+        return callback(null, true);
+      }
+      // Allow localhost origins only in non-prod (or explicit override)
+      if (
+        (!isProd || allowLocalhostInProd) &&
         /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
       ) {
         return callback(null, true);
       }
-      if (!isProd) return callback(null, true);
       return callback(new Error(`CORS blocked origin: ${origin}`), false);
     },
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
   });
 
-  // Root-level health aliases for monitoring & container health checks
-  const server = app.getHttpAdapter().getInstance();
+  // Root-level health check (minimal surface in production)
   if (server && typeof server.get === 'function') {
     server.get(['/health', '/api/health'], (_req: any, res: any) => {
-      res.json({
+      if (isProd) {
+        return res.json({
+          status: 'ok',
+          service: 'astrosaathi-api',
+          timestamp: new Date().toISOString(),
+        });
+      }
+      return res.json({
         status: 'ok',
         service: 'astrosaathi-api',
         timestamp: new Date().toISOString(),

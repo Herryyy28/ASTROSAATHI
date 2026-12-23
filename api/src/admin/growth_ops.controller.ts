@@ -1,4 +1,5 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { AdminGuard } from '../auth/admin.guard';
 import { AuthGuard } from '../auth/auth.guard';
 import { GrowthOpsService } from './growth_ops.service';
@@ -19,6 +20,7 @@ export class GrowthOpsController {
   }
 
   @Post('promos/redeem')
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   @UseGuards(AuthGuard)
   redeemPromo(@Req() req: any, @Body() body: { code?: string }) {
     return this.growth.redeemPromo(req.user.uid, req.user.email || '', body?.code || '');
@@ -31,12 +33,14 @@ export class GrowthOpsController {
   }
 
   @Post('referral/apply')
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   @UseGuards(AuthGuard)
   applyReferral(@Req() req: any, @Body() body: { code?: string }) {
     return this.growth.applyReferral(req.user.uid, body?.code || '');
   }
 
   @Post('ai/pdf-summary')
+  @Throttle({ default: { limit: 15, ttl: 60000 } })
   @UseGuards(AuthGuard)
   pdfSummary(@Body() body: any) {
     return this.growth.generatePdfSummary(body || {});
