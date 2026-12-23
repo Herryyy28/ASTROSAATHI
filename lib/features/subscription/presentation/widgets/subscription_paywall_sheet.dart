@@ -15,17 +15,19 @@ import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/widgets/astro_components.dart';
 import '../../../auth/data/auth_repository.dart';
 
-/// Production Razorpay subscription paywall for AstroSaathi:
-/// - 1 Month: ₹49 (`plan_1m`)
-/// - 3 Months: ₹199 (`plan_3m`)
-/// - 1 Year: ₹499 (`plan_1y`)
-/// Unlocks zero ads + unlimited AI AstroBaba chats after server HMAC verification.
+/// Production Razorpay subscription & one-time pack paywall for AstroSaathi:
+/// Fetches live prices from `/api/v1/payments/plans` (managed by Admin Growth & Offers).
 class SubscriptionPaywallSheet extends ConsumerStatefulWidget {
-  const SubscriptionPaywallSheet({super.key, this.reason});
+  const SubscriptionPaywallSheet({super.key, this.reason, this.initialPlanId});
 
   final String? reason;
+  final String? initialPlanId;
 
-  static Future<void> show(BuildContext context, {String? reason}) {
+  static Future<void> show(
+    BuildContext context, {
+    String? reason,
+    String? initialPlanId,
+  }) {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -33,7 +35,10 @@ class SubscriptionPaywallSheet extends ConsumerStatefulWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      builder: (_) => SubscriptionPaywallSheet(reason: reason),
+      builder: (_) => SubscriptionPaywallSheet(
+        reason: reason,
+        initialPlanId: initialPlanId,
+      ),
     );
   }
 
@@ -44,7 +49,17 @@ class SubscriptionPaywallSheet extends ConsumerStatefulWidget {
 
 class _SubscriptionPaywallSheetState
     extends ConsumerState<SubscriptionPaywallSheet> {
-  static const _plans = [
+  late List<
+    ({
+      String id,
+      PlanTier tier,
+      String title,
+      String price,
+      String subtitle,
+      String badge,
+    })
+  >
+  _plans = [
     (
       id: 'plan_1m',
       tier: PlanTier.monthlyVip,
@@ -57,7 +72,7 @@ class _SubscriptionPaywallSheetState
       id: 'plan_3m',
       tier: PlanTier.quarterlyVip,
       title: '3 Months',
-      price: '₹199',
+      price: '₹129',
       subtitle: '90 days full access + priority PDFs',
       badge: 'Popular',
     ),
@@ -69,9 +84,33 @@ class _SubscriptionPaywallSheetState
       subtitle: 'Best value · ~₹41/month all year',
       badge: 'Best Value',
     ),
+    (
+      id: 'pack_ai_5',
+      tier: PlanTier.monthlyVip,
+      title: '5 AI Question Pack',
+      price: '₹19',
+      subtitle: 'One-time · No auto-pay',
+      badge: 'One-Time',
+    ),
+    (
+      id: 'pdf_varshaphal_2027',
+      tier: PlanTier.monthlyVip,
+      title: '2027 Year-Ahead PDF',
+      price: '₹49',
+      subtitle: 'One-time · Full 12-month forecast PDF',
+      badge: 'One-Time',
+    ),
+    (
+      id: 'pdf_marriage_match',
+      tier: PlanTier.quarterlyVip,
+      title: 'Marriage Match PDF',
+      price: '₹79',
+      subtitle: 'One-time · 36-point Gun Milan PDF',
+      badge: 'One-Time',
+    ),
   ];
 
-  String _selectedPlanId = 'plan_1y';
+  late String _selectedPlanId;
   bool _processing = false;
   String? _error;
   Razorpay? _razorpay;
@@ -88,12 +127,48 @@ class _SubscriptionPaywallSheetState
   @override
   void initState() {
     super.initState();
+    _selectedPlanId = widget.initialPlanId ?? 'plan_1y';
+    _syncLivePrices();
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       _razorpay = Razorpay();
       _razorpay!.on(Razorpay.EVENT_PAYMENT_SUCCESS, _onPaymentSuccess);
       _razorpay!.on(Razorpay.EVENT_PAYMENT_ERROR, _onPaymentError);
       _razorpay!.on(Razorpay.EVENT_EXTERNAL_WALLET, _onExternalWallet);
     }
+  }
+
+  Future<void> _syncLivePrices() async {
+    try {
+      final res = await http
+          .get(Uri.parse('$_apiBase/payments/plans'))
+          .timeout(const Duration(seconds: 6));
+      if (res.statusCode < 200 || res.statusCode >= 300) return;
+      final body = jsonDecode(res.body) as Map<String, dynamic>;
+      final serverPlans = (body['plans'] as List?) ?? const [];
+      final priceMap = <String, String>{};
+      for (final p in serverPlans.whereType<Map<String, dynamic>>()) {
+        final id = p['id']?.toString();
+        final amt = p['amountInr'];
+        if (id != null && amt != null) priceMap[id] = '₹$amt';
+      }
+      if (!mounted || priceMap.isEmpty) return;
+      setState(() {
+        _plans = _plans
+            .map(
+              (p) => priceMap.containsKey(p.id)
+                  ? (
+                      id: p.id,
+                      tier: p.tier,
+                      title: p.title,
+                      price: priceMap[p.id]!,
+                      subtitle: p.subtitle,
+                      badge: p.badge,
+                    )
+                  : p,
+            )
+            .toList();
+      });
+    } catch (_) {}
   }
 
   @override

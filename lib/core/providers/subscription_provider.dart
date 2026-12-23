@@ -51,7 +51,7 @@ extension PlanTierX on PlanTier {
       case PlanTier.monthlyVip:
         return '₹49 / mo';
       case PlanTier.quarterlyVip:
-        return '₹199 / 3 mo';
+        return '₹129 / 3 mo';
       case PlanTier.yearlyVip:
         return '₹499 / yr';
     }

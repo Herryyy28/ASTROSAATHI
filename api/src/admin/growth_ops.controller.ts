@@ -142,4 +142,10 @@ export class GrowthOpsController {
   broadcast(@Req() req: any, @Body() body: any) {
     return this.growth.broadcastNotification(req.user?.email || 'admin', body);
   }
+
+  @Delete('admin/notifications/campaigns/:id')
+  @UseGuards(AuthGuard, AdminGuard)
+  deleteCampaign(@Param('id') id: string) {
+    return this.growth.deleteCampaign(id);
+  }
 }

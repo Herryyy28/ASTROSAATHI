@@ -11,6 +11,7 @@ import * as crypto from 'crypto';
 import * as https from 'https';
 import { BlockchainService } from '../database/services/blockchain.service';
 import { SubscriptionOrder } from '../database/entities/subscription_order.entity';
+import { AppConfigEntity } from '../database/entities/app_config.entity';
 
 export interface SubscriptionPlanDef {
   id: string;
@@ -33,7 +34,7 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlanDef[] = [
   {
     id: 'plan_3m',
     name: '3 Months Ad-Free & AI',
-    amountInr: 199,
+    amountInr: 129,
     durationDays: 90,
     badge: 'Popular',
     features: ['Zero Ads', 'Unlimited AI AstroBaba Chats', 'Priority Kundli & Match PDFs'],
@@ -48,6 +49,33 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlanDef[] = [
   },
 ];
 
+export const ONE_TIME_PACKS: SubscriptionPlanDef[] = [
+  {
+    id: 'pack_ai_5',
+    name: '5 AI Question Pack',
+    amountInr: 19,
+    durationDays: 365,
+    badge: 'One-Time',
+    features: ['5 Extra AI Chats', 'No Auto-Pay', 'Never Expires'],
+  },
+  {
+    id: 'pdf_varshaphal_2027',
+    name: '2027 Year-Ahead PDF',
+    amountInr: 49,
+    durationDays: 365,
+    badge: 'One-Time',
+    features: ['Full 12-Month Forecast', 'AI Executive Summary', 'Print & Share'],
+  },
+  {
+    id: 'pdf_marriage_match',
+    name: 'Marriage Compatibility PDF',
+    amountInr: 79,
+    durationDays: 365,
+    badge: 'One-Time',
+    features: ['36-Point Gun Milan', 'Dosha Analysis', 'AI Compatibility Summary'],
+  },
+];
+
 @Injectable()
 export class PaymentsService {
   private readonly logger = new Logger(PaymentsService.name);
@@ -59,6 +87,8 @@ export class PaymentsService {
     private readonly blockchainService: BlockchainService,
     @InjectRepository(SubscriptionOrder)
     private readonly orderRepo: Repository<SubscriptionOrder>,
+    @InjectRepository(AppConfigEntity)
+    private readonly appConfigRepo: Repository<AppConfigEntity>,
   ) {
     this.keyId = this.configService.get<string>('RAZORPAY_KEY_ID', '');
     this.keySecret = this.configService.get<string>('RAZORPAY_KEY_SECRET', '');
@@ -69,31 +99,57 @@ export class PaymentsService {
     }
   }
 
-  getPlans() {
+  private async getLivePlans(): Promise<{ plans: SubscriptionPlanDef[]; freeAiChatLimit: number }> {
+    let p1 = 49;
+    let p3 = 129;
+    let p12 = 499;
+    let freeAiChatLimit = 3;
+    try {
+      const cfg = await this.appConfigRepo.findOne({ where: { id: 'default' } });
+      if (cfg) {
+        if (cfg.plan1mInr > 0) p1 = cfg.plan1mInr;
+        if (cfg.plan3mInr > 0) p3 = cfg.plan3mInr;
+        if (cfg.plan1yInr > 0) p12 = cfg.plan1yInr;
+        if (cfg.aiFreeDailyLimit >= 0) freeAiChatLimit = cfg.aiFreeDailyLimit;
+      }
+    } catch (_) {}
+    const plans = SUBSCRIPTION_PLANS.map((p) => {
+      if (p.id === 'plan_1m') return { ...p, amountInr: p1 };
+      if (p.id === 'plan_3m') return { ...p, amountInr: p3 };
+      if (p.id === 'plan_1y') return { ...p, amountInr: p12 };
+      return p;
+    });
+    return { plans, freeAiChatLimit };
+  }
+
+  async getPlans() {
+    const { plans, freeAiChatLimit } = await this.getLivePlans();
     return {
       currency: 'INR',
       razorpayConfigured: Boolean(this.keyId && this.keySecret),
-      freeAiChatLimit: 3,
-      plans: SUBSCRIPTION_PLANS,
+      freeAiChatLimit,
+      plans,
+      oneTimePacks: ONE_TIME_PACKS,
     };
   }
 
-  private findPlan(planId?: string): SubscriptionPlanDef {
-    const plan = SUBSCRIPTION_PLANS.find((p) => p.id === planId);
+  private async findPlan(planId?: string): Promise<SubscriptionPlanDef> {
+    const { plans } = await this.getLivePlans();
+    const plan = [...plans, ...ONE_TIME_PACKS].find((p) => p.id === planId);
     if (!plan) {
       throw new BadRequestException(
-        'Invalid planId. Choose plan_1m (₹49), plan_3m (₹199), or plan_1y (₹499).',
+        'Invalid planId. Choose plan_1m, plan_3m, plan_1y, pack_ai_5, pdf_varshaphal_2027, or pdf_marriage_match.',
       );
     }
     return plan;
   }
 
-  /// Creates a REAL Razorpay Order with server-enforced pricing from SUBSCRIPTION_PLANS.
+  /// Creates a REAL Razorpay Order with server-enforced LIVE pricing from Admin AppConfig.
   async createOrder(
     planId: string,
     user: { uid: string; email?: string; phoneNumber?: string; name?: string },
   ) {
-    const plan = this.findPlan(planId);
+    const plan = await this.findPlan(planId);
     if (!this.keyId || !this.keySecret) {
       throw new ServiceUnavailableException(
         'Razorpay keys are not configured on the server yet. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in Render Environment.',
@@ -226,7 +282,7 @@ export class PaymentsService {
         'GET',
       );
       method = details?.method || null;
-    } catch {}
+    } catch { }
 
     const now = new Date();
     const validUntil = new Date(now.getTime() + order.durationDays * 86400000);
@@ -333,7 +389,7 @@ export class PaymentsService {
               reject(
                 new Error(
                   parsed?.error?.description ||
-                    `Razorpay HTTP ${res.statusCode}`,
+                  `Razorpay HTTP ${res.statusCode}`,
                 ),
               );
             }

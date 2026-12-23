@@ -1808,8 +1808,16 @@
 
       const cItems = camps.items || [];
       $('campaignsContainer').innerHTML = cItems.length
-        ? `<table><thead><tr><th>Campaign</th><th>Audience</th><th>Status</th></tr></thead><tbody>${cItems.map((c) => `<tr><td><strong>${esc(c.title)}</strong><br/><span class="meta">${esc(c.body)}</span></td><td><span class="badge">${esc(c.audience)}</span></td><td class="meta">${esc(c.status)}</td></tr>`).join('')}</tbody></table>`
+        ? `<table><thead><tr><th>Campaign</th><th>Audience</th><th>Status</th><th>Action</th></tr></thead><tbody>${cItems.map((c) => `<tr><td><strong>${esc(c.title)}</strong><br/><span class="meta">${esc(c.body)}</span></td><td><span class="badge">${esc(c.audience)}</span></td><td class="meta">${esc(c.status)}</td><td><button class="btn btn-sm btn-ghost camp-del" data-id="${esc(c.id)}" type="button">Delete</button></td></tr>`).join('')}</tbody></table>`
         : '<div class="empty">No notification campaigns sent yet.</div>';
+      $('campaignsContainer').querySelectorAll('.camp-del').forEach((btn) => btn.addEventListener('click', async () => {
+        if (!confirm('Remove this campaign from the users notification inbox?')) return;
+        try {
+          await apiFetch(`/admin/notifications/campaigns/${encodeURIComponent(btn.dataset.id)}`, { method: 'DELETE' });
+          toast('Campaign deleted');
+          await loadGrowth();
+        } catch (err) { toast(err.message); }
+      }));
     }
 
     $('pricingForm').addEventListener('submit', async (e) => {

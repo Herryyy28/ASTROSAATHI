@@ -35,6 +35,7 @@ export class AiController {
         saveMemoryConsent: validated.saveMemoryConsent,
         profileId: validated.profileId,
         birthDetails: validated.birthDetails,
+        simpleMode: rawBody?.simpleMode === true,
       }
     );
   }

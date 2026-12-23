@@ -102,14 +102,14 @@ class PredictionsReportsScreen extends ConsumerWidget {
                       runSpacing: 8,
                       children: [
                         for (final p in const [
-                          ('5 AI Chats · ₹19', 'Unlock a 5-question AI pack (no auto-pay).'),
-                          ('2027 Year PDF · ₹49', 'Get your full 2027 Year-Ahead PDF report.'),
-                          ('Marriage PDF · ₹79', 'Complete 36-point Gun Milan PDF report.'),
+                          ('pack_ai_5', '5 AI Chats · ₹19', 'One-time 5-question AI pack (no auto-pay).'),
+                          ('pdf_varshaphal_2027', '2027 Year PDF · ₹49', 'One-time 2027 Year-Ahead PDF report.'),
+                          ('pdf_marriage_match', 'Marriage PDF · ₹79', 'One-time 36-point Gun Milan PDF report.'),
                         ])
                           ActionChip(
                             backgroundColor: AppColors.softLavender,
                             label: Text(
-                              p.$1,
+                              p.$2,
                               style: const TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
@@ -118,7 +118,8 @@ class PredictionsReportsScreen extends ConsumerWidget {
                             ),
                             onPressed: () => SubscriptionPaywallSheet.show(
                               context,
-                              reason: p.$2,
+                              initialPlanId: p.$1,
+                              reason: p.$3,
                             ),
                           ),
                       ],

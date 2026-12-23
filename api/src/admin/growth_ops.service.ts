@@ -282,6 +282,13 @@ export class GrowthOpsService {
     return { total: items.length, items };
   }
 
+  async deleteCampaign(id: string) {
+    const c = await this.notifRepo.findOne({ where: { id } });
+    if (!c) throw new NotFoundException('Campaign not found.');
+    await this.notifRepo.remove(c);
+    return { deleted: true, id };
+  }
+
   async broadcastNotification(adminEmail: string, body: any) {
     const title = String(body?.title || '').trim().slice(0, 120);
     const msg = String(body?.body || '').trim().slice(0, 320);

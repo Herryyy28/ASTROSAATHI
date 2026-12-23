@@ -1,5 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, ServiceUnavailableException, BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { AppConfigEntity } from '../database/entities/app_config.entity';
 import { AiContext, ContextBuilder } from './context.builder';
 import { KnowledgeRetrievalService, BookCitationResult } from './knowledge-retrieval.service';
 import { AiProvider, AiProviderResponse } from './interfaces/ai-provider.interface';
@@ -59,6 +62,8 @@ export class AiService {
     private readonly knowledgeRetrieval: KnowledgeRetrievalService,
     private readonly aiMemoryService: AiMemoryService,
     private configService: ConfigService,
+    @InjectRepository(AppConfigEntity)
+    private readonly appConfigRepo: Repository<AppConfigEntity>,
   ) {
     this.openAiProvider = new OpenAiProvider(this.configService);
     this.geminiProvider = new GeminiProvider(this.configService);
@@ -146,9 +151,41 @@ export class AiService {
       saveMemoryConsent?: boolean;
       profileId?: string;
       birthDetails?: any;
+      simpleMode?: boolean;
     }
   ): Promise<{ success: boolean; data: AstroBabaApiResponse }> {
     const startTime = Date.now();
+
+    // Enforce live Admin AI Controls (Kill Switch + Blocked Topics)
+    try {
+      const cfg = await this.appConfigRepo.findOne({ where: { id: 'default' } });
+      if (cfg) {
+        if (cfg.aiChatEnabled === false) {
+          throw new ServiceUnavailableException(
+            'AstroSaathi AI is temporarily paused for maintenance by the administrator.',
+          );
+        }
+        const blocked = (cfg.aiBlockedTopics || '')
+          .split(',')
+          .map((t) => t.trim().toLowerCase())
+          .filter((t) => t.length > 3);
+        const lowerQ = question.toLowerCase();
+        if (blocked.some((topic) => lowerQ.includes(topic))) {
+          throw new BadRequestException(
+            'This topic is restricted for safety. Please ask a general Vedic astrology reflection question instead.',
+          );
+        }
+      }
+    } catch (e) {
+      if (e instanceof ServiceUnavailableException || e instanceof BadRequestException) {
+        throw e;
+      }
+    }
+
+    // Apply Simple Mode / Jyotish Mode instruction to the active question context
+    const effectiveQuestion = options?.simpleMode
+      ? `${question}\n[Style: Explain simply in warm, plain everyday words with minimal technical Jyotish jargon.]`
+      : question;
 
     // 0. Resolve active conversation and memory context if user is authenticated
     let activeConv: any = null;
@@ -158,7 +195,7 @@ export class AiService {
         options.userId,
         options.conversationId,
         options.profileId,
-        question,
+        effectiveQuestion,
       );
       convContext = await this.aiMemoryService.resolveConversationContext(
         options.userId,

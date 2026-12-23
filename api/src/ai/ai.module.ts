@@ -16,6 +16,7 @@ import { KnowledgeChunk } from '../database/entities/knowledge_chunk.entity';
 import { AstroConversation } from '../database/entities/astro_conversation.entity';
 import { AstroMessage } from '../database/entities/astro_message.entity';
 import { AstroMemory } from '../database/entities/astro_memory.entity';
+import { AppConfigEntity } from '../database/entities/app_config.entity';
 
 import { ProfilesModule } from '../profiles/profiles.module';
 import { ChartGroundingService } from './chart-grounding.service';
@@ -38,6 +39,7 @@ import { AiMemoryService } from './memory/ai-memory.service';
       AstroConversation,
       AstroMessage,
       AstroMemory,
+      AppConfigEntity,
     ])
   ],
   controllers: [AiController],
