@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -28,7 +29,10 @@
       --radius-sm: 10px;
     }
 
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
+
     html { scroll-behavior: smooth; }
     body {
       margin: 0;
@@ -38,7 +42,10 @@
       min-height: 100vh;
       -webkit-font-smoothing: antialiased;
     }
-    .hidden { display: none !important; }
+
+    .hidden {
+      display: none !important;
+    }
 
     /* Custom subtle scrollbars */
     ::-webkit-scrollbar { width: 7px; height: 7px; }
@@ -60,6 +67,7 @@
         radial-gradient(circle at 86% 80%, rgba(79, 134, 247, 0.26), transparent 44%),
         linear-gradient(135deg, #131742 0%, #242d78 48%, #4b43a8 100%);
     }
+
     .login-shell {
       position: relative;
       z-index: 1;
@@ -191,6 +199,15 @@
     }
 
     /* Buttons */
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: #3f4db8;
+      box-shadow: 0 0 0 3px rgba(63, 77, 184, 0.12);
+    }
+
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
       padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
@@ -252,6 +269,7 @@
       margin-top: 12px; padding: 11px 14px; background: #fef2f2; color: #b91c1c;
       border: 1px solid #fecaca; border-radius: 12px; font-size: 12.8px; line-height: 1.45;
     }
+
     .warn {
       margin-top: 12px; padding: 11px 14px; background: #fffbeb; color: #92400e;
       border: 1px solid #fde68a; border-radius: 12px; font-size: 12.8px; line-height: 1.45;
@@ -265,6 +283,7 @@
       padding: 14px 24px 0;
       box-shadow: 0 8px 28px rgba(17, 21, 56, 0.2);
     }
+
     .hdr-top {
       max-width: 1380px; margin: 0 auto; display: flex;
       justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
@@ -291,6 +310,26 @@
     header p { margin: 2px 0 0; font-size: 12px; color: rgba(235, 238, 255, 0.8); }
     .hdr-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
+    header h1 {
+      margin: 0;
+      font-size: 19px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    header p {
+      margin: 3px 0 0;
+      font-size: 12px;
+      opacity: 0.85;
+    }
+
+    .hdr-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     .tabs {
       max-width: 1380px; margin: 0 auto;
       display: flex; gap: 6px; overflow-x: auto;
@@ -298,6 +337,7 @@
       scrollbar-width: none;
     }
     .tabs::-webkit-scrollbar { display: none; }
+
     .tab {
       display: inline-flex; align-items: center; gap: 6px;
       background: transparent; border: 1px solid transparent;
@@ -319,11 +359,22 @@
 
     main { max-width: 1380px; margin: 20px auto; padding: 0 22px 64px; }
 
+    .tab:hover {
+      color: #fff;
+    }
+
+    main {
+      max-width: 1320px;
+      margin: 18px auto;
+      padding: 0 20px 56px;
+    }
+
     /* Health Strip */
     .health-strip {
       display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
       margin-bottom: 18px; font-size: 12px;
     }
+
     .pill {
       display: inline-flex; align-items: center; gap: 7px;
       background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
@@ -335,11 +386,31 @@
     .dot.warn { background: #d97706; box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.16); }
     .dot.bad { background: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16); }
 
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #94a3b8;
+    }
+
+    .dot.ok {
+      background: #16a34a;
+    }
+
+    .dot.warn {
+      background: #d97706;
+    }
+
+    .dot.bad {
+      background: #dc2626;
+    }
+
     /* KPIs */
     .kpis {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
       gap: 13px; margin-bottom: 20px;
     }
+
     .kpi {
       background: var(--surface); border: 1px solid var(--border);
       border-top: 3px solid var(--primary);
@@ -358,9 +429,44 @@
     }
     .kpi .lbl { font-size: 12px; font-weight: 600; color: var(--ink-2); margin-top: 4px; }
 
+    .kpi.blue {
+      border-top-color: #2563eb;
+    }
+
+    .kpi.green {
+      border-top-color: #16a34a;
+    }
+
+    .kpi.amber {
+      border-top-color: #d97706;
+    }
+
+    .kpi.red {
+      border-top-color: #dc2626;
+    }
+
+    .kpi .num {
+      font-size: 27px;
+      font-weight: 800;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi .lbl {
+      font-size: 12px;
+      color: #6f748d;
+      margin-top: 4px;
+    }
+
     /* Grid Cards */
     .grid-2 { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; margin-bottom: 18px; }
     @media (max-width: 920px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    @media (max-width: 900px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
 
     .card {
       background: var(--surface); border: 1px solid var(--border);
@@ -368,6 +474,7 @@
       margin-bottom: 18px;
       box-shadow: var(--shadow-card);
     }
+
     .card-hdr {
       padding: 15px 20px; border-bottom: 1px solid var(--border);
       background: linear-gradient(180deg, #ffffff 0%, #fafbff 100%);
@@ -378,6 +485,20 @@
     .card-body { padding: 18px 20px; }
     .meta { font-size: 11.8px; color: var(--ink-2); line-height: 1.45; }
 
+    .card-hdr h2 {
+      margin: 0;
+      font-size: 15px;
+    }
+
+    .card-body {
+      padding: 16px 18px;
+    }
+
+    .meta {
+      font-size: 11.5px;
+      color: #6f748d;
+    }
+
     /* Chart */
     .chart-legend { display: flex; gap: 16px; font-size: 12px; color: var(--ink-2); margin-top: 10px; flex-wrap: wrap; font-weight: 600; }
     .chart-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: middle; }
@@ -386,6 +507,54 @@
     .bar-trk { flex: 1; height: 10px; background: var(--primary-soft); border-radius: 99px; overflow: hidden; }
     .bar-fil { height: 100%; border-radius: 99px; }
     .bar-val { width: 44px; text-align: right; color: var(--ink-2); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    .chart-legend i {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 12.5px;
+    }
+
+    .bar-lbl {
+      width: 110px;
+      color: #343850;
+      font-weight: 600;
+      flex-shrink: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .bar-trk {
+      flex: 1;
+      height: 10px;
+      background: #eef0fa;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .bar-fil {
+      height: 100%;
+      border-radius: 99px;
+    }
+
+    .bar-val {
+      width: 42px;
+      text-align: right;
+      color: #525770;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
 
     /* Toolbar & Table */
     .toolbar {
@@ -426,6 +595,43 @@
     .b-admin { background: #ede9fe; color: #6d28d9; }
     .empty { padding: 38px 24px; text-align: center; color: var(--ink-2); font-size: 13.5px; }
 
+    .b-google {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    .b-phone {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .b-email {
+      background: #fef3c7;
+      color: #b45309;
+    }
+
+    .b-blocked {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .b-active {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .b-admin {
+      background: #ede9fe;
+      color: #6d28d9;
+    }
+
+    .empty {
+      padding: 30px;
+      text-align: center;
+      color: #6f748d;
+      font-size: 13px;
+    }
+
     /* Drawer */
     @keyframes slideInRight {
       from { transform: translateX(28px); opacity: 0; }
@@ -436,12 +642,14 @@
       backdrop-filter: blur(4px);
       z-index: 50; display: flex; justify-content: flex-end;
     }
+
     .drawer {
       background: var(--surface); width: 100%; max-width: 500px; height: 100%;
       overflow-y: auto; box-shadow: -16px 0 48px rgba(15, 19, 48, 0.24);
       display: flex; flex-direction: column;
       animation: slideInRight 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
+
     .drawer-hdr {
       padding: 18px 22px; border-bottom: 1px solid var(--border);
       display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
@@ -475,13 +683,16 @@
       background: var(--surface-soft); border: 1px solid var(--border); border-radius: 13px;
       padding: 12px 14px; margin-top: 8px; font-size: 12.4px;
     }
+
     .drawer-actions {
       display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px;
     }
+
     .drawer-danger {
       margin-top: 22px; padding: 14px; border-radius: 14px;
       background: #fff8f8; border: 1px solid #fecaca;
     }
+
     .toast {
       position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
       background: #171a2c; color: #fff; padding: 11px 20px; border-radius: 999px;
@@ -500,6 +711,7 @@
     }
   </style>
 </head>
+
 <body>
   <!-- Login View -->
   <section id="loginView" class="login-wrap">
@@ -601,7 +813,8 @@
           </div>
         </div>
         <div class="hdr-actions">
-          <button id="liveToggleBtn" class="btn btn-outline" type="button" title="Toggle automatic 15s refresh">● Live: ON (15s)</button>
+          <button id="liveToggleBtn" class="btn btn-outline" type="button" title="Toggle automatic 15s refresh">● Live:
+            ON (15s)</button>
           <button id="refreshBtn" class="btn btn-outline" type="button">↻ Refresh</button>
           <button id="exportBtn" class="btn btn-light" type="button">⬇ Export CSV</button>
           <button id="logoutBtn" class="btn btn-outline" type="button">Sign Out</button>
@@ -630,15 +843,42 @@
       <!-- TAB: Overview -->
       <section id="tab-overview">
         <div class="kpis">
-          <div class="kpi"><div class="num" id="kTotal">0</div><div class="lbl">Total Users</div></div>
-          <div class="kpi blue"><div class="num" id="kGoogle">0</div><div class="lbl">Google Sign-Ups</div></div>
-          <div class="kpi green"><div class="num" id="kPhone">0</div><div class="lbl">Mobile Logins</div></div>
-          <div class="kpi amber"><div class="num" id="kToday">0</div><div class="lbl">Active Today</div></div>
-          <div class="kpi"><div class="num" id="k30d">0</div><div class="lbl">Active (30d)</div></div>
-          <div class="kpi"><div class="num" id="kProfiles">0</div><div class="lbl">Birth Profiles</div></div>
-          <div class="kpi green"><div class="num" id="kCompletion">0%</div><div class="lbl">Onboarding %</div></div>
-          <div class="kpi blue"><div class="num" id="kReturning">0</div><div class="lbl">7d Returning</div></div>
-          <div class="kpi red"><div class="num" id="kBlocked">0</div><div class="lbl">Blocked Users</div></div>
+          <div class="kpi">
+            <div class="num" id="kTotal">0</div>
+            <div class="lbl">Total Users</div>
+          </div>
+          <div class="kpi blue">
+            <div class="num" id="kGoogle">0</div>
+            <div class="lbl">Google Sign-Ups</div>
+          </div>
+          <div class="kpi green">
+            <div class="num" id="kPhone">0</div>
+            <div class="lbl">Mobile Logins</div>
+          </div>
+          <div class="kpi amber">
+            <div class="num" id="kToday">0</div>
+            <div class="lbl">Active Today</div>
+          </div>
+          <div class="kpi">
+            <div class="num" id="k30d">0</div>
+            <div class="lbl">Active (30d)</div>
+          </div>
+          <div class="kpi">
+            <div class="num" id="kProfiles">0</div>
+            <div class="lbl">Birth Profiles</div>
+          </div>
+          <div class="kpi green">
+            <div class="num" id="kCompletion">0%</div>
+            <div class="lbl">Onboarding %</div>
+          </div>
+          <div class="kpi blue">
+            <div class="num" id="kReturning">0</div>
+            <div class="lbl">7d Returning</div>
+          </div>
+          <div class="kpi red">
+            <div class="num" id="kBlocked">0</div>
+            <div class="lbl">Blocked Users</div>
+          </div>
         </div>
 
         <div class="grid-2">
@@ -662,11 +902,15 @@
           </div>
 
           <div class="card">
-            <div class="card-hdr"><h2>Provider &amp; Time Zone Split</h2></div>
+            <div class="card-hdr">
+              <h2>Provider &amp; Time Zone Split</h2>
+            </div>
             <div class="card-body">
               <div id="providerBars"></div>
               <div style="height:14px;"></div>
-              <div class="meta" style="font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">Top Profile Time Zones</div>
+              <div class="meta"
+                style="font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">Top Profile
+                Time Zones</div>
               <div id="tzBars"></div>
             </div>
           </div>
@@ -674,12 +918,20 @@
 
         <div class="grid-2" style="margin-top:16px;">
           <div class="card">
-            <div class="card-hdr"><h2>Top Birth Cities</h2></div>
-            <div class="card-body"><div id="cityBars" class="meta">No city data yet.</div></div>
+            <div class="card-hdr">
+              <h2>Top Birth Cities</h2>
+            </div>
+            <div class="card-body">
+              <div id="cityBars" class="meta">No city data yet.</div>
+            </div>
           </div>
           <div class="card">
-            <div class="card-hdr"><h2>Language Split (en / hi / gu)</h2></div>
-            <div class="card-body"><div id="langBars" class="meta">No language data yet.</div></div>
+            <div class="card-hdr">
+              <h2>Language Split (en / hi / gu)</h2>
+            </div>
+            <div class="card-body">
+              <div id="langBars" class="meta">No language data yet.</div>
+            </div>
           </div>
         </div>
       </section>
@@ -732,12 +984,30 @@
       <!-- TAB: Subscriptions & Razorpay Revenue -->
       <section id="tab-subscriptions" class="hidden">
         <div class="kpis">
-          <div class="kpi green"><div class="num" id="sRevenue">₹0</div><div class="lbl">Total Revenue</div></div>
-          <div class="kpi blue"><div class="num" id="sActive">0</div><div class="lbl">Active Subscribers</div></div>
-          <div class="kpi"><div class="num" id="sPaid">0</div><div class="lbl">Paid Orders</div></div>
-          <div class="kpi"><div class="num" id="s1m">0</div><div class="lbl">1M (₹49)</div></div>
-          <div class="kpi"><div class="num" id="s3m">0</div><div class="lbl">3M Plan</div></div>
-          <div class="kpi amber"><div class="num" id="s1y">0</div><div class="lbl">1Y (₹499)</div></div>
+          <div class="kpi green">
+            <div class="num" id="sRevenue">₹0</div>
+            <div class="lbl">Total Revenue</div>
+          </div>
+          <div class="kpi blue">
+            <div class="num" id="sActive">0</div>
+            <div class="lbl">Active Subscribers</div>
+          </div>
+          <div class="kpi">
+            <div class="num" id="sPaid">0</div>
+            <div class="lbl">Paid Orders</div>
+          </div>
+          <div class="kpi">
+            <div class="num" id="s1m">0</div>
+            <div class="lbl">1M (₹49)</div>
+          </div>
+          <div class="kpi">
+            <div class="num" id="s3m">0</div>
+            <div class="lbl">3M Plan</div>
+          </div>
+          <div class="kpi amber">
+            <div class="num" id="s1y">0</div>
+            <div class="lbl">1Y (₹499)</div>
+          </div>
         </div>
         <div class="toolbar">
           <select id="subStatusSelect">
@@ -753,7 +1023,9 @@
             <h2 id="subsHeading">Razorpay Subscription Orders (0)</h2>
             <span class="meta">Real server-verified HMAC-SHA256 orders</span>
           </div>
-          <div class="table-wrap"><div id="subsContainer" class="empty">Loading subscriptions…</div></div>
+          <div class="table-wrap">
+            <div id="subsContainer" class="empty">Loading subscriptions…</div>
+          </div>
         </div>
       </section>
 
@@ -769,7 +1041,8 @@
           <button id="fbSummarizeBtn" class="btn btn-sm" type="button">✨ Summarize Inbox</button>
         </div>
         <div id="fbSummaryBox" class="card hidden" style="margin-bottom:14px;">
-          <div class="card-body" id="fbSummaryText" style="white-space:pre-line;font-size:13.5px;line-height:1.5;"></div>
+          <div class="card-body" id="fbSummaryText" style="white-space:pre-line;font-size:13.5px;line-height:1.5;">
+          </div>
         </div>
         <div class="card">
           <div class="card-hdr">
@@ -797,17 +1070,31 @@
             <h2 id="modHeading">AI &amp; Content Safety Queue (0)</h2>
             <span class="meta">Google Play AI policy compliance queue</span>
           </div>
-          <div class="table-wrap"><div id="modContainer" class="empty">Loading moderation queue…</div></div>
+          <div class="table-wrap">
+            <div id="modContainer" class="empty">Loading moderation queue…</div>
+          </div>
         </div>
       </section>
 
       <!-- TAB: AI Command Center -->
       <section id="tab-ai" class="hidden">
         <div class="kpis" id="aiKpis">
-          <div class="kpi"><div class="label">AI Requests (24h)</div><div class="val" id="aiMsg24h">—</div></div>
-          <div class="kpi"><div class="label">AI Requests (7d)</div><div class="val" id="aiMsg7d">—</div></div>
-          <div class="kpi"><div class="label">Est. Cost (Recent)</div><div class="val" id="aiCostInr">—</div></div>
-          <div class="kpi"><div class="label">Open / High-Risk Reports</div><div class="val" id="aiReportsCount">—</div></div>
+          <div class="kpi">
+            <div class="label">AI Requests (24h)</div>
+            <div class="val" id="aiMsg24h">—</div>
+          </div>
+          <div class="kpi">
+            <div class="label">AI Requests (7d)</div>
+            <div class="val" id="aiMsg7d">—</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Est. Cost (Recent)</div>
+            <div class="val" id="aiCostInr">—</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Open / High-Risk Reports</div>
+            <div class="val" id="aiReportsCount">—</div>
+          </div>
         </div>
 
         <div class="card" style="margin-bottom:16px;">
@@ -816,7 +1103,9 @@
             <button id="aiDigestBtn" class="btn btn-sm btn-primary" type="button">✨ Generate Digest</button>
           </div>
           <div class="card-body">
-            <div id="aiDigestBox" class="meta" style="white-space:pre-line;font-size:13.5px;line-height:1.55;">Click "Generate Digest" for a concise snapshot of sign-ups, Pro revenue, AI usage, and your next festival banner opportunity.</div>
+            <div id="aiDigestBox" class="meta" style="white-space:pre-line;font-size:13.5px;line-height:1.55;">Click
+              "Generate Digest" for a concise snapshot of sign-ups, Pro revenue, AI usage, and your next festival banner
+              opportunity.</div>
           </div>
         </div>
 
@@ -832,25 +1121,34 @@
                 Enable Live AI Chat (Kill Switch)
               </label>
               <div style="display:grid;gap:10px;grid-template-columns:repeat(3,1fr);">
-                <div><label for="aiFreeLimit">Free Chats/Day</label><input id="aiFreeLimit" type="number" min="0" max="50" /></div>
-                <div><label for="aiDailyCap">Daily Req Cap</label><input id="aiDailyCap" type="number" min="10" max="100000" /></div>
-                <div><label for="aiTemp">Temperature</label><input id="aiTemp" type="number" step="0.05" min="0" max="1.5" /></div>
+                <div><label for="aiFreeLimit">Free Chats/Day</label><input id="aiFreeLimit" type="number" min="0"
+                    max="50" /></div>
+                <div><label for="aiDailyCap">Daily Req Cap</label><input id="aiDailyCap" type="number" min="10"
+                    max="100000" /></div>
+                <div><label for="aiTemp">Temperature</label><input id="aiTemp" type="number" step="0.05" min="0"
+                    max="1.5" /></div>
               </div>
               <div>
                 <label for="aiBlockedTopics">Blocked Topics (comma separated)</label>
-                <input id="aiBlockedTopics" type="text" placeholder="medical diagnosis, legal guarantees, death predictions" />
+                <input id="aiBlockedTopics" type="text"
+                  placeholder="medical diagnosis, legal guarantees, death predictions" />
               </div>
               <div>
                 <label for="aiSystemPrompt">System Prompt (zero redeploy)</label>
-                <textarea id="aiSystemPrompt" rows="4" style="width:100%;padding:10px;border:1px solid #d7daf0;border-radius:10px;font:inherit;"></textarea>
+                <textarea id="aiSystemPrompt" rows="4"
+                  style="width:100%;padding:10px;border:1px solid #d7daf0;border-radius:10px;font:inherit;"></textarea>
               </div>
               <div><button class="btn btn-primary" type="submit">Save AI Controls</button></div>
             </form>
           </div>
 
           <div class="card">
-            <div class="card-hdr"><h2>Top AI Question Topics</h2><span class="meta">Last 500 messages</span></div>
-            <div class="card-body" id="aiTopicsContainer"><div class="empty">Loading topics…</div></div>
+            <div class="card-hdr">
+              <h2>Top AI Question Topics</h2><span class="meta">Last 500 messages</span>
+            </div>
+            <div class="card-body" id="aiTopicsContainer">
+              <div class="empty">Loading topics…</div>
+            </div>
           </div>
         </div>
 
@@ -859,14 +1157,21 @@
             <h2>Verified Vedic Knowledge Base (RAG)</h2>
             <span class="meta" id="ragCount">0 notes</span>
           </div>
-          <form id="ragForm" class="card-body" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:end;border-bottom:1px solid #eceefa;">
-            <div><label for="ragBook">Source / Book</label><input id="ragBook" type="text" placeholder="e.g. BPHS" /></div>
-            <div><label for="ragChapter">Chapter / Topic</label><input id="ragChapter" type="text" placeholder="e.g. 10th House Saturn" /></div>
-            <div><label for="ragKeywords">Keywords</label><input id="ragKeywords" type="text" placeholder="saturn, career, karma" /></div>
-            <div style="grid-column:1 / -1;"><label for="ragText">Verified Teaching / Translation</label><input id="ragText" type="text" placeholder="Short authentic Jyotish note Gemini can cite..." required /></div>
+          <form id="ragForm" class="card-body"
+            style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:end;border-bottom:1px solid #eceefa;">
+            <div><label for="ragBook">Source / Book</label><input id="ragBook" type="text" placeholder="e.g. BPHS" />
+            </div>
+            <div><label for="ragChapter">Chapter / Topic</label><input id="ragChapter" type="text"
+                placeholder="e.g. 10th House Saturn" /></div>
+            <div><label for="ragKeywords">Keywords</label><input id="ragKeywords" type="text"
+                placeholder="saturn, career, karma" /></div>
+            <div style="grid-column:1 / -1;"><label for="ragText">Verified Teaching / Translation</label><input
+                id="ragText" type="text" placeholder="Short authentic Jyotish note Gemini can cite..." required /></div>
             <div><button class="btn btn-primary" type="submit">Add Verified Note</button></div>
           </form>
-          <div class="table-wrap"><div id="ragContainer" class="empty">Loading knowledge notes…</div></div>
+          <div class="table-wrap">
+            <div id="ragContainer" class="empty">Loading knowledge notes…</div>
+          </div>
         </div>
       </section>
 
@@ -874,41 +1179,65 @@
       <section id="tab-growth" class="hidden">
         <div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));margin-bottom:16px;">
           <div class="card">
-            <div class="card-hdr"><h2>Onboarding Funnel</h2><span class="meta">Live conversion</span></div>
-            <div class="card-body" id="funnelContainer"><div class="empty">Loading funnel…</div></div>
+            <div class="card-hdr">
+              <h2>Onboarding Funnel</h2><span class="meta">Live conversion</span>
+            </div>
+            <div class="card-body" id="funnelContainer">
+              <div class="empty">Loading funnel…</div>
+            </div>
           </div>
           <div class="card">
-            <div class="card-hdr"><h2>Live Subscription Pricing</h2><span class="meta">Zero app update</span></div>
-            <form id="pricingForm" class="card-body" style="display:grid;gap:10px;grid-template-columns:repeat(3,1fr);align-items:end;">
+            <div class="card-hdr">
+              <h2>Live Subscription Pricing</h2><span class="meta">Zero app update</span>
+            </div>
+            <form id="pricingForm" class="card-body"
+              style="display:grid;gap:10px;grid-template-columns:repeat(3,1fr);align-items:end;">
               <div><label for="price1m">1 Month (₹)</label><input id="price1m" type="number" min="1" required /></div>
               <div><label for="price3m">3 Months (₹)</label><input id="price3m" type="number" min="1" required /></div>
               <div><label for="price1y">1 Year (₹)</label><input id="price1y" type="number" min="1" required /></div>
-              <div style="grid-column:1 / -1;"><button class="btn btn-primary" type="submit">Save Live Prices</button></div>
+              <div style="grid-column:1 / -1;"><button class="btn btn-primary" type="submit">Save Live Prices</button>
+              </div>
             </form>
           </div>
         </div>
 
         <div class="card" style="margin-bottom:16px;">
-          <div class="card-hdr"><h2>Promo Codes &amp; Launch Coupons</h2><span class="meta" id="promoCount">0 codes</span></div>
-          <form id="promoForm" class="card-body" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));align-items:end;border-bottom:1px solid #eceefa;">
-            <div><label for="promoCode">Code</label><input id="promoCode" type="text" placeholder="BETA30D" required /></div>
-            <div><label for="promoDisc">Discount %</label><input id="promoDisc" type="number" min="0" max="100" value="0" /></div>
-            <div><label for="promoFreeDays">Free Pro Days</label><input id="promoFreeDays" type="number" min="0" max="365" value="30" /></div>
-            <div><label for="promoMaxUses">Max Uses</label><input id="promoMaxUses" type="number" min="1" value="50" /></div>
-            <div><label for="promoNote">Note</label><input id="promoNote" type="text" placeholder="Beta testers" /></div>
+          <div class="card-hdr">
+            <h2>Promo Codes &amp; Launch Coupons</h2><span class="meta" id="promoCount">0 codes</span>
+          </div>
+          <form id="promoForm" class="card-body"
+            style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));align-items:end;border-bottom:1px solid #eceefa;">
+            <div><label for="promoCode">Code</label><input id="promoCode" type="text" placeholder="BETA30D" required />
+            </div>
+            <div><label for="promoDisc">Discount %</label><input id="promoDisc" type="number" min="0" max="100"
+                value="0" /></div>
+            <div><label for="promoFreeDays">Free Pro Days</label><input id="promoFreeDays" type="number" min="0"
+                max="365" value="30" /></div>
+            <div><label for="promoMaxUses">Max Uses</label><input id="promoMaxUses" type="number" min="1" value="50" />
+            </div>
+            <div><label for="promoNote">Note</label><input id="promoNote" type="text" placeholder="Beta testers" />
+            </div>
             <div><button class="btn btn-primary" type="submit">Create Code</button></div>
           </form>
-          <div class="table-wrap"><div id="promosContainer" class="empty">Loading promos…</div></div>
+          <div class="table-wrap">
+            <div id="promosContainer" class="empty">Loading promos…</div>
+          </div>
         </div>
 
         <div class="card" style="margin-bottom:16px;">
-          <div class="card-hdr"><h2>Abandoned / Failed Checkouts</h2><span class="meta">Older than 15m or failed</span></div>
-          <div class="table-wrap"><div id="abandonedContainer" class="empty">Loading abandoned orders…</div></div>
+          <div class="card-hdr">
+            <h2>Abandoned / Failed Checkouts</h2><span class="meta">Older than 15m or failed</span>
+          </div>
+          <div class="table-wrap">
+            <div id="abandonedContainer" class="empty">Loading abandoned orders…</div>
+          </div>
         </div>
 
         <div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));">
           <div class="card">
-            <div class="card-hdr"><h2>Scheduled Home Banners</h2><span class="meta">Auto start &amp; expire</span></div>
+            <div class="card-hdr">
+              <h2>Scheduled Home Banners</h2><span class="meta">Auto start &amp; expire</span>
+            </div>
             <form id="bannerForm" class="card-body" style="display:grid;gap:10px;border-bottom:1px solid #eceefa;">
               <input id="banTitle" type="text" placeholder="Banner Title (e.g. Happy Diwali!)" required />
               <input id="banBody" type="text" placeholder="Short banner text" />
@@ -918,11 +1247,15 @@
               </div>
               <button class="btn btn-primary" type="submit">Schedule Banner</button>
             </form>
-            <div class="table-wrap"><div id="bannersContainer" class="empty">Loading banners…</div></div>
+            <div class="table-wrap">
+              <div id="bannersContainer" class="empty">Loading banners…</div>
+            </div>
           </div>
 
           <div class="card">
-            <div class="card-hdr"><h2>Push Broadcaster (FCM)</h2><span class="meta">Targeted alerts</span></div>
+            <div class="card-hdr">
+              <h2>Push Broadcaster (FCM)</h2><span class="meta">Targeted alerts</span>
+            </div>
             <form id="notifForm" class="card-body" style="display:grid;gap:10px;border-bottom:1px solid #eceefa;">
               <select id="notifAudience">
                 <option value="ALL">All Users</option>
@@ -934,14 +1267,17 @@
               </select>
               <input id="notifTitle" type="text" placeholder="Notification title" required />
               <input id="notifBody" type="text" placeholder="Short notification body" required />
-              <div id="notifPreview" style="background:#f5f6ff;border:1px solid #e2e5fb;border-radius:12px;padding:10px;">
+              <div id="notifPreview"
+                style="background:#f5f6ff;border:1px solid #e2e5fb;border-radius:12px;padding:10px;">
                 <div style="font-size:11px;font-weight:700;color:#4f46e5;">PREVIEW · ASTROSAATHI</div>
                 <div id="prevTitle" style="font-weight:700;font-size:13px;margin-top:2px;">Notification title</div>
                 <div id="prevBody" class="meta">Short notification body</div>
               </div>
               <button class="btn btn-primary" type="submit">Send / Log Campaign</button>
             </form>
-            <div class="table-wrap"><div id="campaignsContainer" class="empty">Loading campaigns…</div></div>
+            <div class="table-wrap">
+              <div id="campaignsContainer" class="empty">Loading campaigns…</div>
+            </div>
           </div>
         </div>
       </section>
@@ -956,7 +1292,8 @@
               <button id="seed2027Btn" class="btn btn-sm" type="button">Seed 2027 Hindu Festivals</button>
             </div>
           </div>
-          <form id="festivalForm" class="card-body" style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));align-items:end;">
+          <form id="festivalForm" class="card-body"
+            style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));align-items:end;">
             <div>
               <label for="festDate">Date (YYYY-MM-DD)</label>
               <input id="festDate" type="date" required />
@@ -992,8 +1329,12 @@
           </form>
         </div>
         <div class="card">
-          <div class="card-hdr"><h2 id="festivalsHeading">Published Festivals (0)</h2></div>
-          <div class="table-wrap"><div id="festivalsContainer" class="empty">Loading festivals…</div></div>
+          <div class="card-hdr">
+            <h2 id="festivalsHeading">Published Festivals (0)</h2>
+          </div>
+          <div class="table-wrap">
+            <div id="festivalsContainer" class="empty">Loading festivals…</div>
+          </div>
         </div>
       </section>
 
@@ -1015,7 +1356,8 @@
             </div>
             <div>
               <label for="cfgBannerBody">Banner Message</label>
-              <input id="cfgBannerBody" type="text" placeholder="e.g. Check today’s Nishita Kaal & Vrat timings in Calendar." />
+              <input id="cfgBannerBody" type="text"
+                placeholder="e.g. Check today’s Nishita Kaal & Vrat timings in Calendar." />
             </div>
             <hr style="border:none;border-top:1px solid #e6e7f5;margin:4px 0;" />
             <label style="display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;cursor:pointer;">
@@ -1031,13 +1373,15 @@
                 <label for="cfgMinVer">Minimum App Version</label>
                 <input id="cfgMinVer" type="text" placeholder="1.0.0" />
               </div>
-              <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;padding-bottom:10px;cursor:pointer;">
+              <label
+                style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;padding-bottom:10px;cursor:pointer;">
                 <input id="cfgAiChat" type="checkbox" style="width:16px;height:16px;" />
                 AI Chat Flag (v2)
               </label>
             </div>
             <div>
-              <button class="btn btn-primary" type="submit" style="width:auto;padding:12px 24px;">Save Live Config</button>
+              <button class="btn btn-primary" type="submit" style="width:auto;padding:12px 24px;">Save Live
+                Config</button>
             </div>
           </form>
         </div>
@@ -1046,13 +1390,16 @@
             <h2>Recent Banner &amp; Config History</h2>
             <span class="meta">Click Reuse to load any previous banner into the form above</span>
           </div>
-          <div class="table-wrap"><div id="bannerHistoryContainer" class="empty">Loading history…</div></div>
+          <div class="table-wrap">
+            <div id="bannerHistoryContainer" class="empty">Loading history…</div>
+          </div>
         </div>
       </section>
 
       <!-- TAB: Activity Log -->
       <section id="tab-activity" class="hidden">
-        <div class="kpis" id="actAdminKpis" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin-bottom:14px;">
+        <div class="kpis" id="actAdminKpis"
+          style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin-bottom:14px;">
           <div class="kpi green">
             <div class="lbl">Last Admin Enter</div>
             <div style="font-size:13px;font-weight:700;margin-top:4px;" id="actLastEnter">—</div>
@@ -1110,7 +1457,8 @@
           <div id="dBadges" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;"></div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;">
-          <button id="drawerRefreshBtn" class="btn btn-sm btn-ghost" type="button" title="Refresh user detail">↻</button>
+          <button id="drawerRefreshBtn" class="btn btn-sm btn-ghost" type="button"
+            title="Refresh user detail">↻</button>
           <button id="drawerClose" class="close-btn" type="button" aria-label="Close">×</button>
         </div>
       </div>
@@ -1222,7 +1570,7 @@
             pageUrl: location.href,
           }),
         });
-      } catch {}
+      } catch { }
     }
 
     function syncLiveTimer() {
@@ -1240,9 +1588,9 @@
             activeEl && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl.tagName);
           if (isEditingField) return;
           if (!$('drawerScrim').classList.contains('hidden') && activeDrawerUserId) {
-            openUserDrawer(activeDrawerUserId, true).catch(() => {});
+            openUserDrawer(activeDrawerUserId, true).catch(() => { });
           }
-          refreshActiveTab().catch(() => {});
+          refreshActiveTab().catch(() => { });
         }, 15000);
       }
     }
@@ -1350,7 +1698,7 @@
             try {
               const data = await res.json();
               if (data?.message) msg = Array.isArray(data.message) ? data.message.join(', ') : data.message;
-            } catch {}
+            } catch { }
             throw new Error(msg);
           }
           return res;
@@ -2269,7 +2617,7 @@
     document.querySelectorAll('.tab').forEach((btn) =>
       btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab'))),
     );
-    $('daysSelect').addEventListener('change', () => loadOverview().catch(() => {}));
+    $('daysSelect').addEventListener('change', () => loadOverview().catch(() => { }));
     $('drawerRefreshBtn').addEventListener('click', () => {
       if (activeDrawerUserId) openUserDrawer(activeDrawerUserId).catch((err) => toast(err.message));
     });
@@ -2663,7 +3011,7 @@
       }
       adminSessionEnteredAt = null;
       adminTabsVisited = [];
-      try { await signOut(auth); } catch {}
+      try { await signOut(auth); } catch { }
       sessionStorage.removeItem(STORE_TOK);
       sessionStorage.removeItem(STORE_EMAIL);
       closeDrawer();
@@ -2689,4 +3037,5 @@
     });
   </script>
 </body>
+
 </html>
