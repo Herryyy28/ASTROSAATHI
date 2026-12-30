@@ -763,22 +763,27 @@
             <div class="login-sub-tag">Private Owner Portal</div>
           </div>
         </div>
-        <p class="lead">Sign in with an authorized founder Google account to enter the live workspace.</p>
+        <p class="lead">Sign in with your authorized team email and password to enter the live workspace.</p>
 
         <div class="security-note">
           <span>🔒</span>
-          <span>Protected by <strong>AdminGuard</strong> &amp; Firebase Auth. Authorized team: <strong>prajapatiherry05@gmail.com</strong> &amp; <strong>chetanbavaliya420@gmail.com</strong>.</span>
+          <span>Protected by <strong>AdminGuard</strong> &amp; encrypted sessions. Authorized team: <strong>prajapatiherry05@gmail.com</strong> &amp; <strong>chetanbavaliya420@gmail.com</strong>.</span>
         </div>
 
-        <button id="googleBtn" type="button" class="btn btn-google">
-          <svg width="19" height="19" viewBox="0 0 48 48" aria-hidden="true">
-            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
-          </svg>
-          Continue with Google (Admin)
-        </button>
+        <form id="emailLoginForm" style="display:grid;gap:14px;">
+          <div>
+            <label for="adminEmail">Admin Email Address</label>
+            <input id="adminEmail" type="email" autocomplete="username" placeholder="chetanbavaliya420@gmail.com" required />
+          </div>
+          <div>
+            <label for="adminPassword">Password</label>
+            <div style="position:relative;">
+              <input id="adminPassword" type="password" autocomplete="current-password" placeholder="Enter admin password" style="padding-right:44px;" required />
+              <button id="togglePwdBtn" type="button" aria-label="Show or hide password" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);border:none;background:transparent;cursor:pointer;font-size:15px;color:var(--ink-2);padding:4px 6px;">👁</button>
+            </div>
+          </div>
+          <button id="emailLoginBtn" type="submit" class="btn btn-primary" style="padding:12.5px 18px;font-size:14px;">Sign In to Admin Panel</button>
+        </form>
 
         <div id="loginMsg"></div>
 
@@ -791,8 +796,8 @@
           </div>
           <form id="tokenForm">
             <div class="field">
-              <label for="idToken">Firebase ID Token</label>
-              <textarea id="idToken" placeholder="Paste JWT Firebase ID token (starts with eyJ...)"></textarea>
+              <label for="idToken">Admin / Firebase Token</label>
+              <textarea id="idToken" placeholder="Paste JWT token (starts with eyJ...)"></textarea>
             </div>
             <button id="tokenBtn" type="submit" class="btn btn-primary">Sign In with Token</button>
           </form>
@@ -1398,12 +1403,28 @@
           <div class="card-hdr">
             <div>
               <h2>Authorized Admin Team</h2>
-              <span class="meta">Allowlisted founder &amp; team Google accounts with Admin Panel access</span>
+              <span class="meta">Team accounts allowed direct Email &amp; Password access</span>
             </div>
             <button id="copyAdminLinkBtn" class="btn btn-sm btn-ghost" type="button">🔗 Copy Admin URL</button>
           </div>
           <div class="table-wrap">
             <div id="teamMembersContainer" class="empty">Loading authorized team…</div>
+          </div>
+          <div class="card-body" style="border-top:1px solid var(--border);background:var(--surface-soft);">
+            <div style="font-weight:700;font-size:13px;margin-bottom:8px;">Change My Admin Password</div>
+            <form id="changePwdForm" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));align-items:end;">
+              <div>
+                <label for="curPwd">Current Password</label>
+                <input id="curPwd" type="password" placeholder="Current password" required />
+              </div>
+              <div>
+                <label for="newPwd">New Password (min 6 chars)</label>
+                <input id="newPwd" type="password" minlength="6" placeholder="New password" required />
+              </div>
+              <div>
+                <button class="btn btn-sm btn-primary" type="submit" style="width:100%;">Update Password</button>
+              </div>
+            </form>
           </div>
         </div>
       </section>
@@ -1483,32 +1504,6 @@
   <div id="toast" class="toast hidden"></div>
 
   <script type="module">
-    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
-    import {
-      getAuth,
-      GoogleAuthProvider,
-      signInWithPopup,
-      signInWithRedirect,
-      getRedirectResult,
-      signOut,
-      onAuthStateChanged,
-    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
-
-    const firebaseConfig = {
-      projectId: 'astrosaathi-5eeba',
-      appId: '1:328322974994:web:59280f56b6fbc4396b9fcb',
-      storageBucket: 'astrosaathi-5eeba.firebasestorage.app',
-      apiKey: 'AIzaSyA9z3QIjxHsk4OxItJnSHhbXGl6CqfHNE8',
-      authDomain: 'astrosaathi-5eeba.firebaseapp.com',
-      messagingSenderId: '328322974994',
-      measurementId: 'G-VPV0907H0Y',
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const googleProvider = new GoogleAuthProvider();
-    googleProvider.setCustomParameters({ prompt: 'select_account' });
-
     const STORE_API = 'astrosaathi_admin_api_url';
     const STORE_TOK = 'astrosaathi_admin_token';
     const STORE_EMAIL = 'astrosaathi_admin_email';
@@ -1551,9 +1546,7 @@
     let adminSessionEnteredAt = null;
     let adminSessionExitSent = false;
     let adminTabsVisited = [];
-    let userExplicitlySignedOut = false;
     let authCheckInFlight = false;
-    let interactiveSignInActive = false;
 
     function trackTabVisit(name) {
       if (name && !adminTabsVisited.includes(name)) {
@@ -1673,18 +1666,12 @@
     }
 
     async function refreshTokenIfPossible() {
-      if (auth.currentUser) {
-        const fresh = await auth.currentUser.getIdToken(false);
-        sessionStorage.setItem(STORE_TOK, fresh);
-        return fresh;
-      }
       return sessionStorage.getItem(STORE_TOK) || '';
     }
 
     async function apiFetch(path, options = {}) {
       const { apiUrl } = getSession();
-      let token = await refreshTokenIfPossible();
-      let forceRefreshed = false;
+      const token = await refreshTokenIfPossible();
 
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
@@ -1697,11 +1684,17 @@
             },
           });
 
-          if (res.status === 401 && !forceRefreshed && auth.currentUser) {
-            forceRefreshed = true;
-            token = await auth.currentUser.getIdToken(true);
-            sessionStorage.setItem(STORE_TOK, token);
-            continue;
+          if (res.status === 401) {
+            sessionStorage.removeItem(STORE_TOK);
+            sessionStorage.removeItem(STORE_EMAIL);
+            liveEnabled = false;
+            syncLiveTimer();
+            closeDrawer();
+            $('dashView').classList.add('hidden');
+            $('loginView').classList.remove('hidden');
+            liveEnabled = true;
+            showLoginMsg('Your admin session expired. Please sign in again.', 'err');
+            throw new Error('Admin session expired. Please sign in again.');
           }
 
           if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt < 2) {
@@ -2654,10 +2647,9 @@
             'warn',
           );
         } else {
-          if (/denied|authorized|403/i.test(msg)) {
+          if (/denied|authorized|401|403/i.test(msg)) {
             sessionStorage.removeItem(STORE_TOK);
             sessionStorage.removeItem(STORE_EMAIL);
-            try { await signOut(auth); } catch { }
           }
           showLoginMsg(msg || 'Admin verification failed.', 'err');
         }
@@ -2688,50 +2680,91 @@
       }
     });
 
-    $('googleBtn').addEventListener('click', async () => {
-      const apiUrl = $('apiUrl').value.trim().replace(/\/+$/, '');
-      if (!apiUrl) return showLoginMsg('Enter your Backend API Base URL first.');
-      sessionStorage.setItem(STORE_API, apiUrl);
-      userExplicitlySignedOut = false;
-      interactiveSignInActive = true;
-      const btn = $('googleBtn');
-      btn.disabled = true;
-      showLoginMsg('');
+    $('changePwdForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
       try {
-        const cred = await signInWithPopup(auth, googleProvider);
-        const token = await cred.user.getIdToken(true);
-        const email = cred.user.email || '';
-        sessionStorage.setItem(STORE_TOK, token);
-        sessionStorage.setItem(STORE_EMAIL, email);
-        await verifyAndEnter(email, 'GOOGLE_SIGNIN');
+        const res = await apiFetch('/admin/auth/change-password', {
+          method: 'POST',
+          body: JSON.stringify({
+            currentPassword: $('curPwd').value,
+            newPassword: $('newPwd').value,
+          }),
+        });
+        const d = await res.json();
+        $('changePwdForm').reset();
+        toast(d.message || 'Password updated!');
       } catch (err) {
-        const code = String(err?.code || '');
-        if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
-          showLoginMsg('Opening Google Sign-In redirect…', 'warn');
-          await signInWithRedirect(auth, googleProvider);
-          return;
-        }
-        showLoginMsg(err?.message || 'Google Sign-In failed.', 'err');
-      } finally {
-        interactiveSignInActive = false;
-        btn.disabled = false;
+        toast(err.message || 'Could not update password');
       }
     });
 
-    // Complete redirect sign-in on mobile browsers automatically
-    getRedirectResult(auth)
-      .then(async (cred) => {
-        if (cred?.user) {
-          const token = await cred.user.getIdToken(true);
-          const email = cred.user.email || '';
-          sessionStorage.setItem(STORE_TOK, token);
-          sessionStorage.setItem(STORE_EMAIL, email);
-          await verifyAndEnter(email, 'GOOGLE_REDIRECT');
+    $('togglePwdBtn')?.addEventListener('click', () => {
+      const pwd = $('adminPassword');
+      if (!pwd) return;
+      pwd.type = pwd.type === 'password' ? 'text' : 'password';
+    });
+
+    $('emailLoginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const apiUrl = $('apiUrl').value.trim().replace(/\/+$/, '');
+      if (!apiUrl) return showLoginMsg('Enter your Backend API Base URL first.');
+      const email = $('adminEmail').value.trim().toLowerCase();
+      const password = $('adminPassword').value;
+      if (!email || !password) {
+        return showLoginMsg('Enter both admin email and password.');
+      }
+      sessionStorage.setItem(STORE_API, apiUrl);
+      const btn = $('emailLoginBtn');
+      btn.disabled = true;
+      btn.textContent = 'Signing in…';
+      showLoginMsg('');
+
+      try {
+        let loginRes = null;
+        let lastErr = null;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            const res = await fetch(`${apiUrl}/admin/auth/login`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ email, password }),
+            });
+            if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt < 2) {
+              showLoginMsg(`Waking Render API… retrying (${attempt + 1}/2)`, 'warn');
+              await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
+              continue;
+            }
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              throw new Error(data?.message || `Sign in failed (${res.status})`);
+            }
+            loginRes = data;
+            break;
+          } catch (err) {
+            lastErr = err;
+            const isNet = err instanceof TypeError || /failed to fetch|network/i.test(String(err?.message || ''));
+            if (isNet && attempt < 2) {
+              showLoginMsg(`Server starting up… retrying (${attempt + 1}/2)`, 'warn');
+              await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
+              continue;
+            }
+            throw err;
+          }
         }
-      })
-      .catch((err) => {
-        if (err?.message) showLoginMsg(err.message, 'err');
-      });
+        if (!loginRes?.token) {
+          throw lastErr || new Error('Could not sign in.');
+        }
+        sessionStorage.setItem(STORE_TOK, loginRes.token);
+        sessionStorage.setItem(STORE_EMAIL, loginRes.user?.email || email);
+        $('adminPassword').value = '';
+        await verifyAndEnter(loginRes.user?.email || email, 'PASSWORD_LOGIN');
+      } catch (err) {
+        showLoginMsg(err?.message || 'Invalid admin email or password.', 'err');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sign In to Admin Panel';
+      }
+    });
 
     $('tokenForm').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -3089,16 +3122,14 @@
     });
 
     $('logoutBtn').addEventListener('click', async () => {
-      userExplicitlySignedOut = true;
       liveEnabled = false;
       syncLiveTimer();
       if (!adminSessionExitSent && adminSessionEnteredAt) {
         adminSessionExitSent = true;
-        await sendAdminSessionEvent('EXIT', 'SIGN_OUT', true, true);
+        await sendAdminSessionEvent('EXIT', 'SIGN_OUT', true, false);
       }
       adminSessionEnteredAt = null;
       adminTabsVisited = [];
-      try { await signOut(auth); } catch { }
       sessionStorage.removeItem(STORE_TOK);
       sessionStorage.removeItem(STORE_EMAIL);
       closeDrawer();
@@ -3115,16 +3146,11 @@
       }
     });
 
-    onAuthStateChanged(auth, async (user) => {
-      if (user && sessionStorage.getItem(STORE_API)) {
-        const token = await user.getIdToken(false);
-        sessionStorage.setItem(STORE_TOK, token);
-        sessionStorage.setItem(STORE_EMAIL, user.email || '');
-        if (!interactiveSignInActive && !userExplicitlySignedOut && !$('loginView').classList.contains('hidden')) {
-          await verifyAndEnter(user.email || '', 'SESSION_RESTORE');
-        }
-      }
-    });
+    // Restore saved Admin session automatically across page reloads
+    const existingTok = sessionStorage.getItem(STORE_TOK) || '';
+    if (existingTok.startsWith('eyJ')) {
+      verifyAndEnter(sessionStorage.getItem(STORE_EMAIL) || '', 'SESSION_RESTORE');
+    }
   </script>
 </body>
 

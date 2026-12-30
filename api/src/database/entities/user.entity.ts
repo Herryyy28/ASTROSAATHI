@@ -43,6 +43,9 @@ export class User {
   @Column({ type: 'varchar', length: 24, nullable: true })
   referredBy!: string | null;
 
+  @Column({ type: 'varchar', length: 200, nullable: true })
+  adminPasswordHash!: string | null;
+
   @CreateDateColumn()
   createdAt!: Date;
 

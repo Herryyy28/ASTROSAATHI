@@ -6,12 +6,16 @@ import {
   Logger,
 } from '@nestjs/common';
 import { FirebaseService } from './firebase.service';
+import { AdminAuthService } from './admin-auth.service';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
   private readonly logger = new Logger(AuthGuard.name);
 
-  constructor(private readonly firebaseService: FirebaseService) {}
+  constructor(
+    private readonly firebaseService: FirebaseService,
+    private readonly adminAuthService: AdminAuthService,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
@@ -27,6 +31,18 @@ export class AuthGuard implements CanActivate {
     }
 
     try {
+      if (this.adminAuthService.isAdminJwt(token)) {
+        const decodedAdmin = this.adminAuthService.verifyToken(token);
+        request.user = {
+          uid: decodedAdmin.uid,
+          email: decodedAdmin.email,
+          phoneNumber: '',
+          name: decodedAdmin.name,
+          signInProvider: decodedAdmin.signInProvider,
+        };
+        return true;
+      }
+
       const decodedToken = await this.firebaseService.verifyToken(token);
       request.user = {
         uid: decodedToken.uid,
@@ -41,6 +57,9 @@ export class AuthGuard implements CanActivate {
       this.logger.warn(
         `Token verification failed: ${String(reason).slice(0, 120)}`,
       );
+      if (error instanceof UnauthorizedException) {
+        throw error;
+      }
       throw new UnauthorizedException(
         `Invalid or expired authentication token (${FirebaseService.initMode === 'cert' || FirebaseService.initMode === 'public_certs' ? 'verify_failed' : FirebaseService.initMode})`,
       );

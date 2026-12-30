@@ -16,10 +16,37 @@ import {
 import { AdminService } from './admin.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { AdminGuard } from '../auth/admin.guard';
+import { Throttle } from '@nestjs/throttler';
 
 @Controller('admin')
 export class AdminController {
   constructor(private readonly adminService: AdminService) {}
+
+  /// Direct Email + Password login for allowlisted team admins (returns signed Admin JWT)
+  @Post('auth/login')
+  @Throttle({ default: { limit: 15, ttl: 60000 } })
+  async loginWithPassword(
+    @Body() body: { email?: string; password?: string },
+  ) {
+    return this.adminService.loginAdminWithPassword(
+      body?.email || '',
+      body?.password || '',
+    );
+  }
+
+  /// Change the currently signed-in admin's password cleanly
+  @Post('auth/change-password')
+  @UseGuards(AuthGuard, AdminGuard)
+  async changePassword(
+    @Req() req: any,
+    @Body() body: { currentPassword?: string; newPassword?: string },
+  ) {
+    return this.adminService.changeAdminPassword(
+      { uid: req.user.uid, email: req.user.email },
+      body?.currentPassword || '',
+      body?.newPassword || '',
+    );
+  }
 
   /// Event logger called by authenticated client upon sign-in/up/payments
   @Post('log-event')

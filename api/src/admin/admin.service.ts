@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -15,6 +16,7 @@ import { FestivalItem } from '../database/entities/festival_item.entity';
 import { SubscriptionOrder } from '../database/entities/subscription_order.entity';
 import { ContentReport } from '../database/entities/content_report.entity';
 import { AdminGuard } from '../auth/admin.guard';
+import { AdminAuthService } from '../auth/admin-auth.service';
 import {
   BlockchainService,
   buildFieldDiffs,
@@ -47,6 +49,7 @@ export class AdminService {
     @InjectRepository(ContentReport)
     private readonly reportRepo: Repository<ContentReport>,
     private readonly blockchainService: BlockchainService,
+    private readonly adminAuthService: AdminAuthService,
   ) { }
 
   private static readonly UUID_RE =
@@ -418,7 +421,7 @@ export class AdminService {
           dbUser.lastLoginAt = new Date();
           await this.userRepo.save(dbUser);
         }
-      } catch {}
+      } catch { }
     }
 
     return { success: true, blockIndex: block.blockIndex, actionType };
@@ -465,6 +468,127 @@ export class AdminService {
       total: members.length,
       members,
     };
+  }
+
+  async loginAdminWithPassword(rawEmail: string, rawPassword: string) {
+    const email = String(rawEmail || '').trim().toLowerCase();
+    const password = String(rawPassword || '');
+    if (!email || !password) {
+      throw new BadRequestException('Enter both email and password.');
+    }
+
+    const allowed = AdminGuard.getAllowedEmails();
+    if (!allowed.includes(email)) {
+      throw new UnauthorizedException(
+        `Access denied for ${email}. Only authorized team emails can sign in.`,
+      );
+    }
+
+    let dbUser = await this.userRepo
+      .createQueryBuilder('u')
+      .where('LOWER(u.email) = :email', { email })
+      .getOne();
+
+    const valid = this.adminAuthService.verifyCredential(
+      password,
+      dbUser?.adminPasswordHash,
+    );
+    if (!valid) {
+      await this.blockchainService.recordBlock('ADMIN_LOGIN_FAILED', {
+        place: 'Admin Panel Login',
+        byAdminEmail: email,
+        summary: `Invalid password attempt for ${email}`,
+      });
+      throw new UnauthorizedException('Incorrect admin email or password.');
+    }
+
+    const now = new Date();
+    if (!dbUser) {
+      dbUser = this.userRepo.create({
+        firebaseUid: `admin:${email}`,
+        email,
+        displayName: email.split('@')[0],
+        authProvider: 'ADMIN_PASSWORD',
+        role: 'ADMIN',
+        status: 'ACTIVE',
+        lastLoginAt: now,
+      });
+      dbUser = await this.userRepo.save(dbUser);
+    } else {
+      if (dbUser.role !== 'ADMIN') dbUser.role = 'ADMIN';
+      dbUser.lastLoginAt = now;
+      await this.userRepo.save(dbUser);
+    }
+
+    const uid = dbUser.firebaseUid || dbUser.id;
+    const { token, expiresInSec } = this.adminAuthService.signAdminToken({
+      uid,
+      email,
+      name: dbUser.displayName || email.split('@')[0],
+    });
+
+    return {
+      success: true,
+      token,
+      expiresInSec,
+      user: {
+        id: dbUser.id,
+        email,
+        displayName: dbUser.displayName || email.split('@')[0],
+        role: 'ADMIN',
+      },
+    };
+  }
+
+  async changeAdminPassword(
+    actor: AdminActor,
+    currentPassword: string,
+    newPassword: string,
+  ) {
+    const email = String(actor.email || '').trim().toLowerCase();
+    if (!email) throw new UnauthorizedException('Missing admin email.');
+    if (!newPassword || newPassword.length < 6 || newPassword.length > 128) {
+      throw new BadRequestException('New password must be 6 to 128 characters.');
+    }
+
+    let dbUser = await this.userRepo
+      .createQueryBuilder('u')
+      .where('LOWER(u.email) = :email', { email })
+      .getOne();
+
+    const valid = this.adminAuthService.verifyCredential(
+      currentPassword,
+      dbUser?.adminPasswordHash,
+    );
+    if (!valid) {
+      throw new UnauthorizedException('Current password is incorrect.');
+    }
+
+    const newHash = this.adminAuthService.hashPassword(newPassword);
+    if (!dbUser) {
+      dbUser = this.userRepo.create({
+        firebaseUid: actor.uid || `admin:${email}`,
+        email,
+        displayName: email.split('@')[0],
+        authProvider: 'ADMIN_PASSWORD',
+        role: 'ADMIN',
+        status: 'ACTIVE',
+        adminPasswordHash: newHash,
+        lastLoginAt: new Date(),
+      });
+    } else {
+      dbUser.adminPasswordHash = newHash;
+    }
+    await this.userRepo.save(dbUser);
+
+    await this.blockchainService.recordBlock('ADMIN_PASSWORD_CHANGED', {
+      place: 'App Controls → Authorized Admin Team',
+      byAdminUid: actor.uid,
+      byAdminEmail: email,
+      summary: `Updated Admin Panel password for ${email}`,
+    });
+
+    return { success: true, message: 'Admin password updated successfully.' };
   }
 
   private parseAuditBlock(b: AuditBlock) {
