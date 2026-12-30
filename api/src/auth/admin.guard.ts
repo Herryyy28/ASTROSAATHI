@@ -6,10 +6,11 @@ import {
 } from '@nestjs/common';
 
 /**
- * Strictly restricts ALL admin routes to the configured owner allowlist ONLY.
- * No database role escalation can bypass this check.
+ * Strictly restricts ALL admin routes to the configured owner/team allowlist.
+ * Always includes DEFAULT_ALLOWED_EMAILS merged with ADMIN_EMAILS so team
+ * founders cannot accidentally be locked out if ADMIN_EMAILS only lists one.
  *
- * Configure in Render Environment:
+ * Configure extra admins in Render Environment:
  *   ADMIN_EMAILS=prajapatiherry05@gmail.com,chetanbavaliya420@gmail.com
  */
 @Injectable()
@@ -19,6 +20,17 @@ export class AdminGuard implements CanActivate {
     'chetanbavaliya420@gmail.com',
   ];
 
+  static getAllowedEmails(): string[] {
+    const envEmails = (process.env.ADMIN_EMAILS || '')
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+
+    return Array.from(
+      new Set([...AdminGuard.DEFAULT_ALLOWED_EMAILS, ...envEmails]),
+    );
+  }
+
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest();
     const user = request.user;
@@ -27,13 +39,7 @@ export class AdminGuard implements CanActivate {
       throw new ForbiddenException('Admin access requires authentication.');
     }
 
-    const envEmails = (process.env.ADMIN_EMAILS || '')
-      .split(',')
-      .map((s) => s.trim().toLowerCase())
-      .filter(Boolean);
-
-    const adminEmails =
-      envEmails.length > 0 ? envEmails : AdminGuard.DEFAULT_ALLOWED_EMAILS;
+    const adminEmails = AdminGuard.getAllowedEmails();
 
     const adminUids = (process.env.ADMIN_UIDS || '')
       .split(',')
@@ -49,7 +55,7 @@ export class AdminGuard implements CanActivate {
 
     if (!isAllowed) {
       throw new ForbiddenException(
-        'Access denied. Only authorized owner accounts can access the Admin Panel.',
+        `Access denied for ${email || uid}. Only authorized owner accounts can access the Admin Panel.`,
       );
     }
 

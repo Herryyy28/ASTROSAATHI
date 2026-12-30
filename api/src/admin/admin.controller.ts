@@ -54,6 +54,13 @@ export class AdminController {
     return this.adminService.getDashboardStats();
   }
 
+  /// Authorized founder / team admin allowlist & recent session status
+  @Get('team')
+  @UseGuards(AuthGuard, AdminGuard)
+  async getTeam() {
+    return this.adminService.getAdminTeamStatus();
+  }
+
   /// Record explicit Admin Panel Enter / Exit session lifecycle events
   @Post('session-event')
   @UseGuards(AuthGuard, AdminGuard)

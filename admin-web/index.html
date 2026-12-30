@@ -767,7 +767,7 @@
 
         <div class="security-note">
           <span>🔒</span>
-          <span>Protected by <strong>AdminGuard</strong> &amp; Firebase Auth. Only allowlisted founder emails are granted access.</span>
+          <span>Protected by <strong>AdminGuard</strong> &amp; Firebase Auth. Authorized team: <strong>prajapatiherry05@gmail.com</strong> &amp; <strong>chetanbavaliya420@gmail.com</strong>.</span>
         </div>
 
         <button id="googleBtn" type="button" class="btn btn-google">
@@ -1394,6 +1394,18 @@
             <div id="bannerHistoryContainer" class="empty">Loading history…</div>
           </div>
         </div>
+        <div class="card" style="margin-top:16px;">
+          <div class="card-hdr">
+            <div>
+              <h2>Authorized Admin Team</h2>
+              <span class="meta">Allowlisted founder &amp; team Google accounts with Admin Panel access</span>
+            </div>
+            <button id="copyAdminLinkBtn" class="btn btn-sm btn-ghost" type="button">🔗 Copy Admin URL</button>
+          </div>
+          <div class="table-wrap">
+            <div id="teamMembersContainer" class="empty">Loading authorized team…</div>
+          </div>
+        </div>
       </section>
 
       <!-- TAB: Activity Log -->
@@ -1476,6 +1488,8 @@
       getAuth,
       GoogleAuthProvider,
       signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult,
       signOut,
       onAuthStateChanged,
     } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
@@ -1537,6 +1551,9 @@
     let adminSessionEnteredAt = null;
     let adminSessionExitSent = false;
     let adminTabsVisited = [];
+    let userExplicitlySignedOut = false;
+    let authCheckInFlight = false;
+    let interactiveSignInActive = false;
 
     function trackTabVisit(name) {
       if (name && !adminTabsVisited.includes(name)) {
@@ -1989,6 +2006,32 @@
         });
       } catch {
         $('bannerHistoryContainer').innerHTML = '<div class="empty">History unavailable.</div>';
+      }
+      try {
+        const tRes = await apiFetch('/admin/team');
+        const tData = await tRes.json();
+        const members = tData.members || [];
+        if (members.length === 0) {
+          $('teamMembersContainer').innerHTML = '<div class="empty">No team members configured.</div>';
+        } else {
+          $('teamMembersContainer').innerHTML = `
+            <table>
+              <thead><tr><th>Team Member</th><th>Role</th><th>Status</th><th>Last Enter</th><th>Last Exit</th><th>Device</th></tr></thead>
+              <tbody>
+                ${members.map((m) => `
+                  <tr>
+                    <td><strong>${esc(m.email)}</strong><br/><span class="meta">${esc(m.displayName || '')}</span></td>
+                    <td><span class="badge b-admin">${esc(m.role || 'ADMIN')}</span></td>
+                    <td>${m.hasSignedIn ? '<span class="badge b-active">Active</span>' : '<span class="badge b-email">Ready to Sign In</span>'}</td>
+                    <td>${esc(fmtDate(m.lastEnterAt))}</td>
+                    <td>${esc(fmtDate(m.lastExitAt))}</td>
+                    <td class="meta">${esc(m.lastDevice || '—')}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>`;
+        }
+      } catch {
+        $('teamMembersContainer').innerHTML = '<div class="empty">Could not load admin team list.</div>';
       }
     }
 
@@ -2593,6 +2636,8 @@
     }
 
     async function verifyAndEnter(emailLabel, entryReason = 'ADMIN_LOGIN') {
+      if (authCheckInFlight) return;
+      authCheckInFlight = true;
       try {
         await apiFetch('/admin/stats');
         adminSessionEnteredAt = Date.now();
@@ -2609,8 +2654,15 @@
             'warn',
           );
         } else {
+          if (/denied|authorized|403/i.test(msg)) {
+            sessionStorage.removeItem(STORE_TOK);
+            sessionStorage.removeItem(STORE_EMAIL);
+            try { await signOut(auth); } catch { }
+          }
           showLoginMsg(msg || 'Admin verification failed.', 'err');
         }
+      } finally {
+        authCheckInFlight = false;
       }
     }
 
@@ -2626,10 +2678,22 @@
       if (e.target === $('drawerScrim')) closeDrawer();
     });
 
+    $('copyAdminLinkBtn')?.addEventListener('click', async () => {
+      const shareUrl = 'https://astrosaathi-5eeba.web.app';
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        toast('Copied https://astrosaathi-5eeba.web.app');
+      } catch {
+        prompt('Share this Admin Panel URL with your team:', shareUrl);
+      }
+    });
+
     $('googleBtn').addEventListener('click', async () => {
       const apiUrl = $('apiUrl').value.trim().replace(/\/+$/, '');
       if (!apiUrl) return showLoginMsg('Enter your Backend API Base URL first.');
       sessionStorage.setItem(STORE_API, apiUrl);
+      userExplicitlySignedOut = false;
+      interactiveSignInActive = true;
       const btn = $('googleBtn');
       btn.disabled = true;
       showLoginMsg('');
@@ -2641,11 +2705,33 @@
         sessionStorage.setItem(STORE_EMAIL, email);
         await verifyAndEnter(email, 'GOOGLE_SIGNIN');
       } catch (err) {
+        const code = String(err?.code || '');
+        if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+          showLoginMsg('Opening Google Sign-In redirect…', 'warn');
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        }
         showLoginMsg(err?.message || 'Google Sign-In failed.', 'err');
       } finally {
+        interactiveSignInActive = false;
         btn.disabled = false;
       }
     });
+
+    // Complete redirect sign-in on mobile browsers automatically
+    getRedirectResult(auth)
+      .then(async (cred) => {
+        if (cred?.user) {
+          const token = await cred.user.getIdToken(true);
+          const email = cred.user.email || '';
+          sessionStorage.setItem(STORE_TOK, token);
+          sessionStorage.setItem(STORE_EMAIL, email);
+          await verifyAndEnter(email, 'GOOGLE_REDIRECT');
+        }
+      })
+      .catch((err) => {
+        if (err?.message) showLoginMsg(err.message, 'err');
+      });
 
     $('tokenForm').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -3003,6 +3089,7 @@
     });
 
     $('logoutBtn').addEventListener('click', async () => {
+      userExplicitlySignedOut = true;
       liveEnabled = false;
       syncLiveTimer();
       if (!adminSessionExitSent && adminSessionEnteredAt) {
@@ -3033,6 +3120,9 @@
         const token = await user.getIdToken(false);
         sessionStorage.setItem(STORE_TOK, token);
         sessionStorage.setItem(STORE_EMAIL, user.email || '');
+        if (!interactiveSignInActive && !userExplicitlySignedOut && !$('loginView').classList.contains('hidden')) {
+          await verifyAndEnter(user.email || '', 'SESSION_RESTORE');
+        }
       }
     });
   </script>

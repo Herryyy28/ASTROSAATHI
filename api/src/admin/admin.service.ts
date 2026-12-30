@@ -14,6 +14,7 @@ import { AppConfigEntity } from '../database/entities/app_config.entity';
 import { FestivalItem } from '../database/entities/festival_item.entity';
 import { SubscriptionOrder } from '../database/entities/subscription_order.entity';
 import { ContentReport } from '../database/entities/content_report.entity';
+import { AdminGuard } from '../auth/admin.guard';
 import {
   BlockchainService,
   buildFieldDiffs,
@@ -370,9 +371,8 @@ export class AdminService {
     const summary =
       event === 'ENTER'
         ? `Admin ${email} entered panel (${reason}) on ${device}`
-        : `Admin ${email} exited panel (${reason}) after ${this.formatDuration(durationSec)}${
-            tabsVisited.length ? ` · Visited: ${tabsVisited.join(', ')}` : ''
-          }`;
+        : `Admin ${email} exited panel (${reason}) after ${this.formatDuration(durationSec)}${tabsVisited.length ? ` · Visited: ${tabsVisited.join(', ')}` : ''
+        }`;
 
     const block = await this.blockchainService.recordBlock(actionType, {
       byAdminUid: actor.uid,
@@ -391,7 +391,80 @@ export class AdminService {
       summary,
     });
 
+    if (event === 'ENTER' && actor.uid && actor.email) {
+      try {
+        const cleanEmail = actor.email.trim().toLowerCase();
+        let dbUser = await this.userRepo.findOne({
+          where: { firebaseUid: actor.uid },
+        });
+        if (!dbUser && cleanEmail) {
+          dbUser = await this.userRepo
+            .createQueryBuilder('u')
+            .where('LOWER(u.email) = :email', { email: cleanEmail })
+            .getOne();
+        }
+        if (!dbUser) {
+          dbUser = this.userRepo.create({
+            firebaseUid: actor.uid,
+            email: cleanEmail,
+            authProvider: 'GOOGLE',
+            role: 'ADMIN',
+            status: 'ACTIVE',
+            lastLoginAt: new Date(),
+          });
+          await this.userRepo.save(dbUser);
+        } else {
+          if (dbUser.role !== 'ADMIN') dbUser.role = 'ADMIN';
+          dbUser.lastLoginAt = new Date();
+          await this.userRepo.save(dbUser);
+        }
+      } catch {}
+    }
+
     return { success: true, blockIndex: block.blockIndex, actionType };
+  }
+
+  async getAdminTeamStatus() {
+    const allowedEmails = AdminGuard.getAllowedEmails();
+    const [users, recentBlocks] = await Promise.all([
+      this.userRepo.find({ order: { lastLoginAt: 'DESC' } }),
+      this.auditRepo.find({ order: { blockIndex: 'DESC' }, take: 300 }),
+    ]);
+
+    const sessionBlocks = recentBlocks
+      .filter((b) => b.actionType.startsWith('ADMIN_SESSION_'))
+      .map((b) => this.parseAuditBlock(b));
+
+    const members = allowedEmails.map((email) => {
+      const user = users.find(
+        (u) => (u.email || '').trim().toLowerCase() === email,
+      );
+      const lastEnter = sessionBlocks.find(
+        (s) =>
+          s.actionType === 'ADMIN_SESSION_ENTER' &&
+          s.actor.toLowerCase() === email,
+      );
+      const lastExit = sessionBlocks.find(
+        (s) =>
+          s.actionType === 'ADMIN_SESSION_EXIT' &&
+          s.actor.toLowerCase() === email,
+      );
+      return {
+        email,
+        displayName: user?.displayName || email.split('@')[0],
+        role: 'ADMIN',
+        status: user?.status || 'ACTIVE',
+        hasSignedIn: Boolean(user || lastEnter),
+        lastEnterAt: lastEnter?.timestamp || user?.lastLoginAt || null,
+        lastExitAt: lastExit?.timestamp || null,
+        lastDevice: lastEnter?.device || '',
+      };
+    });
+
+    return {
+      total: members.length,
+      members,
+    };
   }
 
   private parseAuditBlock(b: AuditBlock) {
@@ -404,29 +477,29 @@ export class AdminService {
     }
     const actor = String(
       details.byAdminEmail ||
-        details.actorEmail ||
-        details.email ||
-        details.userEmail ||
-        details.byAdminUid ||
-        details.actorUid ||
-        details.userId ||
-        'System',
+      details.actorEmail ||
+      details.email ||
+      details.userEmail ||
+      details.byAdminUid ||
+      details.actorUid ||
+      details.userId ||
+      'System',
     ).trim();
     const target = String(
       details.targetEmail ||
-        details.deletedEmail ||
-        details.targetUserId ||
-        details.deletedUserId ||
-        details.code ||
-        details.orderId ||
-        details.festivalId ||
-        details.reportId ||
-        details.feedbackId ||
-        details.bannerId ||
-        details.campaignId ||
-        details.profileId ||
-        details.targetResource ||
-        '',
+      details.deletedEmail ||
+      details.targetUserId ||
+      details.deletedUserId ||
+      details.code ||
+      details.orderId ||
+      details.festivalId ||
+      details.reportId ||
+      details.feedbackId ||
+      details.bannerId ||
+      details.campaignId ||
+      details.profileId ||
+      details.targetResource ||
+      '',
     ).trim();
 
     let changes: Array<{ field: string; label: string; before: unknown; after: unknown }> =
@@ -440,8 +513,8 @@ export class AdminService {
     ).trim();
     const summary = String(
       details.summary ||
-        details.note ||
-        `${b.actionType}${target ? ` · ${target}` : ''}`,
+      details.note ||
+      `${b.actionType}${target ? ` · ${target}` : ''}`,
     ).trim();
 
     return {
@@ -534,21 +607,21 @@ export class AdminService {
       adminSummary: {
         lastEnter: lastEnter
           ? {
-              actor: lastEnter.actor,
-              timestamp: lastEnter.timestamp,
-              device: lastEnter.device,
-              ip: lastEnter.ip,
-              reason: lastEnter.details?.reason || '',
-            }
+            actor: lastEnter.actor,
+            timestamp: lastEnter.timestamp,
+            device: lastEnter.device,
+            ip: lastEnter.ip,
+            reason: lastEnter.details?.reason || '',
+          }
           : null,
         lastExit: lastExit
           ? {
-              actor: lastExit.actor,
-              timestamp: lastExit.timestamp,
-              duration: lastExit.sessionDurationLabel,
-              reason: lastExit.details?.reason || '',
-              tabsVisited: lastExit.tabsVisited,
-            }
+            actor: lastExit.actor,
+            timestamp: lastExit.timestamp,
+            duration: lastExit.sessionDurationLabel,
+            reason: lastExit.details?.reason || '',
+            tabsVisited: lastExit.tabsVisited,
+          }
           : null,
         adminSessionsCount,
         adminChangesCount,
@@ -862,13 +935,13 @@ export class AdminService {
 
     const before = profile
       ? {
-          name: profile.name,
-          dob: profile.dob,
-          birthTime: profile.birthTime,
-          birthCity: profile.birthCity || '',
-          birthTimeZone: profile.birthTimeZone,
-          language: profile.language || 'en',
-        }
+        name: profile.name,
+        dob: profile.dob,
+        birthTime: profile.birthTime,
+        birthCity: profile.birthCity || '',
+        birthTimeZone: profile.birthTimeZone,
+        language: profile.language || 'en',
+      }
       : null;
 
     if (!profile) {
@@ -1304,7 +1377,7 @@ export class AdminService {
         let parsed: any = {};
         try {
           parsed = JSON.parse(b.dataPayload || '{}');
-        } catch {}
+        } catch { }
         return {
           blockIndex: b.blockIndex,
           bannerTitle: parsed.bannerTitle || '',
